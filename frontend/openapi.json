@@ -2384,6 +2384,7 @@
       "GithubAsk": {
         "type": "object",
         "required": [
+          "route",
           "attempt",
           "request"
         ],
@@ -2394,16 +2395,23 @@
           },
           "request": {
             "type": "string"
+          },
+          "route": {
+            "type": "string"
           }
         }
       },
       "GithubAnswer": {
         "type": "object",
         "required": [
+          "message",
           "issues",
           "proposal"
         ],
         "properties": {
+          "message": {
+            "type": "string"
+          },
           "issues": {
             "type": "array",
             "items": {

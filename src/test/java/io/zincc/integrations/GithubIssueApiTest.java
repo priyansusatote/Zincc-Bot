@@ -39,16 +39,25 @@ class GithubIssueApiTest {
 			when(broker.repository()).thenReturn(repo);
 			when(broker.connect()).thenReturn(new GithubBroker.Link(sid, acct, "https://connect.composio.dev/example"));
 			when(broker.active(sid, acct)).thenReturn(true);
-			var api = new GithubIssueApi(store, broker, principals);
+			var planner = mock(GithubIntentPlanner.class);
+			when(planner.interpret("route", "issuess")).thenReturn(new GithubIntentPlanner.Intent("list", "", ""));
+			when(planner.interpret("route", "login is broken, log it"))
+				.thenReturn(new GithubIntentPlanner.Intent("draft", "Bug", "Steps to reproduce"));
+			when(planner.interpret("route", "track the timeout"))
+				.thenReturn(new GithubIntentPlanner.Intent("draft", "Timeout", ""));
+			var api = new GithubIssueApi(store, broker, principals, planner);
 			api.connect(null, w);
 			var issue = new GithubBroker.Issue("Bug", "https://github.com/" + repo + "/issues/1");
 			when(broker.list(sid, acct, repo)).thenReturn(List.of(issue));
-			assertThat(api.ask(null, w, new GithubIssueApi.Request(UUID.randomUUID(), "Show my open issues")).issues())
+			assertThat(api.ask(null, w, new GithubIssueApi.Request(UUID.randomUUID(), "issuess", "route")).issues())
 				.containsExactly(issue);
 			var id = UUID.randomUUID();
-			var request = new GithubIssueApi.Request(id, "Create an issue for Bug\nSteps to reproduce");
+			var request = new GithubIssueApi.Request(id, "login is broken, log it", "route");
 			assertThat(api.ask(null, w, request).proposal().state()).isEqualTo("preview");
 			assertThat(api.ask(null, w, request).proposal().id()).isEqualTo(id);
+			verify(planner, times(1)).interpret("route", "login is broken, log it");
+			assertThatThrownBy(() -> api.ask(null, w, new GithubIssueApi.Request(id, "file another bug", "route")))
+				.hasMessageContaining("409");
 			verify(broker, never()).create(anyString(), anyString(), anyString(), anyString(), anyString());
 			when(principals.resolve(null)).thenReturn(Optional.of(b));
 			assertThat(api.view(null, w).proposals()).isEmpty();
@@ -59,7 +68,7 @@ class GithubIssueApiTest {
 			assertThat(api.approve(null, w, id).url()).isEqualTo(issue.url());
 			verify(broker, times(1)).create(sid, acct, repo, "Bug", "Steps to reproduce");
 			var lost = UUID.randomUUID();
-			api.ask(null, w, new GithubIssueApi.Request(lost, "Draft an issue for Timeout"));
+			api.ask(null, w, new GithubIssueApi.Request(lost, "track the timeout", "route"));
 			when(broker.create(sid, acct, repo, "Timeout", "")).thenThrow(GithubBroker.unavailable());
 			assertThatThrownBy(() -> api.approve(null, w, lost)).hasMessageContaining("502");
 			assertThat(api.approve(null, w, lost).state()).isEqualTo("submitted");

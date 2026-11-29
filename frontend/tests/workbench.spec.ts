@@ -93,7 +93,8 @@ test("GitHub saves a preview before dispatch and renders the approved issue rece
 	await page
 		.getByRole("button", { name: "GitHub issues", exact: true })
 		.click();
-	await page.getByRole("button", { name: "Review request" }).click();
+	await page.getByLabel("Planner model").selectOption("local");
+	await page.getByRole("button", { name: "Run request" }).click();
 	await expect(
 		page.getByText("Reproduction steps", { exact: true }),
 	).toBeVisible();

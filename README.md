@@ -1,6 +1,6 @@
 # Zincc
 
-The local GitHub pilot supports connecting an account, reading open issues and approving an issue draft from chat. [Workbench setup and commands](docs/modules/workbench.md#read-a-connected-account)
+The local GitHub pilot supports connecting an account, asking about open issues in your own words and approving a model-drafted issue from chat. [Workbench setup and examples](docs/modules/workbench.md#read-a-connected-account)
 
 Open the [local workbench](http://127.0.0.1:8080/workbench/) for chat, recent conversations and dedicated agent, research and automation views. [Screens and navigation](docs/modules/workbench.md)
 

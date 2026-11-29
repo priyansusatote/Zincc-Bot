@@ -9,12 +9,16 @@ type Props = {
 	session: Session;
 	draft?: string;
 	manage?: boolean;
+	routes?: string[];
+	initialRoute?: string;
 };
 export function GithubIssues({
 	workspace,
 	session,
 	draft = "",
 	manage = false,
+	routes = [],
+	initialRoute = "",
 }: Props) {
 	const [view, setView] = useState<View>(),
 		[text, setText] = useState(draft),
@@ -22,6 +26,8 @@ export function GithubIssues({
 		[link, setLink] = useState(""),
 		[error, setError] = useState(""),
 		[busy, setBusy] = useState(false);
+	const [route, setRoute] = useState(initialRoute);
+	const [message, setMessage] = useState("");
 	const attempt = useRef(crypto.randomUUID()),
 		lock = useRef(false);
 	const params = { path: { workspaceId: workspace } },
@@ -48,6 +54,7 @@ export function GithubIssues({
 		if (lock.current) return;
 		lock.current = true;
 		setBusy(true);
+		setMessage("");
 		setError("");
 		setIssues(undefined);
 		try {
@@ -70,8 +77,10 @@ export function GithubIssues({
 				response.status === 409
 					? "Complete GitHub consent or reconnect the account."
 					: response.status === 400
-						? "Use “Show open issues” or “Create an issue for …” with the description on a new line."
-						: "Could not confirm the result. Review the issue activity before retrying.",
+						? "Check the selected model and request length."
+						: response.status === 429 || response.status === 504
+							? "The planner is busy or timed out. Retry or choose another model."
+							: "Could not confirm the result. Review the issue activity before retrying.",
 			);
 	}
 	return (
@@ -138,10 +147,12 @@ export function GithubIssues({
 										const r = await client.POST(`${root}/ask`, {
 											params,
 											headers,
-											body: { attempt: attempt.current, request: text },
+											body: { attempt: attempt.current, request: text, route },
 										});
 										checked(r.response);
-										if (r.data && !r.data.proposal) setIssues(r.data.issues);
+										if (r.data?.message) setMessage(r.data.message);
+										else if (r.data && !r.data.proposal)
+											setIssues(r.data.issues);
 									});
 								}}
 							>
@@ -153,20 +164,40 @@ export function GithubIssues({
 										value={text}
 										onChange={(e) => {
 											setText(e.target.value);
+											setMessage("");
 											attempt.current = crypto.randomUUID();
 											setIssues(undefined);
 										}}
-										placeholder="Show open issues, or create an issue for …"
+										placeholder="Ask about open issues or describe a problem to file…"
 									/>
 								</label>
 								<small>
-									For a new issue, add the description on the next line.
+									The planner receives your request. Issue creation requires
+									your approval.
 								</small>
-								<button disabled={busy || !text.trim()} type="submit">
-									Review request
+								<label>
+									Planner model
+									<select
+										value={route}
+										disabled={busy}
+										onChange={(e) => setRoute(e.target.value)}
+									>
+										<option value="">Choose a model</option>
+										{routes.map((r) => (
+											<option key={r}>{r}</option>
+										))}
+									</select>
+								</label>
+								<button
+									disabled={busy || !text.trim() || !routes.includes(route)}
+									type="submit"
+								>
+									Run request
 								</button>
 							</form>
 						))}
+					{message && <p role="status">{message}</p>}
+					{issues && <h4>Open issues in {view.repository}</h4>}
 					{issues &&
 						(issues.length ? (
 							<ul>

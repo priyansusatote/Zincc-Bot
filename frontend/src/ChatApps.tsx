@@ -130,6 +130,8 @@ export function ChatApps({
 					workspace={workspace}
 					session={session}
 					draft={question}
+					routes={catalog?.routes ?? []}
+					initialRoute={route}
 				/>
 			) : catalog ? (
 				catalog.sources.length > 0 ? (

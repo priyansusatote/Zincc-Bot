@@ -1,6 +1,6 @@
 # Zincc architecture
 
-The GitHub pilot uses member-scoped Composio sessions, a server-configured repository and a durable issue proposal. Spring claims each approved proposal before provider dispatch and retains the returned issue URL. A submitted claim survives a lost reply. [GitHub action boundary](docs/learning-notes/049-github-approval.md)
+The GitHub pilot uses member-scoped Composio sessions, a server-configured repository and a durable issue proposal. The selected model interprets free-form issue requests. Spring validates its structured decision, binds the account and repository, and handles retries of the same draft request. Spring claims each approved proposal before provider dispatch and retains the returned issue URL. A submitted claim survives a lost reply. [GitHub action boundary](docs/learning-notes/049-github-approval.md)
 
 Chat can read one explicitly selected connector feed. Two short PostgreSQL transactions check its visibility and freshness on either side of model inference. A fixed dispatcher interprets the permitted action, retrieves the items and returns them directly to the browser. The model and the conversation store receive no retrieved items. [Action boundary and trade-offs](docs/architecture-decisions/0019-chat-source-reads.md)
 

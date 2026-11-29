@@ -2,7 +2,6 @@ package io.zincc.integrations;
 
 import io.zincc.identity.SessionPrincipal;
 import java.util.*;
-import java.util.regex.Pattern;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -19,11 +18,15 @@ class GithubIssueApi {
 
 	private final GithubBroker broker;
 
+	private final GithubIntentPlanner planner;
+
 	private final SessionPrincipal principals;
 
-	GithubIssueApi(IntegrationStore store, GithubBroker broker, SessionPrincipal principals) {
+	GithubIssueApi(IntegrationStore store, GithubBroker broker, SessionPrincipal principals,
+			GithubIntentPlanner planner) {
 		this.store = store;
 		this.broker = broker;
+		this.planner = planner;
 		this.principals = principals;
 	}
 
@@ -36,18 +39,15 @@ class GithubIssueApi {
 	record View(String repository, boolean enabled, boolean linked, List<Proposal> proposals) {
 	}
 
-	record Request(UUID attempt, String request) {
+	record Request(UUID attempt, String request, String route) {
 	}
 
-	record Answer(List<GithubBroker.Issue> issues, Proposal proposal) {
+	record Answer(List<GithubBroker.Issue> issues, Proposal proposal, String message) {
 	}
 
 	private static final RowMapper<Proposal> ROW = (rs, n) -> new Proposal(rs.getObject("id", UUID.class),
 			rs.getString("repository"), rs.getString("title"), rs.getString("body"), rs.getString("state"),
 			rs.getString("url"));
-
-	private static final Pattern DRAFT = Pattern.compile(
-			"(?is)^(?:please\\s+)?(?:create|draft|open|file)\\s+(?:an?\\s+)?(?:github\\s+)?issue(?:\\s+(?:for|about|titled|called))?[\\s:]+(.+)$");
 
 	private Scope scope(OidcUser user, UUID w) {
 		return new Scope(w, principals.resolve(user).orElseThrow(IntegrationStore::missing));
@@ -108,7 +108,7 @@ class GithubIssueApi {
 	@PostMapping("/ask")
 	Answer ask(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace, @RequestBody Request cmd) {
 		var s = scope(user, workspace);
-		if (cmd.attempt() == null || cmd.request() == null || cmd.request().length() > 2200
+		if (cmd.attempt() == null || cmd.request() == null || cmd.request().isBlank() || cmd.request().length() > 2200
 				|| cmd.request().indexOf(0) >= 0)
 			throw bad("Use a request of up to 2200 characters");
 		String repo = broker.repository();
@@ -117,32 +117,53 @@ class GithubIssueApi {
 		var c = store.scoped(s, this::required);
 		if (!broker.active(c.session(), c.account()))
 			throw conflict("Complete GitHub consent or reconnect");
-		String input = cmd.request().strip();
-		if (input
-			.matches("(?i)(?:please )?(?:show|list)(?: me)?(?: (?:all|my|the|open|github|repository))* issues[?.!]?")) {
+		var previous = store.scoped(s, () -> {
+			verify(c);
+			return previous(cmd, c, repo);
+		});
+		if (previous != null)
+			return new Answer(List.of(), previous, "");
+		var intent = planner.interpret(cmd.route(), cmd.request());
+		if (intent.action().equals("clarify"))
+			return new Answer(List.of(), null,
+					"Would you like to see the open issues or draft a new one? For a draft, tell me what happened.");
+		if (intent.action().equals("unsupported"))
+			return new Answer(List.of(), null,
+					"This GitHub connection can list open issues and draft a new issue for approval.");
+		if (intent.action().equals("list")) {
+			store.scoped(s, () -> {
+				verify(c);
+				return true;
+			});
 			var items = broker.list(c.session(), c.account(), repo);
 			return store.scoped(s, () -> {
 				verify(c);
-				return new Answer(items, null);
+				return new Answer(items, null, "");
 			});
 		}
-		var match = DRAFT.matcher(input);
-		if (!match.matches())
-			throw bad("Use Show open issues or Create an issue for followed by a title");
-		var lines = match.group(1).strip().split("\\R", 2);
-		String title = lines[0].strip(), body = lines.length == 2 ? lines[1].strip() : "";
-		if (title.isBlank() || title.length() > 200 || body.length() > 2000)
-			throw bad("Use a title of up to 200 characters and a description of up to 2000");
+		String title = intent.title(), body = intent.body();
 		return store.scoped(s, () -> {
 			verify(c);
 			store.db.update(
-					"INSERT INTO zincc.github_proposal(id,workspace_id,owner_id,session_id,repository,title,body) VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING",
-					cmd.attempt(), s.workspace(), s.owner(), c.session(), repo, title, body);
-			var p = proposal(cmd.attempt(), c);
-			if (!p.title().equals(title) || !p.body().equals(body) || !p.repository().equals(repo))
+					"INSERT INTO zincc.github_proposal(id,workspace_id,owner_id,session_id,repository,title,body,request_hash) VALUES(?,?,?,?,?,?,?,sha256(convert_to(?,'UTF8'))) ON CONFLICT DO NOTHING",
+					cmd.attempt(), s.workspace(), s.owner(), c.session(), repo, title, body, cmd.request());
+			var saved = previous(cmd, c, repo);
+			if (saved == null)
 				throw conflict("Request ID already used");
-			return new Answer(List.of(), p);
+			return new Answer(List.of(), saved, "");
 		});
+	}
+
+	private Proposal previous(Request cmd, Connection c, String repo) {
+		var rows = store.db.query(
+				"SELECT * FROM zincc.github_proposal WHERE id=? AND session_id=? AND repository=? AND request_hash=sha256(convert_to(?,'UTF8'))",
+				ROW, cmd.attempt(), c.session(), repo, cmd.request());
+		if (!rows.isEmpty())
+			return rows.getFirst();
+		if (Boolean.TRUE.equals(store.db.queryForObject("SELECT EXISTS(SELECT 1 FROM zincc.github_proposal WHERE id=?)",
+				Boolean.class, cmd.attempt())))
+			throw conflict("Request ID already used");
+		return null;
 	}
 
 	private void verify(Connection c) {

@@ -1,5 +1,9 @@
 # Zincc status
 
+## GitHub request interpretation, 29 November 2026
+
+The GitHub chat panel sends free-form requests to the selected planner. The model can choose a repository issue list, prepare a draft, or return a clarification or an explanation of available operations. The workbench labels the repository on reads. Existing approval and account checks remain in Spring. [Workbench guide](modules/workbench.md#read-a-connected-account) · [Learning and verification](learning-notes/050-github-intent.md)
+
 ## GitHub issue pilot, 28 November 2026
 
 The local signed-in Connections and Chat panels now offer GitHub issues for the configured repository. Composio returned a consent link for a temporary GitHub session restricted to listing and creating issues. Public GitHub metadata confirmed that Issues is enabled on the supplied repository. PostgreSQL tests cover member isolation, revocation and duplicate approval after an uncertain provider reply. Edge tests exercise the preview and receipt. On 29 November the signed-in workbench listed zero open issues, submitted the exact user-approved issue once and displayed its receipt. A separate GitHub API read confirmed one matching open issue with the approved title and description. [Verified issue](https://github.com/priyansu070/test/issues/1). [Workbench guide](modules/workbench.md#read-a-connected-account) · [Learning note](learning-notes/049-github-approval.md)

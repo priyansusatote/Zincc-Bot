@@ -892,8 +892,10 @@ export interface components {
             /** Format: uuid */
             attempt: string;
             request: string;
+            route: string;
         };
         GithubAnswer: {
+            message: string;
             issues: components["schemas"]["GithubIssue"][];
             proposal: components["schemas"]["GithubProposal"] | null;
         };

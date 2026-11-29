@@ -227,6 +227,8 @@ The local failure drill experimentally evaluated replay across process and servi
 
 External OAuth session binding and durable approval of non-idempotent tool calls are implemented and fixture-tested in the [GitHub issue pilot](learning-notes/049-github-approval.md).
 
+Free-form intent selection, validation of model decisions, and stable draft identity across model retries are implemented in [Understanding a GitHub request](learning-notes/050-github-intent.md).
+
 Tool selection, grant enforcement across a slow model call and privacy of tool results are implemented and locally tested in [Connected-app chat](learning-notes/048-chat-connected-apps.md).
 
 For every component, the learning note identifies the covered topics from this matrix and link to implemented code or experiment evidence. Preserve five states: planned, studied, implemented, experimentally evaluated, and production-adopted. None implies the others.
