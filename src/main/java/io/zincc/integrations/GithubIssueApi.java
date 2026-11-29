@@ -1,0 +1,188 @@
+package io.zincc.integrations;
+
+import io.zincc.identity.SessionPrincipal;
+import java.util.*;
+import java.util.regex.Pattern;
+import org.springframework.context.annotation.Profile;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.web.bind.annotation.*;
+import static io.zincc.integrations.IntegrationStore.*;
+
+@RestController
+@Profile("agents & oidc")
+@RequestMapping(IntegrationApi.BASE + "/github")
+class GithubIssueApi {
+
+	private final IntegrationStore store;
+
+	private final GithubBroker broker;
+
+	private final SessionPrincipal principals;
+
+	GithubIssueApi(IntegrationStore store, GithubBroker broker, SessionPrincipal principals) {
+		this.store = store;
+		this.broker = broker;
+		this.principals = principals;
+	}
+
+	record Connection(String session, String account) {
+	}
+
+	record Proposal(UUID id, String repository, String title, String body, String state, String url) {
+	}
+
+	record View(String repository, boolean enabled, boolean linked, List<Proposal> proposals) {
+	}
+
+	record Request(UUID attempt, String request) {
+	}
+
+	record Answer(List<GithubBroker.Issue> issues, Proposal proposal) {
+	}
+
+	private static final RowMapper<Proposal> ROW = (rs, n) -> new Proposal(rs.getObject("id", UUID.class),
+			rs.getString("repository"), rs.getString("title"), rs.getString("body"), rs.getString("state"),
+			rs.getString("url"));
+
+	private static final Pattern DRAFT = Pattern.compile(
+			"(?is)^(?:please\\s+)?(?:create|draft|open|file)\\s+(?:an?\\s+)?(?:github\\s+)?issue(?:\\s+(?:for|about|titled|called))?[\\s:]+(.+)$");
+
+	private Scope scope(OidcUser user, UUID w) {
+		return new Scope(w, principals.resolve(user).orElseThrow(IntegrationStore::missing));
+	}
+
+	private Optional<Connection> connection() {
+		return store.db
+			.query("SELECT session_id,account_id FROM zincc.github_connection FOR SHARE",
+					(rs, n) -> new Connection(rs.getString(1), rs.getString(2)))
+			.stream()
+			.findFirst();
+	}
+
+	private Connection required() {
+		return connection().orElseThrow(() -> conflict("Connect GitHub first"));
+	}
+
+	@GetMapping
+	View view(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace) {
+		return store.scoped(scope(user, workspace), () -> new View(broker.repository(), broker
+			.enabled() && !broker.repository().isEmpty(), connection().isPresent(), store.db.query(
+					"SELECT p.* FROM zincc.github_proposal p JOIN zincc.github_connection c USING (session_id) WHERE repository=? ORDER BY created_at DESC LIMIT 10",
+					ROW, broker.repository())));
+	}
+
+	@PostMapping("/connect")
+	Map<String, String> connect(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace) {
+		var s = scope(user, workspace);
+		if (broker.repository().isEmpty())
+			throw conflict("Configure a repository first");
+		if (store.scoped(s, () -> connection().isPresent()))
+			throw conflict("Disconnect the previous link before reconnecting");
+		var link = broker.connect();
+		try {
+			store.scoped(s, () -> {
+				int rows = store.db.update("INSERT INTO zincc.github_connection VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
+						s.workspace(), s.owner(), link.session(), link.account());
+				if (rows != 1)
+					throw conflict("An account is already linked");
+				return true;
+			});
+		}
+		catch (RuntimeException ex) {
+			broker.remove(link.session());
+			throw ex;
+		}
+		return Map.of("url", link.url());
+	}
+
+	@PostMapping("/disconnect")
+	void disconnect(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace) {
+		var s = scope(user, workspace);
+		var c = store.scoped(s, this::required);
+		broker.remove(c.session());
+		store.scoped(s, () -> store.db.update("DELETE FROM zincc.github_connection WHERE session_id=?", c.session()));
+	}
+
+	@PostMapping("/ask")
+	Answer ask(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace, @RequestBody Request cmd) {
+		var s = scope(user, workspace);
+		if (cmd.attempt() == null || cmd.request() == null || cmd.request().length() > 2200
+				|| cmd.request().indexOf(0) >= 0)
+			throw bad("Use a request of up to 2200 characters");
+		String repo = broker.repository();
+		if (repo.isEmpty())
+			throw conflict("Configure a repository first");
+		var c = store.scoped(s, this::required);
+		if (!broker.active(c.session(), c.account()))
+			throw conflict("Complete GitHub consent or reconnect");
+		String input = cmd.request().strip();
+		if (input
+			.matches("(?i)(?:please )?(?:show|list)(?: me)?(?: (?:all|my|the|open|github|repository))* issues[?.!]?")) {
+			var items = broker.list(c.session(), c.account(), repo);
+			return store.scoped(s, () -> {
+				verify(c);
+				return new Answer(items, null);
+			});
+		}
+		var match = DRAFT.matcher(input);
+		if (!match.matches())
+			throw bad("Use Show open issues or Create an issue for followed by a title");
+		var lines = match.group(1).strip().split("\\R", 2);
+		String title = lines[0].strip(), body = lines.length == 2 ? lines[1].strip() : "";
+		if (title.isBlank() || title.length() > 200 || body.length() > 2000)
+			throw bad("Use a title of up to 200 characters and a description of up to 2000");
+		return store.scoped(s, () -> {
+			verify(c);
+			store.db.update(
+					"INSERT INTO zincc.github_proposal(id,workspace_id,owner_id,session_id,repository,title,body) VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING",
+					cmd.attempt(), s.workspace(), s.owner(), c.session(), repo, title, body);
+			var p = proposal(cmd.attempt(), c);
+			if (!p.title().equals(title) || !p.body().equals(body) || !p.repository().equals(repo))
+				throw conflict("Request ID already used");
+			return new Answer(List.of(), p);
+		});
+	}
+
+	private void verify(Connection c) {
+		if (!required().equals(c))
+			throw conflict("Connection changed");
+	}
+
+	private Proposal proposal(UUID id, Connection c) {
+		return store.db
+			.query("SELECT * FROM zincc.github_proposal WHERE id=? AND session_id=? FOR UPDATE", ROW, id, c.session())
+			.stream()
+			.findFirst()
+			.orElseThrow(IntegrationStore::missing);
+	}
+
+	@PostMapping("/approve/{id}")
+	Proposal approve(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace, @PathVariable UUID id) {
+		var s = scope(user, workspace);
+		var c = store.scoped(s, this::required);
+		if (!broker.active(c.session(), c.account()))
+			throw conflict("GitHub grant unavailable");
+		var p = store.scoped(s, () -> {
+			verify(c);
+			var row = proposal(id, c);
+			if (!row.repository().equals(broker.repository()))
+				throw conflict("Repository changed");
+			if (row.state().equals("preview"))
+				store.db.update("UPDATE zincc.github_proposal SET state='submitted' WHERE id=?", id);
+			return row;
+		});
+		if (!p.state().equals("preview"))
+			return p;
+		// Claim commits before dispatch. A lost response stays submitted and cannot cause
+		// a second issue.
+		var issue = broker.create(c.session(), c.account(), p.repository(), p.title(), p.body());
+		return store.scoped(s, () -> {
+			verify(c);
+			store.db.update("UPDATE zincc.github_proposal SET state='complete',url=? WHERE id=?", issue.url(), id);
+			return proposal(id, c);
+		});
+	}
+
+}

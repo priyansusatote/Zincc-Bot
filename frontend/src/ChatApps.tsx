@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { client, check, type Session } from "./client";
+import { GithubIssues } from "./GithubIssues";
 import type { components } from "./generated/api";
 
 const base = "/api/workspaces/{workspaceId}/integrations" as const;
@@ -40,6 +41,7 @@ export function ChatApps({
 	const [catalog, setCatalog] =
 		useState<components["schemas"]["ChatSourceDirectory"]>();
 	const [feed, setFeed] = useState("");
+	const [github, setGithub] = useState(false);
 	const [route, setRoute] = useState(initialRoute);
 	const [result, setResult] = useState<components["schemas"]["ChatRead"]>();
 	const [error, setError] = useState("");
@@ -113,7 +115,23 @@ export function ChatApps({
 					Back to chat
 				</button>
 			</div>
-			{catalog ? (
+			<button
+				type="button"
+				onClick={() => {
+					setGithub(!github);
+					setResult(undefined);
+				}}
+				disabled={busy}
+			>
+				{github ? "Mail, Calendar and Slack" : "GitHub issues"}
+			</button>
+			{github ? (
+				<GithubIssues
+					workspace={workspace}
+					session={session}
+					draft={question}
+				/>
+			) : catalog ? (
 				catalog.sources.length > 0 ? (
 					<form
 						onSubmit={(e) => {

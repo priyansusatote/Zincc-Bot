@@ -1,0 +1,11 @@
+# Why a lost response must not create a second GitHub issue
+
+**Implemented and tested locally.** The connector translates a bounded chat command into either a read or a proposed issue. Spring supplies the configured repository and pins execution to the connected account returned by the Composio link operation. A request can supply an issue title and body. It cannot supply a different tool, account or repository to the dispatcher.
+
+**Approval and recovery.** The browser renders the stored repository, title and body. Approval submits only the proposal ID. Inside a PostgreSQL transaction, the server locks that proposal and moves it from preview to submitted. The claim commits before the network call. A second approval sees the claim or the completed receipt. This ordering matters when a provider creates an issue but the HTTP response is lost. Blindly retrying a non-idempotent provider request could create a duplicate.
+
+**Provider contract.** In the live single-account project, selecting the account in each execution request failed with Composio error 4300. Pinning the saved GitHub account on the session before dispatch succeeded. Zincc rechecks the active account and uses that same pin for reads and writes.
+
+The trade-off is an uncertain delivery state if the worker crashes even before sending. Inspect GitHub before drafting a replacement. The pilot retains the last ten proposals for the connection and uses manual reconciliation. Two independently drafted proposals are separate operations.
+
+**Verification.** The database test uses two members, a scripted provider, duplicate approval, a lost provider reply and disconnect. The Edge fixture checks preview and approval through the composer. A real Composio session returned a consent link. After consent, the signed-in chat panel listed zero open issues and saved the preview. With exact user approval, Zincc created issue #1 and rendered its URL. A separate read from GitHub confirmed exactly one matching issue. [Live receipt](https://github.com/priyansu070/test/issues/1). [Dispatcher](../../src/main/java/io/zincc/integrations/GithubIssueApi.java) · [PostgreSQL test](../../src/test/java/io/zincc/integrations/GithubIssueApiTest.java)

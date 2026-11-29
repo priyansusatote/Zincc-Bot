@@ -1,6 +1,6 @@
 # Connector strategy and agent product gaps
 
-28 November 2026. Research recommendation. Adoption depends on a live trial.
+28 November 2026. The [GitHub pilot](../modules/workbench.md#read-a-connected-account) now runs locally. Composio issued a consent link for the restricted session. The pilot met its live write criterion on 29 November. GitHub confirmed the [approved test issue](https://github.com/priyansu070/test/issues/1).
 
 ## What a connector platform would solve
 
@@ -8,7 +8,7 @@ The implemented MCP briefing client negotiates with one curated server. Gmail, p
 
 **Select Composio Hobby for the hosted pilot.** Use the recommended Sessions API with its direct tools preset. Allow only the two selected GitHub issue operations and pin the connected account. Spring owns the workspace/member mapping, repository restriction and approval before writes. Composio labels the standalone direct-execution API legacy. Keep native adapters for existing feeds and disable hosted connector execution in local-only workspaces. [Quickstart](https://docs.composio.dev/docs/quickstart) · [Sessions and direct tools](https://docs.composio.dev/docs/sessions-vs-direct-execution) · [Account selection](https://docs.composio.dev/kb/guide/mcp-tool-router-sessions)
 
-**Setup and quota.** Prepare one server-side project key, `COMPOSIO_API_KEY`, in the ignored root `.env`. The user will separately authorize GitHub through a Connect Link during the pilot. On the developer platform Hobby plan, 100,000 monthly tool calls and 50,000 trigger events include managed-app sublimits of 20,000 calls and 10,000 events. Connections through your own apps, API keys or MCP are unlimited. Managed apps include 1,000 connected accounts. Three team seats are included. Hobby custom toolkits are shared within the Composio project, so private user-uploaded toolkits need separate treatment. The pilot has not executed a Composio tool. [Platform pricing](https://composio.dev/pricing/platform)
+**Setup and quota.** Prepare one server-side project key, `COMPOSIO_API_KEY`, in the ignored root `.env`. The user will separately authorize GitHub through a Connect Link during the pilot. On the developer platform Hobby plan, 100,000 monthly tool calls and 50,000 trigger events include managed-app sublimits of 20,000 calls and 10,000 events. Connections through your own apps, API keys or MCP are unlimited. Managed apps include 1,000 connected accounts. Three team seats are included. Hobby custom toolkits are shared within the Composio project, so private user-uploaded toolkits need separate treatment. The pilot executed the issue-list and issue-create tools on the consented account. [Platform pricing](https://composio.dev/pricing/platform)
 
 **Local engine choice.** A bot may select a hosted API, a local model or a supported signed-in CLI. The paired device owns its CLI login. A model subscription and an app OAuth grant serve different purposes. The first CLI-to-app integration should request a narrowly scoped operation through Spring and return its receipt. Existing paired engine runs accept text with external tools disabled. Nod's prepared suggestions, source-linked memory and outcome-based tests are product precedents. [Nod source review](2026-11-16-nod-review.md) · [Zincc engine qualification](../modules/phase-nine-builder.md)
 

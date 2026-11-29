@@ -55,10 +55,15 @@ class SessionSecurity {
 				.authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/workspaces/{workspaceId}/runners", "/api/integrations/callback",
 						"/api/workspaces/{workspaceId}/integrations",
-						"/api/workspaces/{workspaceId}/integrations/chat-sources")
+						"/api/workspaces/{workspaceId}/integrations/chat-sources",
+						"/api/workspaces/{workspaceId}/integrations/github")
 				.authenticated()
 				.requestMatchers(HttpMethod.POST, "/api/workspaces/{workspaceId}/integrations/connections",
 						"/api/workspaces/{workspaceId}/integrations/chat-read",
+						"/api/workspaces/{workspaceId}/integrations/github/connect",
+						"/api/workspaces/{workspaceId}/integrations/github/disconnect",
+						"/api/workspaces/{workspaceId}/integrations/github/ask",
+						"/api/workspaces/{workspaceId}/integrations/github/approve/{id}",
 						"/api/workspaces/{workspaceId}/integrations/connections/{id}",
 						"/api/workspaces/{workspaceId}/integrations/skills",
 						"/api/workspaces/{workspaceId}/integrations/routines",

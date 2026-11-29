@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { check, client, type Session } from "./client";
+import { GithubIssues } from "./GithubIssues";
 import type { components } from "./generated/api";
 type View = components["schemas"]["IntegrationView"];
 type Props = { workspace: string; session: Session };
@@ -92,6 +93,7 @@ export function Integrations({ workspace, session }: Props) {
 		<section aria-label="Connections and routines">
 			{error && <p role="alert">{error}</p>}
 			<h3>Connected accounts</h3>
+			<GithubIssues workspace={workspace} session={session} manage />
 			{view.taskGrants.map((g) => (
 				<p key={g.reference}>
 					{g.reference} · {g.resource} · {g.active ? "Active" : "Revoked"} ·

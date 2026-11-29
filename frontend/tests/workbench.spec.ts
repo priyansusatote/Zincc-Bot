@@ -36,6 +36,77 @@ async function ready(page: Page, workspaces: Membership[] = [first, second]) {
 	}
 }
 
+test("GitHub saves a preview before dispatch and renders the approved issue receipt", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	const base = `**/api/workspaces/${first.workspaceId}`;
+	const root = `${base}/integrations/github`;
+	await page.route(`${base}/conversations`, (r) =>
+		r.fulfill({
+			json: { threads: [], routes: ["local"], agentsEnabled: true },
+		}),
+	);
+	await page.route(`${base}/integrations/chat-sources`, (r) =>
+		r.fulfill({ json: { sources: [], routes: ["local"] } }),
+	);
+	let preview = false,
+		approved = false;
+	const repository = "demo/test";
+	const proposal = {
+		id: "e1baf0ee-e52d-4a23-993e-5b8fbbeee588",
+		repository,
+		title: "Broken login",
+		body: "Reproduction steps",
+		state: "preview",
+		url: "",
+	};
+	await page.route(root, (r) =>
+		r.fulfill({
+			json: {
+				enabled: true,
+				repository,
+				linked: true,
+				proposals: preview ? [proposal] : [],
+			},
+		}),
+	);
+	await page.route(`${root}/ask`, (r) => {
+		expect(r.request().postDataJSON().request).toContain("Broken login");
+		preview = true;
+		return r.fulfill({ json: { issues: [], proposal } });
+	});
+	await page.route(`${root}/approve/${proposal.id}`, (r) => {
+		expect(r.request().headers()["x-csrf-token"]).toBe(session.csrfToken);
+		approved = true;
+		proposal.state = "complete";
+		proposal.url = "https://github.com/demo/test/issues/1";
+		return r.fulfill({ json: proposal });
+	});
+	await page.goto("/workbench/");
+	await page
+		.getByLabel("Message", { exact: true })
+		.fill("Create an issue for Broken login\nReproduction steps");
+	await page
+		.getByRole("button", { name: "Connected apps", exact: true })
+		.click();
+	await page
+		.getByRole("button", { name: "GitHub issues", exact: true })
+		.click();
+	await page.getByRole("button", { name: "Review request" }).click();
+	await expect(
+		page.getByText("Reproduction steps", { exact: true }),
+	).toBeVisible();
+	expect(approved).toBe(false);
+	await page.getByRole("button", { name: "Approve issue creation" }).click();
+	await expect(
+		page.getByRole("link", { name: "Open created issue" }),
+	).toHaveAttribute(
+		"href",
+		proposal.url || "https://github.com/demo/test/issues/1",
+	);
+});
+
 test("workspace navigation keeps the chat draft and fits a phone", async ({
 	page,
 }, info) => {

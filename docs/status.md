@@ -1,5 +1,9 @@
 # Zincc status
 
+## GitHub issue pilot, 28 November 2026
+
+The local signed-in Connections and Chat panels now offer GitHub issues for the configured repository. Composio returned a consent link for a temporary GitHub session restricted to listing and creating issues. Public GitHub metadata confirmed that Issues is enabled on the supplied repository. PostgreSQL tests cover member isolation, revocation and duplicate approval after an uncertain provider reply. Edge tests exercise the preview and receipt. On 29 November the signed-in workbench listed zero open issues, submitted the exact user-approved issue once and displayed its receipt. A separate GitHub API read confirmed one matching open issue with the approved title and description. [Verified issue](https://github.com/priyansu070/test/issues/1). [Workbench guide](modules/workbench.md#read-a-connected-account) · [Learning note](learning-notes/049-github-approval.md)
+
 ## Connected apps in chat and connector review, 28 November 2026
 
 Completed the signed-in workbench audit and the scoped connected-app read. The packaged workbench listed five explicit model routes and four planning frameworks. A live Edge session sent a synthetic request to the TokenRouter DeepSeek route. Spring accepted its tool choice and Edge displayed three sample items. The Java suite reported 119 tests, 10 skipped and zero failures or errors. All 14 Edge fixture tests passed. The signed-in check caught an omitted Spring Security route matcher. Both endpoints have authenticated matchers and the POST requires CSRF.

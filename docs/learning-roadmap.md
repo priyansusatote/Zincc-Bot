@@ -225,6 +225,8 @@ The local failure drill experimentally evaluated replay across process and servi
 
 ## 9. Evidence of learning and completion
 
+External OAuth session binding and durable approval of non-idempotent tool calls are implemented and fixture-tested in the [GitHub issue pilot](learning-notes/049-github-approval.md).
+
 Tool selection, grant enforcement across a slow model call and privacy of tool results are implemented and locally tested in [Connected-app chat](learning-notes/048-chat-connected-apps.md).
 
 For every component, the learning note identifies the covered topics from this matrix and link to implemented code or experiment evidence. Preserve five states: planned, studied, implemented, experimentally evaluated, and production-adopted. None implies the others.
