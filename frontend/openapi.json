@@ -3117,6 +3117,43 @@
           }
         }
       }
+    },
+    "/api/workspaces/{workspaceId}/integrations/chat-discovery": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryDecision"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiscoveryRequest"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3217,6 +3254,9 @@
             "type": "string"
           },
           "route": {
+            "type": "string"
+          },
+          "target": {
             "type": "string"
           }
         }
@@ -5133,6 +5173,71 @@
           },
           "rights": {
             "type": "string"
+          }
+        }
+      },
+      "DiscoveryRequest": {
+        "type": "object",
+        "required": [
+          "question",
+          "route"
+        ],
+        "properties": {
+          "question": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          }
+        }
+      },
+      "DiscoveryTarget": {
+        "type": "object",
+        "required": [
+          "id",
+          "provider",
+          "label",
+          "sample",
+          "ready"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "sample": {
+            "type": "boolean"
+          },
+          "ready": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DiscoveryDecision": {
+        "type": "object",
+        "required": [
+          "kind",
+          "targets"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "chat",
+              "tools",
+              "unavailable"
+            ]
+          },
+          "targets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryTarget"
+            }
           }
         }
       }

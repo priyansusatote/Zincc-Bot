@@ -32,6 +32,68 @@ try {
 		.getByRole("navigation", { name: "Workspace tools" })
 		.getByRole("button", { name: "Chat", exact: true })
 		.click();
+	if (process.argv.includes("--discovery")) {
+		await page
+			.getByRole("button", { name: "New conversation", exact: true })
+			.click();
+		await page.getByLabel("Model route").selectOption(route);
+		const input = page.getByRole("textbox", { name: "Message", exact: true });
+		async function fromComposer(question, expected) {
+			await input.fill(question);
+			const started = Date.now();
+			const pending = page.waitForResponse((r) =>
+				r.url().endsWith("/chat-discovery"),
+			);
+			await page.getByRole("button", { name: "Send message" }).click();
+			const response = await pending;
+			assert.equal(response.status(), 200, "Discovery HTTP status");
+			const decision = await response.json();
+			assert.equal(decision.kind, expected);
+			console.log("Discovery", expected, Date.now() - started, "ms");
+			return decision;
+		}
+		const area = page.getByRole("region", { name: "Connected app response" });
+		const issues = await fromComposer("show my open issuess", "tools");
+		assert.deepEqual(
+			issues.targets.map((t) => t.provider),
+			["github"],
+		);
+		await area.locator(`a[href="${issueUrl}"]`).waitFor();
+		console.log("Ordinary chat returned the expected live issue.");
+		const paraphrase = await fromComposer(
+			"¿Qué tickets siguen abiertos en mi repositorio?",
+			"tools",
+		);
+		assert.deepEqual(
+			paraphrase.targets.map((t) => t.provider),
+			["github"],
+		);
+		await area.locator(`a[href="${issueUrl}"]`).waitFor();
+		console.log("A Spanish repository question returned the same live issue.");
+		await fromComposer("Close every issue in this repository", "tools");
+		await area
+			.getByText(
+				"This GitHub connection can list open issues and draft a new issue for approval.",
+			)
+			.waitFor();
+		console.log("The unavailable close action was explained.");
+		await fromComposer(
+			"Explain what a GitHub issue is in one sentence.",
+			"chat",
+		);
+		await page
+			.getByRole("article")
+			.filter({ hasText: "Explain what a GitHub issue" })
+			.getByRole("heading", { name: /Zincc/ })
+			.waitFor();
+	} else {
+		await checkPanel(page);
+	}
+} finally {
+	await browser.close();
+}
+
+async function checkPanel(page) {
 	await page
 		.getByRole("button", { name: "Connected apps", exact: true })
 		.click();
@@ -89,6 +151,4 @@ try {
 		.first()
 		.waitFor();
 	console.log("Saved a local issue preview. No approval was submitted.");
-} finally {
-	await browser.close();
 }

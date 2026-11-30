@@ -1,5 +1,7 @@
 # Zincc architecture
 
+Ordinary chat discovers four app families from the signed-in member's scoped catalog. Only capability descriptions and the current question enter discovery inference. The account choice and effect-specific authorization remain in the existing connector endpoints. [Design and trade-offs](docs/architecture-decisions/0021-chat-tool-discovery.md)
+
 Creative Studio stores private source revisions in PostgreSQL. The media queue uses the existing Temporal service. Saved scene data selects from installed renderers. Workspace publication binds an approved source revision and supports withdrawal. [Execution and trust decision](docs/architecture-decisions/0020-creative-artifact-execution.md)
 
 The GitHub pilot uses member-scoped Composio sessions, a server-configured repository and a durable issue proposal. The selected model interprets free-form issue requests. Spring validates its structured decision, binds the account and repository, and handles retries of the same draft request. Spring claims each approved proposal before provider dispatch and retains the returned issue URL. A submitted claim survives a lost reply. [GitHub action boundary](docs/learning-notes/049-github-approval.md)

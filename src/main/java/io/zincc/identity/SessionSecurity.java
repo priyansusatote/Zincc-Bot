@@ -60,6 +60,7 @@ class SessionSecurity {
 				.authenticated()
 				.requestMatchers(HttpMethod.POST, "/api/workspaces/{workspaceId}/integrations/connections",
 						"/api/workspaces/{workspaceId}/integrations/chat-read",
+						"/api/workspaces/{workspaceId}/integrations/chat-discovery",
 						"/api/workspaces/{workspaceId}/integrations/github/connect",
 						"/api/workspaces/{workspaceId}/integrations/github/disconnect",
 						"/api/workspaces/{workspaceId}/integrations/github/ask",

@@ -367,9 +367,21 @@ select option {
 	color: #a29da9;
 }
 .compose-tools {
+	flex-wrap: wrap;
 	justify-content: space-between;
 	gap: 8px;
 	margin-top: 8px;
+}
+.discovery-mode {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 12px;
+	color: var(--muted);
+}
+.compose-area .chat-apps {
+	max-height: 40vh;
+	overflow-y: auto;
 }
 .model-control {
 	gap: 7px;

@@ -1,0 +1,9 @@
+# 0021. Discover connected apps from ordinary chat
+
+**Problem.** A user could ask GitHub about “issuess” inside its panel, but the same words in the main composer went directly to a conversational model.
+
+**Decision.** Read the signed-in member’s account catalog under PostgreSQL row security. Send one fixed capability description per available app family and the current message to the chosen model. Spring accepts conversation, unavailable, or an explicit subset of that catalog. For a tool decision it reads the catalog again after inference. One real, ready target can run immediately. Ambiguous matches and sample data require a choice. Only the app planner can select its supported operation. A GitHub issue write still goes through the original approval ledger. A changed repository or GitHub session invalidates the discovered target.
+
+**Alternatives and cost.** Manual app selection remains available. Keyword matching alone would reintroduce brittle phrasing. Hermes defers large tool schemas and ranks candidates before exposing them to the agent. With four app families, fixed short descriptions fit in one prompt. Deploying a BM25 or vector index would add a retrieval failure mode without reducing this catalog meaningfully. Revisit retrieval when more connector operations ship. [Pinned Hermes catalog and review](../research/2026-11-30-hermes-agent.md)
+
+**Consequences.** Automatic mode can add one inference before an ordinary reply or a connector plan. When no accounts are linked it skips discovery inference. A model can still misroute a question. Malformed or unavailable tool IDs fail closed. A human can use the app picker or switch off discovery. Cross-app requests allow selecting one account per execution. Private results stay transient, so pronouns in later messages cannot refer reliably to an earlier private result. The GitHub pilot supports one configured repository per deployment and one connection per member and workspace.

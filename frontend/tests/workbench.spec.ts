@@ -36,6 +36,98 @@ async function ready(page: Page, workspaces: Membership[] = [first, second]) {
 	}
 }
 
+test("ordinary chat finds issues and asks which inbox before reading", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	const root = `**/api/workspaces/${first.workspaceId}`;
+	await page.route(root + "/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: ["desk"], agentsEnabled: true } }),
+	);
+	const inboxes = ["Home", "Work"].map((label, i) => ({
+		provider: "gmail",
+		id: String(i),
+		label,
+		sample: false,
+		ready: true,
+	}));
+	const github = {
+		provider: "github",
+		id: "connected-repo",
+		label: "demo/test",
+		sample: false,
+		ready: true,
+	};
+	await page.route(root + "/integrations/chat-discovery", (r) => {
+		expect(r.request().headers()["x-csrf-token"]).toBe(session.csrfToken);
+		const { question, route } = r.request().postDataJSON();
+		expect(route).toBe("desk");
+		return r.fulfill({
+			json: {
+				kind: "tools",
+				targets: question.includes("inbox") ? inboxes : [github],
+			},
+		});
+	});
+	let reads = 0;
+	await page.route(root + "/integrations/github/ask", (r) => {
+		expect(r.request().postDataJSON()).toMatchObject({
+			target: github.id,
+			request: "show my open issuess",
+			route: "desk",
+		});
+		return r.fulfill({
+			json: {
+				message: "",
+				proposal: null,
+				issues: [
+					{
+						title: "Login broken",
+						url: "https://github.com/demo/test/issues/2",
+					},
+				],
+			},
+		});
+	});
+	await page.route(root + "/integrations/chat-read", (r) => {
+		expect(r.request().postDataJSON().feed).toBe(inboxes[1].id);
+		reads++;
+		return r.fulfill({
+			json: {
+				action: "read_recent",
+				provider: "gmail",
+				label: "Work",
+				fixture: false,
+				syncedAt: "2026-11-30T12:00:00Z",
+				items: [{ stamp: "1", summary: "Synthetic meeting" }],
+			},
+		});
+	});
+	await page.goto("/workbench/");
+	await page.getByLabel("Model route").selectOption("desk");
+	const input = page.getByRole("textbox", { name: "Message", exact: true });
+	const send = page.getByRole("button", { name: "Send message" });
+	await input.fill("show my open issuess");
+	await send.click();
+	await expect(page.getByRole("link", { name: "Login broken" })).toBeVisible();
+	await expect(input).toHaveValue("");
+	await input.fill("my latest inbox subjects?");
+	await send.click();
+	await expect(
+		page.getByText("Choose the account for this request"),
+	).toBeVisible();
+	expect(reads).toBe(0);
+	await page.getByRole("button", { name: "Gmail · Work" }).click();
+	await expect(page.getByRole("region", { name: "App result" })).toContainText(
+		"Synthetic meeting",
+	);
+	expect(reads).toBe(1);
+	await page
+		.getByRole("button", { name: "New conversation", exact: true })
+		.click();
+	await expect(page.getByText("Synthetic meeting")).toHaveCount(0);
+});
+
 test("Studio adapts uploaded geometry and improves a low-visibility static scene", async ({
 	page,
 }) => {

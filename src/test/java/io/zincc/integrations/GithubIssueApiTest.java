@@ -47,10 +47,17 @@ class GithubIssueApiTest {
 				.thenReturn(new GithubIntentPlanner.Intent("draft", "Timeout", ""));
 			var api = new GithubIssueApi(store, broker, principals, planner);
 			api.connect(null, w);
+			when(broker.enabled()).thenReturn(true);
+			var target = store.scoped(new IntegrationStore.Scope(w, a), () -> api.discover().orElseThrow());
+			assertThat(store.scoped(new IntegrationStore.Scope(w, b), api::discover)).isEmpty();
+			assertThatThrownBy(() -> api.ask(null, w,
+					new GithubIssueApi.Request(UUID.randomUUID(), "issuess", "route", "stale-target")))
+				.hasMessageContaining("409");
+			verifyNoInteractions(planner);
 			var issue = new GithubBroker.Issue("Bug", "https://github.com/" + repo + "/issues/1");
 			when(broker.list(sid, acct, repo)).thenReturn(List.of(issue));
-			assertThat(api.ask(null, w, new GithubIssueApi.Request(UUID.randomUUID(), "issuess", "route")).issues())
-				.containsExactly(issue);
+			assertThat(api.ask(null, w, new GithubIssueApi.Request(UUID.randomUUID(), "issuess", "route", target.id()))
+				.issues()).containsExactly(issue);
 			var id = UUID.randomUUID();
 			var request = new GithubIssueApi.Request(id, "login is broken, log it", "route");
 			assertThat(api.ask(null, w, request).proposal().state()).isEqualTo("preview");

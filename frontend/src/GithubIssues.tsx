@@ -197,57 +197,85 @@ export function GithubIssues({
 							</form>
 						))}
 					{message && <p role="status">{message}</p>}
-					{issues && <h4>Open issues in {view.repository}</h4>}
-					{issues &&
-						(issues.length ? (
-							<ul>
-								{issues.map((i) => (
-									<li key={i.url}>
-										<a href={i.url} target="_blank" rel="noreferrer">
-											{i.title}
-										</a>
-									</li>
-								))}
-							</ul>
-						) : (
-							<p>No open issues on the retrieved page.</p>
-						))}
+					{issues && <IssueList repository={view.repository} issues={issues} />}
 					{!manage &&
 						view.proposals.map((p) => (
-							<article key={p.id}>
-								<strong>{p.title}</strong>
-								<p>{p.repository}</p>
-								<p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
-								{p.state === "preview" ? (
-									<button
-										type="button"
-										disabled={busy}
-										onClick={() =>
-											void run(async () => {
-												const r = await client.POST(`${root}/approve/{id}`, {
-													params: { path: { ...params.path, id: p.id } },
-													headers,
-												});
-												checked(r.response);
-											})
-										}
-									>
-										Approve issue creation
-									</button>
-								) : p.state === "complete" ? (
-									<a href={p.url} target="_blank" rel="noreferrer">
-										Open created issue
-									</a>
-								) : (
-									<p>
-										Submitted. Check the repository for delivery before creating
-										another draft.
-									</p>
-								)}
-							</article>
+							<IssuePreview
+								key={p.id}
+								proposal={p}
+								busy={busy}
+								approve={() =>
+									void run(async () => {
+										const r = await client.POST(`${root}/approve/{id}`, {
+											params: { path: { ...params.path, id: p.id } },
+											headers,
+										});
+										checked(r.response);
+									})
+								}
+							/>
 						))}
 				</>
 			)}
 		</section>
+	);
+}
+
+export function IssueList({
+	repository,
+	issues,
+}: {
+	repository: string;
+	issues: Issue[];
+}) {
+	return (
+		<>
+			<h4>Open issues in {repository}</h4>
+			{issues.length ? (
+				<ul>
+					{issues.map((i) => (
+						<li key={i.url}>
+							<a href={i.url} target="_blank" rel="noreferrer">
+								{i.title}
+							</a>
+						</li>
+					))}
+				</ul>
+			) : (
+				<p>No open issues on the retrieved page.</p>
+			)}
+		</>
+	);
+}
+
+export function IssuePreview({
+	proposal: p,
+	busy,
+	approve,
+}: {
+	proposal: components["schemas"]["GithubProposal"];
+	busy: boolean;
+	approve: () => void;
+}) {
+	return (
+		<article>
+			<strong>{p.title}</strong>
+			<p>{p.repository}</p>
+			<p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
+			{p.state === "preview" ? (
+				<button type="button" disabled={busy} onClick={approve}>
+					Approve issue creation
+				</button>
+			) : p.state === "complete" ? (
+				<a href={p.url} target="_blank" rel="noreferrer">
+					Open created issue
+				</a>
+			) : (
+				<p>
+					Submitted. Check the repository for delivery before creating another
+					draft.
+				</p>
+			)}
+		</article>
 	);
 }

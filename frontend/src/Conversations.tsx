@@ -1,5 +1,6 @@
 import { ZinccEmblem } from "./ZinccEmblem";
 import { ChatApps } from "./ChatApps";
+import { useDiscoveredApps } from "./DiscoveredApps";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	ArrowUp,
@@ -308,6 +309,8 @@ function Thread({
 	manageApps: () => void;
 }) {
 	const [usingApps, setUsingApps] = useState(false);
+	const [autoApps, setAutoApps] = useState(true);
+	const discovery = useDiscoveredApps(workspace, session, active && !usingApps);
 	const [view, setView] = useState<Snapshot>(empty);
 	const [ready, setReady] = useState(!existing);
 	const [question, setQuestion] = useState("");
@@ -371,15 +374,21 @@ function Thread({
 		};
 	}, [workspace, id, existing, follow, reload, refresh, saved]);
 	async function send() {
-		if (sending) return;
+		if (sending || discovery.busy) return;
 		const cmd = retry ?? {
 			turnId: crypto.randomUUID(),
 			revision: view.revision,
 			route: route.startsWith("@") ? presets[route.slice(1)] : route,
 			question,
 		};
-		setSending(true);
 		setError("");
+		if (!retry && appsEnabled && autoApps) {
+			const decision = await discovery.discover(cmd.question, cmd.route);
+			if (!alive.current) return;
+			if (decision.delivered) setQuestion("");
+			if (decision.handled) return;
+		}
+		setSending(true);
 		try {
 			await submit(workspace, id, cmd, session);
 			saved(id, cmd.question.slice(0, 80));
@@ -422,7 +431,7 @@ function Thread({
 	}, [view.revision]);
 	return (
 		<div className={fresh ? "thread empty" : "thread"}>
-			{fresh && usingApps ? null : fresh ? (
+			{fresh && (usingApps || discovery.visible) ? null : fresh ? (
 				<div className="welcome">
 					<ZinccEmblem />
 					<h2>What are we working on?</h2>
@@ -460,6 +469,7 @@ function Thread({
 				</div>
 			)}
 			<div className="compose-area">
+				{!usingApps && appsEnabled && autoApps && discovery.output}
 				{link && <p role="status">{link}</p>}
 				{error && <p role="alert">{error}</p>}
 				{usingApps && appsEnabled ? (
@@ -495,7 +505,7 @@ function Thread({
 							value={question}
 							maxLength={8000}
 							rows={3}
-							disabled={sending || !!retry}
+							disabled={sending || discovery.busy || !!retry}
 							onChange={(e) => setQuestion(e.target.value)}
 						/>
 						<div className="compose-tools">
@@ -503,18 +513,32 @@ function Thread({
 								<button
 									type="button"
 									className="apps-toggle"
-									disabled={sending || !!retry}
+									disabled={sending || discovery.busy || !!retry}
 									onClick={() => setUsingApps(true)}
 								>
 									Connected apps
 								</button>
+							)}
+							{appsEnabled && (
+								<label className="discovery-mode">
+									<input
+										type="checkbox"
+										checked={autoApps}
+										disabled={sending || discovery.busy || !!retry}
+										onChange={(e) => {
+											setAutoApps(e.target.checked);
+											discovery.reset();
+										}}
+									/>
+									Find apps automatically
+								</label>
 							)}
 							<label className="model-control">
 								<Layers size={15} />
 								<span className="sr-only">Model route</span>
 								<select
 									value={route}
-									disabled={sending || !!retry}
+									disabled={sending || discovery.busy || !!retry}
 									onChange={(e) => setRoute(e.target.value)}
 								>
 									<option value="">Choose a model</option>
@@ -542,6 +566,7 @@ function Thread({
 								disabled={
 									!ready ||
 									sending ||
+									discovery.busy ||
 									(!retry &&
 										(view.turns.at(-1)?.state === "running" ||
 											!question.trim() ||
@@ -553,7 +578,7 @@ function Thread({
 						</div>
 					</form>
 				)}
-				{fresh && !usingApps && shortcuts}
+				{fresh && !usingApps && !discovery.visible && shortcuts}
 				{route && !usingApps && (
 					<small className="route-note">
 						The selected model receives your message and recent completed turns.

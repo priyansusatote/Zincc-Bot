@@ -54,6 +54,30 @@ class ChatSourceApiTest {
 			verify(models, never()).text(any(), any());
 			store.sync(alice, feed, true);
 			store.sync(alice, feed, true);
+			var github = mock(GithubIssueApi.class);
+			var discovery = new ChatDiscovery(store, principals, api, github, models);
+			var secondFeed = store.add(alice, "gmail", "Second private mailbox", "", true, null);
+			var query = new ChatDiscovery.Request("What's in my inbox?", "plain");
+			when(models.text(eq("plain"), anyString())).thenAnswer(inv -> {
+				String prompt = inv.getArgument(1);
+				assertThat(prompt).contains("gmail:", query.question())
+					.doesNotContain("calendar:", "github:", "Sensitive account label", "Second private mailbox",
+							feed.toString(), "Other member");
+				assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+				return Mono.just(new ModelGateway.Result(plain, "gmail", null, "stop"));
+			});
+			assertThat(discovery.discover(null, workspace, query).targets()).extracting(ChatDiscovery.Target::id)
+				.containsExactlyInAnyOrder(feed.toString(), secondFeed.toString());
+			doReturn(Mono.just(new ModelGateway.Result(plain, "calendar", null, "stop"))).when(models)
+				.text(eq("plain"), anyString());
+			assertThatThrownBy(() -> discovery.discover(null, workspace, query)).hasMessageContaining("502");
+			doAnswer(inv -> {
+				store.revoke(alice, secondFeed);
+				return Mono.just(new ModelGateway.Result(plain, "gmail", null, "stop"));
+			}).when(models).text(eq("plain"), anyString());
+			assertThatThrownBy(() -> discovery.discover(null, workspace, query)).hasMessageContaining("409");
+			reset(models);
+			when(models.routes()).thenReturn(List.of(plain, structured));
 			var localItems = store.scoped(alice, () -> store.summaries(feed));
 			assertThat(localItems).hasSize(2);
 			when(models.text(eq("plain"), anyString())).thenAnswer(inv -> {

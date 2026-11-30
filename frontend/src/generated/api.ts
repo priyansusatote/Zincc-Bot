@@ -1600,6 +1600,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/integrations/chat-discovery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    workspaceId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DiscoveryRequest"];
+                };
+            };
+            responses: {
+                /** @description Success */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DiscoveryDecision"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1628,6 +1669,7 @@ export interface components {
             attempt: string;
             request: string;
             route: string;
+            target?: string;
         };
         GithubAnswer: {
             message: string;
@@ -2119,6 +2161,22 @@ export interface components {
             operation: string;
             cost: string;
             rights: string;
+        };
+        DiscoveryRequest: {
+            question: string;
+            route: string;
+        };
+        DiscoveryTarget: {
+            id: string;
+            provider: string;
+            label: string;
+            sample: boolean;
+            ready: boolean;
+        };
+        DiscoveryDecision: {
+            /** @enum {string} */
+            kind: "chat" | "tools" | "unavailable";
+            targets: components["schemas"]["DiscoveryTarget"][];
         };
     };
     responses: never;

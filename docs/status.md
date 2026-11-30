@@ -1,6 +1,12 @@
 # Zincc status
 
-**Regression verification, 30 November.** Maven reported 125 tests, 115 passed and 10 skipped. The production frontend passed type checking, contract generation checks and lint. All 16 Edge regression tests passed. The separate signed-in Studio check used live model inference, PostgreSQL and the local Temporal worker. No hosted GPU or raster inference service was used.
+## Connected-app discovery in ordinary chat, 30 November 2026
+
+Completed the authorized Hermes-inspired discovery task for GitHub issues and the Gmail, Calendar and Slack feeds. The normal Send button routes the current message, displays the source and resolves ambiguous accounts before reading. Manual selection and direct model chat remain available. The production web build passed, all 17 Edge fixture tests passed, and Maven reported 115 passes and 10 skips. The local workbench serves the packaged build. Receipt-to-skill promotion and interrupted-agent recovery remain separate proposed tasks. [Workbench guide](modules/workbench.md#read-a-connected-account) · [Learning and verification](learning-notes/055-connected-tool-discovery.md)
+
+Live Edge verification used the free TokenRouter DeepSeek route. Both an English typo and a Spanish paraphrase returned the expected issue in the test repository. An unsupported close produced an explanation and a conceptual question followed ordinary chat. [Live check](../frontend/tools/qualify-github-intent.mjs)
+
+**Studio regression verification, 30 November.** Maven reported 125 tests, 115 passed and 10 skipped. The production frontend passed type checking, contract generation checks and lint. All 16 Edge regression tests at the Studio revision passed. The separate signed-in Studio check used live model inference, PostgreSQL and the local Temporal worker. No hosted GPU or raster inference service was used.
 
 **30 November live check.** The locally deployed Studio completed the signed-in workflow through restore, import and targeted editing. Numes Ultra generated the new “Morning study” scene. GLM Flash changed a title and preserved the other source fields. Rate-limited, truncated and timed-out free-route attempts also occurred. No provider was switched silently by Zincc. [Rendering evidence](learning-notes/052-creative-rendering.md) · [Hermes Agent review](research/2026-11-30-hermes-agent.md)
 

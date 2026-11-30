@@ -1,5 +1,7 @@
 # Hermes Agent review for Zincc
 
+**Implementation update.** The ordinary-chat discovery journey now ships for the four existing connector families. Zincc uses a compact, grant-filtered catalog and a second authorization check. The larger-catalog ranking experiment and the other follow-ups remain proposals. [Adopted design](../architecture-decisions/0021-chat-tool-discovery.md)
+
 **Recommendation.** Prioritize discovery of tools from the accounts a user has already connected. It addresses a real workbench problem: the GitHub issue planner understands a typo inside the GitHub panel, yet the main composer still expects the person to choose an app. Hermes provides an implementation worth comparing against our existing Composio and Code Mode designs.
 
 Reviewed upstream commit `64a0dbbceddb39f81e54f01cc83b48d403b40274`. The recursive inventory contained 29,150 entries. This targeted static review inspected the root license and 21 implementation/test files concerning tool lookup, MCP discovery, memory ownership, skill changes, compaction, delegation and media selection. Inspected tests are evidence of intended upstream behavior. They were not executed or scored on Zincc workloads. The root license is MIT, copyright 2025 Nous Research. No upstream files, prompts, skills, plugins or dependencies were incorporated. [Pinned repository](https://github.com/NousResearch/hermes-agent/tree/64a0dbbceddb39f81e54f01cc83b48d403b40274) · [License](https://github.com/NousResearch/hermes-agent/blob/64a0dbbceddb39f81e54f01cc83b48d403b40274/LICENSE)

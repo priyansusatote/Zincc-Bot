@@ -69,7 +69,7 @@ class ChatSourceApi {
 				() -> new Directory(sources(null), routes().stream().map(ModelGateway.Route::id).toList()));
 	}
 
-	private List<Source> sources(UUID id) {
+	List<Source> sources(UUID id) {
 		String select = """
 				SELECT id, provider, label, fixture,
 				  coalesce(state='ready' AND synced_at>now()-interval '10 minutes',false), synced_at

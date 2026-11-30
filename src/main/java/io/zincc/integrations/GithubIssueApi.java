@@ -39,7 +39,10 @@ class GithubIssueApi {
 	record View(String repository, boolean enabled, boolean linked, List<Proposal> proposals) {
 	}
 
-	record Request(UUID attempt, String request, String route) {
+	record Request(UUID attempt, String request, String route, String target) {
+		Request(UUID attempt, String request, String route) {
+			this(attempt, request, route, null);
+		}
 	}
 
 	record Answer(List<GithubBroker.Issue> issues, Proposal proposal, String message) {
@@ -63,6 +66,21 @@ class GithubIssueApi {
 
 	private Connection required() {
 		return connection().orElseThrow(() -> conflict("Connect GitHub first"));
+	}
+
+	private String targetId(Connection conn, String repo) {
+		return UUID
+			.nameUUIDFromBytes((repo + "\n" + conn.session() + "\n" + conn.account())
+				.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+			.toString();
+	}
+
+	// Called inside the same principal-scoped transaction as feed discovery.
+	Optional<ChatDiscovery.Target> discover() {
+		String repo = broker.repository();
+		if (repo.isEmpty() || !broker.enabled())
+			return Optional.empty();
+		return connection().map(c -> new ChatDiscovery.Target("github", targetId(c, repo), repo, false, true));
 	}
 
 	@GetMapping
@@ -115,6 +133,8 @@ class GithubIssueApi {
 		if (repo.isEmpty())
 			throw conflict("Configure a repository first");
 		var c = store.scoped(s, this::required);
+		if (cmd.target() != null && !cmd.target().equals(targetId(c, repo)))
+			throw conflict("GitHub connection changed. Discover it again");
 		if (!broker.active(c.session(), c.account()))
 			throw conflict("Complete GitHub consent or reconnect");
 		var previous = store.scoped(s, () -> {
