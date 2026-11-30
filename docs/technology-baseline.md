@@ -96,3 +96,5 @@ A passing build is not a complete portability or security test. Keep software ve
 ## Learning-lab tools added to qualification scope — 15 November
 
 The [learning roadmap](learning-roadmap.md) adds explicit serving, GraphRAG, SFT/LoRA/QLoRA and preference-learning experiments. Candidate tool families include vLLM/Transformers for supported inference, Microsoft GraphRAG for a concrete graph-retrieval comparison, and Transformers/PEFT/TRL for training. No versions of these lab dependencies are adopted or installed yet. Pin stable compatible releases, model revisions and hardware requirements when the individual lab is authorized. A main-branch conceptual document is not a stable package-version declaration.
+
+**P10 browser media.** The workbench pins Mediabunny 1.66.5 and its pnpm integrity lock. The encoder is loaded on demand for timestamped WebM output. The build emits bundled dependency notices. Browser codec support is checked before encoding. The native Office and software APNG writers use the existing Java runtime. [Media source API](https://mediabunny.dev/guide/media-sources) · [Production qualification](modules/creative-studio.md)

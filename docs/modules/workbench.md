@@ -1,5 +1,7 @@
 # Web workbench
 
+Select **Creative Studio** to generate or edit a document, slide, social graphic or scene. The [Studio guide](creative-studio.md) covers revision history, exports and workspace publication.
+
 Use **New conversation** to start a thread, select its model in the composer, and find saved conversations in the sidebar. Switching between a tool and the current chat preserves its pending draft. Changing workspace or signing out closes that workspace's views.
 
 **Agents and runs** shows the agent roster, outstanding decisions and run receipts. Select an agent to work with its definition, engine and runs. Research, documents, routines and customer devices have separate destinations, visible when enabled for the workspace. On a phone, open **Workspace menu** to reach those destinations. The account button is in the top bar. The palette follows the device appearance setting.

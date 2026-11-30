@@ -1,0 +1,7 @@
+# Why render jobs have a revision and an attempt
+
+**Experimentally evaluated – encoder backpressure.** A wall-clock capture of the two-second sample initially decoded only 23 frames. The final WebM profile supplies each frame to the encoder with its own timestamp and waits before advancing. The signed-in check counted 30 encoded video packets, played the 960 × 540 result in Edge and confirmed an Opus audio track. The container duration was about 2.02 seconds including audio. [Video export](../../frontend/src/studio-video.ts)
+
+**Implemented – durable execution, fencing and cache invalidation.** The Temporal workflow holds identifiers. An activity reads the authorized revision and renders indexed-color PNG frames from an explicit frame number. Cancellation and completion both compare the current attempt. If a worker finishes late, its final update cannot replace the result of a newer attempt. A new source revision has a different result key.
+
+The CPU renderer bounds frame size and duration and compresses one frame at a time. This works on the installed headless Java runtime. A test inflates the animation frames and checks pixels at both ends of the trajectory. A separate test attempts stale cancellation and stale publication against PostgreSQL. The browser WebM and interactive WebGL paths have distinct runtime characteristics and require their own checks. [Queue](../../src/main/java/io/zincc/knowledge/StudioQueue.java) · [Encoder](../../src/main/java/io/zincc/knowledge/StudioAnimation.java)

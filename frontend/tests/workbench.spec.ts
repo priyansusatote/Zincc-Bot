@@ -36,6 +36,47 @@ async function ready(page: Page, workspaces: Membership[] = [first, second]) {
 	}
 }
 
+test("Studio adapts uploaded geometry and improves a low-visibility static scene", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	const root = `**/api/workspaces/${first.workspaceId}`;
+	await page.route(root + "/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: [], knowledgeEnabled: true } }),
+	);
+	await page.route(root + "/studio", (r) => r.fulfill({ json: [] }));
+	await page.route(root + "/studio/images", (r) =>
+		r.fulfill({ json: { enabled: false, model: "" } }),
+	);
+	await page.goto("/workbench/");
+	await page
+		.getByRole("button", { name: "Creative Studio", exact: true })
+		.click();
+	const studio = page.locator("section.creative-studio");
+	await studio
+		.getByLabel("Import scene or project")
+		.setInputFiles({
+			name: "scene.svg",
+			mimeType: "image/svg+xml",
+			buffer: Buffer.from(
+				'<svg viewBox="0 0 100 100"><title>Night</title><circle cx="40" cy="50" r="6" fill="#182939"/></svg>',
+			),
+		});
+	await expect(studio.getByLabel("Title", { exact: true })).toHaveValue(
+		"Night",
+	);
+	await studio.getByRole("button", { name: "Check scene frames" }).click();
+	await expect(studio.getByRole("status")).toContainText(
+		"2 initial defects · 0 repair attempts",
+	);
+	await studio.getByRole("button", { name: "Try visual repairs" }).click();
+	await expect(studio.getByRole("status")).toContainText(
+		"2 initial defects · 1 repair attempt. Contrast and motion checks passed.",
+	);
+	await studio.getByRole("button", { name: "Check scene frames" }).click();
+	await expect(studio.getByRole("status")).toContainText("0 initial defects");
+});
+
 test("GitHub saves a preview before dispatch and renders the approved issue receipt", async ({
 	page,
 }) => {

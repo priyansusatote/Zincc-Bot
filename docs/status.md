@@ -1,5 +1,13 @@
 # Zincc status
 
+**Regression verification, 30 November.** Maven reported 125 tests, 115 passed and 10 skipped. The production frontend passed type checking, contract generation checks and lint. All 16 Edge regression tests passed. The separate signed-in Studio check used live model inference, PostgreSQL and the local Temporal worker. No hosted GPU or raster inference service was used.
+
+**30 November live check.** The locally deployed Studio completed the signed-in workflow through restore, import and targeted editing. Numes Ultra generated the new “Morning study” scene. GLM Flash changed a title and preserved the other source fields. Rate-limited, truncated and timed-out free-route attempts also occurred. No provider was switched silently by Zincc. [Rendering evidence](learning-notes/052-creative-rendering.md) · [Hermes Agent review](research/2026-11-30-hermes-agent.md)
+
+## P10 Creative Studio, 29 November 2026
+
+The whole P10 batch is authorized. The local workbench now has private versioned projects, brand and copy editing, native Office exports, vector graphics, short animated scenes, media jobs and workspace-scoped publishing. Tests cover conflicting edits, owner isolation, approval, revocation, external image-service contracts and stale render attempts. Word opened the synthetic DOCX. PowerPoint opened the ODP with eight editable objects on its sample slide. Edge decoded a two-second WebM with thirty video frames and recovered its WebGL view after forced context loss. Hosted GPU and live raster-provider qualification remain open. [Acceptance and remaining work](modules/creative-studio.md) · [Paradev review](research/2026-11-29-paradev.md)
+
 ## GitHub request interpretation, 29 November 2026
 
 The GitHub chat panel sends free-form requests to the selected planner. The model can choose a repository issue list, prepare a draft, or return a clarification or an explanation of available operations. The workbench labels the repository on reads. Existing approval and account checks remain in Spring. [Workbench guide](modules/workbench.md#read-a-connected-account) · [Learning and verification](learning-notes/050-github-intent.md)

@@ -69,6 +69,31 @@ class SessionSecurity {
 						"/api/workspaces/{workspaceId}/integrations/routines",
 						"/api/workspaces/{workspaceId}/integrations/routines/{id}")
 				.authenticated()
+				.requestMatchers(HttpMethod.GET, "/api/workspaces/{workspaceId}/studio",
+						"/api/workspaces/{workspaceId}/studio/images",
+						"/api/workspaces/{workspaceId}/studio/pages/{id}",
+						"/api/workspaces/{workspaceId}/studio/{project}/{revision}",
+						"/api/workspaces/{workspaceId}/studio/{project}/{revision}/receipt",
+						"/api/workspaces/{workspaceId}/studio/{project}/{revision}/sharing",
+						"/api/workspaces/{workspaceId}/studio/{project}/{revision}/document",
+						"/api/workspaces/{workspaceId}/studio/{project}/{revision}/office/{format}",
+						"/api/workspaces/{workspaceId}/studio/{project}/{revision}/render",
+						"/api/workspaces/{workspaceId}/studio/{project}/{revision}/animation.apng")
+				.authenticated()
+				.requestMatchers(HttpMethod.GET, "/api/workspaces/{workspaceId}/studio/{project}/{revision}/preview")
+				.authenticated()
+				.requestMatchers(HttpMethod.PUT, "/api/workspaces/{workspaceId}/studio/{project}")
+				.authenticated()
+				.requestMatchers(HttpMethod.POST, "/api/workspaces/{workspaceId}/studio/generate",
+						"/api/workspaces/{workspaceId}/studio/images/{attempt}",
+						"/api/workspaces/{workspaceId}/studio/{project}/{revision}/publish",
+						"/api/workspaces/{workspaceId}/studio/{project}/{revision}/approve",
+						"/api/workspaces/{workspaceId}/studio/{project}/{revision}/render")
+				.authenticated()
+				.requestMatchers(HttpMethod.DELETE, "/api/workspaces/{workspaceId}/studio/pages/{id}",
+						"/api/workspaces/{workspaceId}/studio/images/{attempt}",
+						"/api/workspaces/{workspaceId}/studio/{project}/{revision}/render/{attempt}")
+				.authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/workspaces/{workspaceId}/knowledge",
 						"/api/workspaces/{workspaceId}/knowledge/{id}/source",
 						"/api/workspaces/{workspaceId}/knowledge/{id}/pages/{page}",

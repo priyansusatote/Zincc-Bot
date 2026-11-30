@@ -1,5 +1,7 @@
 # Zincc
 
+**Creative Studio** in the signed-in workbench creates versioned documents, graphics and short scenes. Start with a brief or a sample, revise the source and export it. [Studio user guide](docs/modules/creative-studio.md)
+
 The local GitHub pilot supports connecting an account, asking about open issues in your own words and approving a model-drafted issue from chat. [Workbench setup and examples](docs/modules/workbench.md#read-a-connected-account)
 
 Open the [local workbench](http://127.0.0.1:8080/workbench/) for chat, recent conversations and dedicated agent, research and automation views. [Screens and navigation](docs/modules/workbench.md)

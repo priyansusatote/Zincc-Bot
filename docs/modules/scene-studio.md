@@ -1,6 +1,6 @@
 # Scene Studio: code-generated worlds and video
 
-Date: **15 November 2026**. Status: **proposed product capability; research and specification only**. No renderer, scene, model loop, export or integration has been implemented or benchmarked. Working feature name: **Zincc Scene Studio**.
+Original specification, **15 November 2026**. The [Creative Studio implementation guide](creative-studio.md) records the locally delivered profiles and their limits as of 29 November. The broader world-generation, vision-review and hosted GPU requirements below remain the qualification target.
 
 ## 1. User outcome
 

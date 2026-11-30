@@ -164,6 +164,8 @@ Gate: a customer can run one automation on each supported framework with documen
 
 ## P10 — Rich artifacts and multimodal production
 
+The owner authorized the P10.1–P10.5 batch, including P10.3a–h, on 29 November. The first local implementation and qualification boundaries are in the [Creative Studio guide](../modules/creative-studio.md). P8 remains a separate phase.
+
 | ID | Scoped task | Acceptance / learning focus |
 | --- | --- | --- |
 | P10.1 | One document renderer, then each format separately | Source+preview+export, layout verification, editable provenance; teach rendering pipelines |

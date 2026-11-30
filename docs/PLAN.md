@@ -1,5 +1,7 @@
 # Zincc project plan
 
+**29 November execution update.** The owner authorized whole P10. The [current Studio guide](modules/creative-studio.md) records the delivered profiles, setup and remaining qualifications. The order after P10 is unchanged.
+
 **Current execution order.** On 25 November the owner moved P8 after P10 and authorized the whole P9 batch. P11 remains the final interface polish. [P9 implementation and open qualification](modules/phase-nine-builder.md)
 
 Initial planning snapshot on **14 November 2026**, reviewed on **16 November**, approved on **18 November**. P1.1 delivered the local Spring Boot foundation. See the [current implementation status](status.md). Dated revisions below preserve the planning history.

@@ -1,0 +1,31 @@
+# Creative Studio
+
+Open **Creative Studio** in the signed-in workbench. Use **Open sample design** for a fully local example, or select a model and enter a creative brief. A design contains text, brand colors, attribution, a duration and editable motion layers. Generation sends the brief and the current source to the selected route. A targeted correction can name the title, body or a layer. Review the result, then **Save revision**. Opening an older revision and saving it creates a new revision.
+
+| Work | Available profiles and limits |
+| --- | --- |
+| Documents and presentations | Download an editable Word document, OpenDocument presentation, HTML document or SVG slide. The document preview includes a selectable storyboard for sources with artwork. |
+| Social graphic and illustration | Switch to **Social** for a square graphic. Export PNG or editable SVG. Text and brand edits feed both slides and social exports. SVG text may be shortened to fit the canvas. The document retains the complete copy. |
+| Design generation and editing | The chosen text model generates editable scene data. An optional, separate loopback image model accepts a prompt and optionally a PNG. Its panel reports when it is unavailable. Model and usage receipts accompany generated source where the provider reports usage. |
+| Scenes and review | Place circles, squares and triangles on a timeline. Review three rendered frames for visible contrast and motion. The bounded repair operation retains improvements for the author to save. The WebGL 2 block-scene interpretation supports keyboard movement, quality settings and context restoration. It displays measured frame time. |
+| Media and interchange | Download a short browser WebM, optional synthesized audio, WebVTT captions, an animated HTML file or the editable JSON project. **Background animated PNG** uses the Temporal CPU worker. Repeating a completed render of the same revision retrieves its saved bytes. HTML bundles and a restricted set of simple SVG shapes can be imported; unsupported input produces an explanation. |
+| Approve and share | Approve the precise revision before **Publish document to this workspace**. Its link is for signed-in workspace members. Later edits remain private until separately approved and published. Open the same revision to retrieve or withdraw its link. |
+
+**Local setup.** Apply migrations through V18. The studio uses the existing OIDC and knowledge profiles. Durable rendering uses the agents profile with its configured Temporal target. No new cloud resources are required. To use an operator-managed image server, set Spring properties `zincc.studio.image-origin` (e.g. `http://127.0.0.1:8182`) and `zincc.studio.image-model`. The service must implement JSON `/v1/images/generations` and multipart `/v1/images/edits`, returning inline PNG data. Leave them unset to keep that panel disabled. [Images protocol reference](https://developers.openai.com/api/reference/resources/images)
+
+**Qualification boundaries.** External publication, hostile uploaded JavaScript, hosted GPU capture, independent vision-model aesthetic review, and multi-device GPU benchmarks remain open. The deterministic frame checks cover visibility and motion only. Local image-service contract tests use a loopback fixture. Model subscriptions for text do not establish an available raster image generator. [Architecture decision](../architecture-decisions/0020-creative-artifact-execution.md) · [Original Scene Studio specification](scene-studio.md)
+
+## Acceptance evidence by task
+
+| Task | What has been exercised | Outstanding qualification |
+| --- | --- | --- |
+| P10.1 Documents | Word opened and printed the sample DOCX to one PDF page. PowerPoint opened the ODP and exported the first slide with eight editable objects. Native text and source escaping also have regression tests. | Complex typography and additional Office viewers. |
+| P10.2 Images | Source-to-vector generation has user-selectable model routing. The separate PNG adapter exercises JSON generation, multipart editing, bounds and scoped cancellation against a loopback test server. | No genuine raster image model endpoint was supplied. |
+| P10.3a–b Preview and animation | Source validation, immutable revisions, private access, restricted import, SVG motion and a finite normalized timeline. Installed renderers consume source data. | Arbitrary uploaded scripts need the qualified isolated execution environment. |
+| P10.3c–d 3D and review | Windows Edge exercised 960 × 540 and 480 × 270 WebGL 2 previews and recovered from a forced context loss. The CPU frame reviewer checks contrast and motion and can propose bounded repairs. | Hosted GPU performance and an independent model-based visual critique with a human-labeled aesthetic baseline. |
+| P10.3e–f Video and audio | A two-second VP8 WebM contained thirty timestamped frames. Edge played the 960 × 540 file. The optional Opus track is mixed offline from synthetic tones; captions export as WebVTT. | GPU-scene video capture, narration and additional codecs. |
+| P10.3g–h Packaging and recovery | Private JSON and single-file HTML export, import adaptation, immutable restore, duplicate render retrieval and database fencing. Temporal uses bounded retries. | Physically terminating a GPU worker mid-export and a multi-device hardware matrix. |
+| P10.4 Sites | Preview a private HTML document with an interactive storyboard. Publish a precise approved revision to the workspace and withdraw it. PostgreSQL tests exercise separate member roles. | External hosting and arbitrary app builds require an approved destination and execution isolation. |
+| P10.5 Cross-format production | Save or approve the shared title, text and brand; download slide and social assets for that revision. The live check corrects a title and opens the resulting files. | Slack-originated creative briefs and additional production profiles. |
+
+Run the opt-in browser qualification with the local test account and a deliberately selected route. It creates synthetic private projects. Generated qualification files stay under the ignored build directory. [Live verification script](../../frontend/tools/qualify-studio.mjs) · [Media-job learning note](../learning-notes/053-media-jobs.md)

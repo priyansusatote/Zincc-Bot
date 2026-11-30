@@ -35,6 +35,7 @@ class AgentRuntime {
 	private final AgentStore store;
 
 	AgentRuntime(AgentStore store, AgentEngine engine,
+			org.springframework.beans.factory.ObjectProvider<io.zincc.knowledge.StudioQueue> media,
 			@Value("${zincc.temporal.target:127.0.0.1:17233}") String target) {
 		this.store = store;
 		if (!target.matches("127\\.0\\.0\\.1:[0-9]{1,5}"))
@@ -46,6 +47,7 @@ class AgentRuntime {
 		var worker = factory.newWorker(QUEUE);
 		worker.registerWorkflowImplementationTypes(AgentWorkflow.Durable.class);
 		worker.registerActivitiesImplementations(engine);
+		media.ifAvailable(queue -> queue.register(client, factory));
 		factory.start();
 	}
 

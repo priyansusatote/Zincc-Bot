@@ -348,6 +348,10 @@ class KnowledgeStore {
 				&& value.chars().noneMatch(Character::isISOControl);
 	}
 
+	static ResponseStatusException bad(String reason) {
+		return new ResponseStatusException(HttpStatus.BAD_REQUEST, reason);
+	}
+
 	static ResponseStatusException missing() {
 		return new ResponseStatusException(HttpStatus.NOT_FOUND);
 	}

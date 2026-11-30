@@ -20,6 +20,7 @@ import {
 import { ApiError, type Session } from "./client";
 import { Research } from "./Research";
 import { Knowledge } from "./Knowledge";
+import { CreativeStudio } from "./CreativeStudio";
 import { Integrations } from "./Integrations";
 import { Runners } from "./Runners";
 import { Agents } from "./Agents";
@@ -69,6 +70,12 @@ const destinations = [
 		icon: Workflow,
 	},
 	{ id: "runners", label: "Customer runners", title: "Devices", icon: Monitor },
+	{
+		id: "studio",
+		label: "Creative Studio",
+		title: "Creative Studio",
+		icon: Layers,
+	},
 ] as const;
 type Destination = (typeof destinations)[number]["id"];
 export function Conversations(props: Props) {
@@ -126,6 +133,7 @@ export function Conversations(props: Props) {
 		integrations: index.agentsEnabled,
 		research: index.publicResearch,
 		knowledge: index.knowledgeEnabled,
+		studio: index.knowledgeEnabled,
 	};
 	const current = destinations.find((d) => d.id === active) ?? destinations[0];
 	const thread = index.threads.find((item) => item.id === id);
@@ -257,6 +265,9 @@ export function Conversations(props: Props) {
 						{active === "agents" && <Agents {...props} />}
 						{active === "runners" && <Runners {...props} />}
 						{active === "knowledge" && <Knowledge {...props} />}
+						{active === "studio" && (
+							<CreativeStudio {...props} routes={index.routes} />
+						)}
 						{active === "integrations" && <Integrations {...props} />}
 						{active === "research" && (
 							<Research

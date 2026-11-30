@@ -229,6 +229,8 @@ External OAuth session binding and durable approval of non-idempotent tool calls
 
 Free-form intent selection, validation of model decisions, and stable draft identity across model retries are implemented in [Understanding a GitHub request](learning-notes/050-github-intent.md).
 
+P10 implements and locally tests [revision and approval boundaries](learning-notes/051-creative-revisions.md), [multi-format rendering](learning-notes/052-creative-rendering.md), [durable media jobs](learning-notes/053-media-jobs.md) and a [raster image adapter](learning-notes/054-image-adapter.md). The named live and fixture results in each report distinguish implementation from production adoption.
+
 Tool selection, grant enforcement across a slow model call and privacy of tool results are implemented and locally tested in [Connected-app chat](learning-notes/048-chat-connected-apps.md).
 
 For every component, the learning note identifies the covered topics from this matrix and link to implemented code or experiment evidence. Preserve five states: planned, studied, implemented, experimentally evaluated, and production-adopted. None implies the others.

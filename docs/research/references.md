@@ -173,3 +173,7 @@ Maps to [Scene Studio](../modules/scene-studio.md), P10.3a–P10.3h and ADR 0007
 Grok Bot, Dots, Muse, Perplexity, Apple, Lovable, and Mercor are covered in [platform research](platforms.md). Jev and the three framework choices are covered in [runtime design](../modules/agent-runtime.md). Spring/Temporal/parser/local-provider releases are in [the baseline](../technology-baseline.md).
 
 When adoption begins, add an entry with: upstream URL, commit/tag, reviewed files, SPDX license/notice evidence, copied paths, local destination, modifications, dependency graph, tests, maintainer, and rollback/removal plan. A concept-inspired implementation should say so; it must not be reported as copied upstream code. No entry in this document currently represents completed code reuse.
+
+**29 November.** [Paradev source review](2026-11-29-paradev.md) tracks the visual feedback idea used in Studio, proposed recovery and worktree features, and the upstream license. No upstream files were incorporated.
+
+**30 November.** [Hermes Agent source review](2026-11-30-hermes-agent.md) prioritizes permission-scoped tool discovery in ordinary chat, draft skills derived from successful runs, recovery evidence and memory-egress tests. Research only. No upstream code incorporated.
