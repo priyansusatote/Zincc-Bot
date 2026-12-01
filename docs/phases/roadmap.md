@@ -193,6 +193,8 @@ Gate: artifact quality verified in its native format. A generated source file al
 
 ## P11 — Premium UI polish after main capabilities
 
+**Owner sequencing update, 1 December.** The whole P11 batch was authorized now, ahead of P8 and P13–P16. Implementation and automated qualification cover the available workbench. The historical final-product gate below applies again when the remaining interfaces exist. [Results and outstanding validation](p11-workbench.md)
+
 | ID | Scoped task | Acceptance / learning focus |
 | --- | --- | --- |
 | P11.1 | Visual system and workbench refinement | Typography/spacing/motion tokens, responsive layouts, real states; teach design systems |

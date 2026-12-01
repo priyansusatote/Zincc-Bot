@@ -258,12 +258,26 @@ export function IssuePreview({
 	approve: () => void;
 }) {
 	return (
-		<article>
+		<article className="issue-preview" aria-label={`GitHub issue · ${p.title}`}>
+			<div className="run-heading">
+				<span className="run-state" data-state={p.state}>
+					{p.state === "preview"
+						? "Awaiting approval"
+						: p.state === "complete"
+							? "Created"
+							: "Delivery unconfirmed"}
+				</span>
+				<small>GitHub · {p.repository}</small>
+			</div>
 			<strong>{p.title}</strong>
-			<p>{p.repository}</p>
 			<p style={{ whiteSpace: "pre-wrap" }}>{p.body}</p>
 			{p.state === "preview" ? (
-				<button type="button" disabled={busy} onClick={approve}>
+				<button
+					type="button"
+					className="action-primary"
+					disabled={busy}
+					onClick={approve}
+				>
 					Approve issue creation
 				</button>
 			) : p.state === "complete" ? (

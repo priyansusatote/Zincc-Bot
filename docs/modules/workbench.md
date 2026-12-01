@@ -1,5 +1,7 @@
 # Web workbench
 
+Press **Ctrl K** or **Command K** to find a tool or a conversation in the current workspace. **Ctrl Enter** or **Command Enter** sends a ready chat message. In Studio, **Jump to preview** moves keyboard focus to the artifact. In **Agents and runs**, the **Needs review** filter limits the activity list to runs with a pending decision. [P11 guide and screenshots](../phases/p11-workbench.md)
+
 Select **Creative Studio** to generate or edit a document, slide, social graphic or scene. The [Studio guide](creative-studio.md) covers revision history, exports and workspace publication.
 
 Use **New conversation** to start a thread, select its model in the composer, and find saved conversations in the sidebar. Switching between a tool and the current chat preserves its pending draft. Changing workspace or signing out closes that workspace's views.

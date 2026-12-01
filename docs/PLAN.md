@@ -1,5 +1,7 @@
 # Zincc project plan
 
+**1 December execution update.** The owner brought the whole P11 workbench batch forward. P11.1–P11.3 apply to the capabilities available after P10 and connected-app discovery. The remaining voice and expansion interfaces receive their own usability and accessibility checks when delivered. [P11 qualification](phases/p11-workbench.md)
+
 **29 November execution update.** The owner authorized whole P10. The [current Studio guide](modules/creative-studio.md) records the delivered profiles, setup and remaining qualifications. The order after P10 is unchanged.
 
 **Current execution order.** On 25 November the owner moved P8 after P10 and authorized the whole P9 batch. P11 remains the final interface polish. [P9 implementation and open qualification](modules/phase-nine-builder.md)

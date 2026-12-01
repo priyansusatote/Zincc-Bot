@@ -25,5 +25,6 @@ The table tracks adoption by component. Initial research was completed on 14 Nov
 | [0019](0019-chat-source-reads.md) | Authorize an account read before and after a model selects the operation | Adopted in the connected-app chat workbench |
 | [0020](0020-creative-artifact-execution.md) | Immutable creative source, scoped publication and media execution | Adopted for local P10 profiles |
 | [0021](0021-chat-tool-discovery.md) | Discover member-scoped tools in the general composer and validate the account again at execution | Adopted in the local workbench |
+| [0022](0022-workbench-delivery.md) | Serve a responsive same-origin client with on-demand tool loading and build-time byte budgets | Adopted for P11 |
 
 Future ADRs must state context/problem, decision, alternatives, trade-offs, consequences, and verification. A library name alone is not a design decision.

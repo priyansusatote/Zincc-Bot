@@ -8,6 +8,20 @@ import type { components } from "./generated/api";
 const base = "/api/workspaces/{workspaceId}/agents" as const;
 type View = components["schemas"]["AgentView"];
 type Props = { workspace: string; session: Session; refresh: () => void };
+type Run = View["runs"][number];
+function needsDecision(run: Run) {
+	return run.state === "waiting" || (run.state === "unknown" && !!run.digest);
+}
+const stateLabels: Record<string, string> = {
+	waiting: "Awaiting review",
+	unknown: "Delivery unconfirmed",
+	running: "In progress",
+	approved: "Approved",
+	completed: "Completed",
+	cancelled: "Cancelled",
+	queued: "Queued",
+	failed: "Failed",
+};
 export function Agents({ workspace, session, refresh }: Props) {
 	const [view, setView] = useState<View>();
 	const [id, select] = useState("");
@@ -19,10 +33,14 @@ export function Agents({ workspace, session, refresh }: Props) {
 	const [reviewers, setReviewers] = useState<string[]>([]);
 	const [memoryQuery, openMemory] = useState<string | null>(null);
 	const [goal, setGoal] = useState("");
+	const [activity, setActivity] = useState("all");
+	const issued = useRef(0);
+	const displayed = useRef(0);
 	const attempt = useRef("");
 	const alive = useRef(true);
 	const load = useCallback(
 		async (signal?: AbortSignal) => {
+			const requestNumber = ++issued.current;
 			const result = await client.GET(base, {
 				params: { path: { workspaceId: workspace } },
 				signal,
@@ -33,7 +51,14 @@ export function Agents({ workspace, session, refresh }: Props) {
 			}
 			check(result.response);
 			if (!result.data) throw Error("Empty workspace");
-			if (alive.current && !signal?.aborted) setView(result.data);
+			if (
+				alive.current &&
+				!signal?.aborted &&
+				requestNumber >= displayed.current
+			) {
+				displayed.current = requestNumber;
+				setView(result.data);
+			}
 		},
 		[workspace, refresh],
 	);
@@ -77,8 +102,13 @@ export function Agents({ workspace, session, refresh }: Props) {
 	const GoalField = mode === "team" ? "textarea" : "input";
 	const path = { workspaceId: workspace };
 	const headers = { [session.csrfHeader]: session.csrfToken };
-	const pending = view.runs.filter(
-		(r) => r.state === "waiting" || (r.state === "unknown" && r.digest),
+	const pending = view.runs.filter(needsDecision);
+	const visibleRuns = view.runs.filter(
+		(r) =>
+			activity === "all" ||
+			(activity === "review"
+				? needsDecision(r)
+				: ["queued", "approved", "running"].includes(r.state)),
 	);
 	return (
 		<section aria-label="Agent workspace">
@@ -127,7 +157,15 @@ export function Agents({ workspace, session, refresh }: Props) {
 				<ul>
 					{pending.map((r) => (
 						<li key={r.id}>
-							<a href={`#run-${r.id}`}>
+							<a
+								href={`#run-${r.id}`}
+								onClick={() => {
+									setActivity("all");
+									requestAnimationFrame(() =>
+										document.getElementById(`run-${r.id}`)?.focus(),
+									);
+								}}
+							>
 								{view.agents.find((a) => a.id === r.agentId)?.name ?? "Agent"} ·{" "}
 								{r.mode === "team"
 									? "Choose reviews"
@@ -139,6 +177,165 @@ export function Agents({ workspace, session, refresh }: Props) {
 						</li>
 					))}
 				</ul>
+			</section>
+			<section aria-label="Run activity" className="run-activity">
+				<div className="roster-head">
+					<h3>Run activity</h3>
+					<label className="activity-filter">
+						Show activity
+						<select
+							value={activity}
+							onChange={(e) => setActivity(e.target.value)}
+						>
+							<option value="all">All runs</option>
+							<option value="review">Needs review</option>
+							<option value="active">In progress</option>
+						</select>
+					</label>
+				</div>
+				{visibleRuns.length === 0 && (
+					<p>
+						{view.runs.length
+							? "No runs match this filter."
+							: "Your first agent run will appear here."}
+					</p>
+				)}
+				{visibleRuns.map((r) => (
+					<article
+						key={r.id}
+						id={`run-${r.id}`}
+						tabIndex={-1}
+						className="exchange"
+					>
+						<div className="run-heading">
+							<span className="run-state" data-state={r.state}>
+								{stateLabels[r.state] ?? r.state}
+							</span>
+							<small>
+								{view.agents.find((a) => a.id === r.agentId)?.name ?? "Agent"} ·
+								v{r.version} · {r.steps} {r.steps === 1 ? "step" : "steps"}
+							</small>
+						</div>
+						<h4>{r.goal}</h4>
+						{r.outcome && <p>{r.outcome}</p>}
+						{r.state === "unknown" && (
+							<p>
+								Check the provider receipt before attempting this action again.
+							</p>
+						)}
+						{r.mode === "recall" && r.state === "completed" && (
+							<button type="button" onClick={() => openMemory(r.goal)}>
+								Open current sources
+							</button>
+						)}
+						{r.mode === "team" && (
+							<ol>
+								{view.teamMembers
+									?.filter((m) => m.parentId === r.id)
+									.map((m) => (
+										<li key={m.childId}>
+											{view.agents.find((a) => a.id === m.agentId)?.name ??
+												"Reviewer"}{" "}
+											· {m.state} {m.outcome}
+											{r.state === "waiting" && (
+												<button
+													type="button"
+													disabled={busy}
+													onClick={() =>
+														void act(async () => {
+															check(
+																(
+																	await client.POST(
+																		`${base}/runs/{id}/decision`,
+																		{
+																			params: { path: { ...path, id: r.id } },
+																			headers,
+																			body: {
+																				operation: "select",
+																				digest: m.childId,
+																			},
+																		},
+																	)
+																).response,
+															);
+														})
+													}
+												>
+													Keep this review
+												</button>
+											)}
+										</li>
+									))}
+							</ol>
+						)}
+						{r.mode === "team" && r.state === "waiting" && (
+							<button
+								type="button"
+								disabled={busy}
+								onClick={() =>
+									void act(async () => {
+										check(
+											(
+												await client.POST(`${base}/runs/{id}/decision`, {
+													params: { path: { ...path, id: r.id } },
+													headers,
+													body: { operation: "select", digest: "all" },
+												})
+											).response,
+										);
+									})
+								}
+							>
+								Keep all attributed reviews
+							</button>
+						)}
+						{r.title && (
+							<p>
+								Task title: {r.title} · List: {r.resource}
+							</p>
+						)}
+						{r.receipt && <p>Provider receipt: {r.receipt}</p>}
+						{(r.state === "waiting"
+							? r.mode === "team"
+								? ["cancel"]
+								: ["approve", "cancel"]
+							: r.state === "unknown"
+								? r.digest
+									? ["reconcile"]
+									: []
+								: ["queued", "running", "approved"].includes(r.state)
+									? ["cancel"]
+									: []
+						).map((op) => (
+							<button
+								type="button"
+								key={op}
+								className={
+									op === "approve" || op === "reconcile"
+										? "action-primary"
+										: undefined
+								}
+								disabled={busy}
+								onClick={() =>
+									void act(async () => {
+										const v = await client.POST(`${base}/runs/{id}/decision`, {
+											params: { path: { ...path, id: r.id } },
+											headers,
+											body: { operation: op, digest: r.digest },
+										});
+										check(v.response);
+									})
+								}
+							>
+								{op === "approve"
+									? "Approve exact task"
+									: op === "cancel"
+										? "Cancel run"
+										: "Recheck provider receipt"}
+							</button>
+						))}
+					</article>
+				))}
 			</section>
 			<p>
 				{view.provider === "sandbox-tasks"
@@ -409,126 +606,6 @@ export function Agents({ workspace, session, refresh }: Props) {
 					runs={view.runs}
 				/>
 			)}
-			{view.runs.map((r) => (
-				<article
-					key={r.id}
-					id={`run-${r.id}`}
-					tabIndex={-1}
-					className="exchange"
-				>
-					<h3>{r.goal}</h3>
-					<p>
-						v{r.version} · {r.state} · {r.steps} steps
-					</p>
-					<p>{r.outcome}</p>
-					{r.mode === "recall" && r.state === "completed" && (
-						<button type="button" onClick={() => openMemory(r.goal)}>
-							Open current sources
-						</button>
-					)}
-					{r.mode === "team" && (
-						<ol>
-							{view.teamMembers
-								?.filter((m) => m.parentId === r.id)
-								.map((m) => (
-									<li key={m.childId}>
-										{view.agents.find((a) => a.id === m.agentId)?.name ??
-											"Reviewer"}{" "}
-										· {m.state} {m.outcome}
-										{r.state === "waiting" && (
-											<button
-												type="button"
-												disabled={busy}
-												onClick={() =>
-													void act(async () => {
-														check(
-															(
-																await client.POST(
-																	`${base}/runs/{id}/decision`,
-																	{
-																		params: { path: { ...path, id: r.id } },
-																		headers,
-																		body: {
-																			operation: "select",
-																			digest: m.childId,
-																		},
-																	},
-																)
-															).response,
-														);
-													})
-												}
-											>
-												Keep this review
-											</button>
-										)}
-									</li>
-								))}
-						</ol>
-					)}
-					{r.mode === "team" && r.state === "waiting" && (
-						<button
-							type="button"
-							disabled={busy}
-							onClick={() =>
-								void act(async () => {
-									check(
-										(
-											await client.POST(`${base}/runs/{id}/decision`, {
-												params: { path: { ...path, id: r.id } },
-												headers,
-												body: { operation: "select", digest: "all" },
-											})
-										).response,
-									);
-								})
-							}
-						>
-							Keep all attributed reviews
-						</button>
-					)}
-					{r.title && (
-						<p>
-							Task title: {r.title} · List: {r.resource}
-						</p>
-					)}
-					{r.receipt && <p>Provider receipt: {r.receipt}</p>}
-					{(r.state === "waiting"
-						? r.mode === "team"
-							? ["cancel"]
-							: ["approve", "cancel"]
-						: r.state === "unknown"
-							? r.digest
-								? ["reconcile"]
-								: []
-							: ["queued", "running", "approved"].includes(r.state)
-								? ["cancel"]
-								: []
-					).map((op) => (
-						<button
-							type="button"
-							key={op}
-							disabled={busy}
-							onClick={() =>
-								void act(async () => {
-									const v = await client.POST(`${base}/runs/{id}/decision`, {
-										params: { path: { ...path, id: r.id } },
-										headers,
-										body: { operation: op, digest: r.digest },
-									});
-									check(v.response);
-								})
-							}
-						>
-							{op === "approve"
-								? "Approve exact task"
-								: op === "cancel"
-									? "Cancel run"
-									: "Recheck provider receipt"}
-						</button>
-					))}
-				</article>
-			))}
 		</section>
 	);
 }

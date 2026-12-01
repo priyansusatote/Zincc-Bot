@@ -1,12 +1,14 @@
+import companion from "./assets/zincc-companion.webp";
+
 export function ZinccEmblem() {
 	return (
-		<div className="orb" aria-hidden="true">
-			{Array.from({ length: 22 }, (_, i) => (
-				<i
-					key={i.toString()}
-					style={{ transform: `rotate(${i * 8.2}deg) rotateY(55deg)` }}
-				/>
-			))}
-		</div>
+		<img
+			className="companion"
+			src={companion}
+			width="132"
+			height="132"
+			alt=""
+			decoding="async"
+		/>
 	);
 }

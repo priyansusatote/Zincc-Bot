@@ -1,5 +1,11 @@
 import { ZinccEmblem } from "./ZinccEmblem";
-import { useCallback, useEffect, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+	type RefObject,
+} from "react";
 import {
 	ArrowRight,
 	ChevronDown,
@@ -62,10 +68,12 @@ function Workspace({
 	id,
 	refresh,
 	session,
+	studioDirty,
 }: {
 	id: string;
 	refresh: () => void;
 	session: Session;
+	studioDirty: RefObject<boolean>;
 }) {
 	const [result, setResult] = useState<
 		Membership | "loading" | "unavailable" | "error"
@@ -111,10 +119,24 @@ function Workspace({
 				<Retry onClick={() => setAttempt((n) => n + 1)} />
 			</Panel>
 		);
-	return <Conversations workspace={id} session={session} refresh={refresh} />;
+	return (
+		<Conversations
+			workspace={id}
+			session={session}
+			refresh={refresh}
+			studioDirty={studioDirty}
+		/>
+	);
 }
 
 export function Workbench() {
+	const studioDirty = useRef(false);
+	function canLeave() {
+		return (
+			!studioDirty.current ||
+			window.confirm("Leave Creative Studio and discard unsaved edits?")
+		);
+	}
 	const [home, setHome] = useState<Home>({ state: "loading" });
 	const [selected, setSelected] = useState("");
 	const [view, setView] = useState<"workbench" | "account">("workbench");
@@ -220,6 +242,7 @@ export function Workbench() {
 							<select
 								value={selected}
 								onChange={(e) => {
+									if (!canLeave()) return;
 									setSelected(e.target.value);
 									setView("workbench");
 								}}
@@ -239,7 +262,9 @@ export function Workbench() {
 					<button
 						type="button"
 						className="account-link"
-						onClick={() => setView(account ? "workbench" : "account")}
+						onClick={() => {
+							if (canLeave()) setView(account ? "workbench" : "account");
+						}}
 						aria-label={account ? "Workbench" : "Account"}
 					>
 						{account ? <PanelsTopLeft size={17} /> : <UserRound size={17} />}
@@ -339,6 +364,7 @@ export function Workbench() {
 								id={current.workspaceId}
 								refresh={refresh}
 								session={home.session}
+								studioDirty={studioDirty}
 							/>
 						) : (
 							<Panel

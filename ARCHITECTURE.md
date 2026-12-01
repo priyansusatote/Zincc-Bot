@@ -1,5 +1,7 @@
 # Zincc architecture
 
+P11 packages the responsive web client with Spring. The app loads specialist views on demand and enforces compressed startup and total script budgets from Vite’s build graph. The authorization and receipt model remains server-owned. [Device packaging decision](docs/architecture-decisions/0022-workbench-delivery.md)
+
 Ordinary chat discovers four app families from the signed-in member's scoped catalog. Only capability descriptions and the current question enter discovery inference. The account choice and effect-specific authorization remain in the existing connector endpoints. [Design and trade-offs](docs/architecture-decisions/0021-chat-tool-discovery.md)
 
 Creative Studio stores private source revisions in PostgreSQL. The media queue uses the existing Temporal service. Saved scene data selects from installed renderers. Workspace publication binds an approved source revision and supports withdrawal. [Execution and trust decision](docs/architecture-decisions/0020-creative-artifact-execution.md)

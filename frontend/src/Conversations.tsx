@@ -1,7 +1,16 @@
 import { ZinccEmblem } from "./ZinccEmblem";
 import { ChatApps } from "./ChatApps";
 import { useDiscoveredApps } from "./DiscoveredApps";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	lazy,
+	Suspense,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
+import { WorkspaceSearch } from "./WorkspaceSearch";
+import { ToolBoundary } from "./ToolBoundary";
 import {
 	ArrowUp,
 	ArrowUpRight,
@@ -19,12 +28,24 @@ import {
 	X,
 } from "lucide-react";
 import { ApiError, type Session } from "./client";
-import { Research } from "./Research";
-import { Knowledge } from "./Knowledge";
-import { CreativeStudio } from "./CreativeStudio";
-import { Integrations } from "./Integrations";
-import { Runners } from "./Runners";
-import { Agents } from "./Agents";
+const Research = lazy(() =>
+	import("./Research").then((m) => ({ default: m.Research })),
+);
+const Knowledge = lazy(() =>
+	import("./Knowledge").then((m) => ({ default: m.Knowledge })),
+);
+const CreativeStudio = lazy(() =>
+	import("./CreativeStudio").then((m) => ({ default: m.CreativeStudio })),
+);
+const Integrations = lazy(() =>
+	import("./Integrations").then((m) => ({ default: m.Integrations })),
+);
+const Runners = lazy(() =>
+	import("./Runners").then((m) => ({ default: m.Runners })),
+);
+const Agents = lazy(() =>
+	import("./Agents").then((m) => ({ default: m.Agents })),
+);
 import {
 	directory,
 	replay,
@@ -79,17 +100,29 @@ const destinations = [
 	},
 ] as const;
 type Destination = (typeof destinations)[number]["id"];
-export function Conversations(props: Props) {
+export function Conversations({
+	studioDirty,
+	...props
+}: Props & { studioDirty: React.RefObject<boolean> }) {
 	const { workspace, refresh } = props;
 	const [index, setIndex] = useState<Directory>();
 	const [id, setId] = useState("");
 	const [active, setActive] = useState<Destination>("chat");
 	const [menu, setMenu] = useState(false);
 	const menuButton = useRef<HTMLButtonElement>(null);
-	function navigate(destination: Destination) {
+	const stageHeading = useRef<HTMLElement>(null);
+	function navigate(destination: Destination, threadId?: string) {
+		if (
+			active === "studio" &&
+			destination !== "studio" &&
+			studioDirty.current &&
+			!window.confirm("Leave Creative Studio and discard unsaved edits?")
+		)
+			return;
+		if (threadId) setId(threadId);
 		setActive(destination);
 		setMenu(false);
-		if (menu) menuButton.current?.focus();
+		requestAnimationFrame(() => stageHeading.current?.focus());
 	}
 	const [failed, setFailed] = useState(false);
 	const [attempt, setAttempt] = useState(0);
@@ -164,8 +197,7 @@ export function Conversations(props: Props) {
 					className="new-chat"
 					type="button"
 					onClick={() => {
-						setId(crypto.randomUUID());
-						navigate("chat");
+						navigate("chat", crypto.randomUUID());
 					}}
 				>
 					<Plus size={17} /> New conversation
@@ -178,6 +210,7 @@ export function Conversations(props: Props) {
 							<button
 								type="button"
 								key={d.id}
+								data-destination={d.id}
 								aria-current={active === d.id ? "page" : undefined}
 								onClick={() => navigate(d.id)}
 							>
@@ -200,8 +233,7 @@ export function Conversations(props: Props) {
 								id === t.id && active === "chat" ? "true" : undefined
 							}
 							onClick={() => {
-								setId(t.id);
-								navigate("chat");
+								navigate("chat", t.id);
 							}}
 						>
 							<MessageSquare size={14} />
@@ -210,8 +242,13 @@ export function Conversations(props: Props) {
 					))}
 				</div>
 			</aside>
-			<section className="stage" aria-label={current.title}>
-				<div className="stage-bar">
+			<section
+				className="stage"
+				aria-label={current.title}
+				tabIndex={-1}
+				ref={stageHeading}
+			>
+				<header className="stage-bar">
 					<current.icon size={16} />
 					<span>{current.title}</span>
 					{active === "chat" && (
@@ -220,7 +257,25 @@ export function Conversations(props: Props) {
 							<strong>{thread?.title ?? "New thread"}</strong>
 						</>
 					)}
-				</div>
+					<WorkspaceSearch
+						items={[
+							...destinations
+								.filter((d) => enabled[d.id])
+								.map((d) => ({
+									id: d.id,
+									label: d.label,
+									group: "Workspace",
+									open: () => navigate(d.id),
+								})),
+							...index.threads.map((t) => ({
+								id: t.id,
+								label: t.title,
+								group: "Conversation",
+								open: () => navigate("chat", t.id),
+							})),
+						]}
+					/>
+				</header>
 				<div className="chat-page" hidden={active !== "chat"}>
 					<Thread
 						key={id}
@@ -261,21 +316,31 @@ export function Conversations(props: Props) {
 					/>
 				</div>
 				{active !== "chat" && (
-					<div className="tool-view">
+					<div className="tool-view" key={active}>
 						<h2>{current.title}</h2>
-						{active === "agents" && <Agents {...props} />}
-						{active === "runners" && <Runners {...props} />}
-						{active === "knowledge" && <Knowledge {...props} />}
-						{active === "studio" && (
-							<CreativeStudio {...props} routes={index.routes} />
-						)}
-						{active === "integrations" && <Integrations {...props} />}
-						{active === "research" && (
-							<Research
-								{...props}
-								source={index.researchSource ?? "English Wikipedia"}
-							/>
-						)}
+						<ToolBoundary>
+							<Suspense
+								fallback={<p role="status">Opening {current.title}…</p>}
+							>
+								{active === "agents" && <Agents {...props} />}
+								{active === "runners" && <Runners {...props} />}
+								{active === "knowledge" && <Knowledge {...props} />}
+								{active === "studio" && (
+									<CreativeStudio
+										{...props}
+										routes={index.routes}
+										dirtyRef={studioDirty}
+									/>
+								)}
+								{active === "integrations" && <Integrations {...props} />}
+								{active === "research" && (
+									<Research
+										{...props}
+										source={index.researchSource ?? "English Wikipedia"}
+									/>
+								)}
+							</Suspense>
+						</ToolBoundary>
 					</div>
 				)}
 			</section>
@@ -507,6 +572,20 @@ function Thread({
 							rows={3}
 							disabled={sending || discovery.busy || !!retry}
 							onChange={(e) => setQuestion(e.target.value)}
+							onKeyDown={(e) => {
+								if (
+									e.key === "Enter" &&
+									(e.ctrlKey || e.metaKey) &&
+									!e.nativeEvent.isComposing
+								) {
+									e.preventDefault();
+									e.currentTarget.form
+										?.querySelector<HTMLButtonElement>(
+											'button[type="submit"]:enabled',
+										)
+										?.click();
+								}
+							}}
 						/>
 						<div className="compose-tools">
 							{appsEnabled && (
@@ -555,6 +634,7 @@ function Thread({
 							</label>
 							<button
 								className="send"
+								title="Send message (Ctrl or Command + Enter)"
 								type="submit"
 								aria-label={
 									sending

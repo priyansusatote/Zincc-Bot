@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { Eye, SlidersHorizontal } from "lucide-react";
 import type { Session } from "./client";
 import {
 	bundle,
@@ -31,10 +32,12 @@ export function CreativeStudio({
 	workspace,
 	session,
 	routes,
+	dirtyRef,
 }: {
 	workspace: string;
 	session: Session;
 	routes: string[];
+	dirtyRef: RefObject<boolean>;
 }) {
 	const base = `/api/workspaces/${workspace}/studio`;
 	const [library, setLibrary] = useState<Entry[]>([]),
@@ -60,6 +63,19 @@ export function CreativeStudio({
 	const [receipt, setReceipt] = useState<Receipt>(),
 		[world, setWorld] = useState(false);
 	const dirty = JSON.stringify(source) !== JSON.stringify(saved ?? initial);
+	const unsaved = dirty || !!layerEdit;
+	useEffect(() => {
+		dirtyRef.current = unsaved;
+		const warn = (event: BeforeUnloadEvent) => {
+			event.preventDefault();
+			event.returnValue = "";
+		};
+		if (unsaved) window.addEventListener("beforeunload", warn);
+		return () => {
+			dirtyRef.current = false;
+			window.removeEventListener("beforeunload", warn);
+		};
+	}, [unsaved, dirtyRef]);
 	const usable = valid(source);
 	const headers = {
 		"Content-Type": "application/json",
@@ -148,7 +164,7 @@ export function CreativeStudio({
 		setLayerEdit("");
 	}
 	function canReplace() {
-		return !dirty || window.confirm("Discard your unsaved edits?");
+		return !unsaved || window.confirm("Discard your unsaved edits?");
 	}
 	async function load(entry: Entry, version: number, signal: AbortSignal) {
 		const data: Source = await (
@@ -307,10 +323,26 @@ export function CreativeStudio({
 						</select>
 					</label>
 				)}
+				<span
+					className="revision-state"
+					data-state={unsaved ? "waiting" : "ready"}
+				>
+					{unsaved
+						? "Unsaved edits"
+						: revision
+							? `Saved · revision ${revision}`
+							: "New draft"}
+				</span>
+				<a className="preview-jump" href="#studio-preview">
+					Jump to preview
+				</a>
 			</div>
 			<fieldset disabled={!!busy}>
 				<div className="studio-columns">
 					<div className="studio-editor">
+						<h3 className="pane-heading">
+							<SlidersHorizontal size={16} /> Design editor
+						</h3>
 						<label>
 							Creative brief
 							<textarea
@@ -489,7 +521,10 @@ export function CreativeStudio({
 								: "Save revision"}
 						</button>
 					</div>
-					<div className="studio-output">
+					<div className="studio-output" id="studio-preview" tabIndex={-1}>
+						<h3 className="pane-heading">
+							<Eye size={17} /> Preview
+						</h3>
 						<label>
 							Preview format
 							<select
@@ -608,8 +643,11 @@ export function CreativeStudio({
 								Preview private document and storyboard
 							</a>
 						)}
-						<details open>
+						<details key={revision ? "saved" : "draft"} open={revision > 0}>
 							<summary>Export this revision</summary>
+							{(!revision || unsaved) && (
+								<p>Save your edits to enable downloads.</p>
+							)}
 							<div className="studio-actions">
 								{Object.entries({
 									document: "Document HTML",
@@ -662,7 +700,7 @@ export function CreativeStudio({
 						</label>
 						<button
 							type="button"
-							disabled={!revision || dirty || approved}
+							disabled={!revision || unsaved || approved}
 							onClick={() =>
 								void run("Approving", async (signal) => {
 									await request(
@@ -681,7 +719,7 @@ export function CreativeStudio({
 						</button>
 						<button
 							type="button"
-							disabled={!revision || dirty || !approved}
+							disabled={!revision || unsaved || !approved}
 							onClick={() =>
 								void run("Publishing", async (signal) => {
 									const item = await (

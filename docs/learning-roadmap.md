@@ -237,6 +237,8 @@ Grant-filtered discovery from general chat, account ambiguity and stale target r
 
 For every component, the learning note identifies the covered topics from this matrix and link to implemented code or experiment evidence. Preserve five states: planned, studied, implemented, experimentally evaluated, and production-adopted. None implies the others.
 
+P11 implemented and locally evaluated [design tokens and keyboard navigation](learning-notes/056-workbench-visual-system.md), [artifact state and approval feedback](learning-notes/057-workbench-review.md), and [frontend delivery budgets and accessibility checks](learning-notes/058-workbench-delivery.md).
+
 Require an execution trace, relevant tests, failure exercise, trade-off/ADR, small exercise, and interview questions. For stochastic AI evaluations, record model/version, prompts, data split, sampling settings, repeat count and uncertainty; seeds do not guarantee identical provider behavior. Validate judge quality on human-labeled examples. Agent outcome evaluation must not insist that every valid solution has one exact tool sequence.
 
 This roadmap creates opportunities to develop expertise through implementation, measurement, explanation and exercises. Merely including a technology name—or observing generated code—does not establish mastery.

@@ -12,7 +12,7 @@
     "generate": "pnpm --filter @zincc/contract-tools run generate",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint src tests",
-    "build": "pnpm --filter @zincc/contract-tools run check && pnpm typecheck && pnpm lint && vite build",
+    "build": "pnpm --filter @zincc/contract-tools run check && pnpm typecheck && pnpm lint && vite build && node tools/check-workbench-budget.mjs",
     "preview": "vite preview",
     "test:e2e": "playwright test"
   },

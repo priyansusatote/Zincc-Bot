@@ -1,5 +1,7 @@
 # Zincc
 
+Open the [local workbench](http://127.0.0.1:8080/workbench/) and press **Ctrl K** to find Creative Studio or an existing conversation. Studio shows unsaved edits and approved revisions. The agent workspace groups pending decisions and links them to their runs. [P11 walkthrough and screenshots](docs/phases/p11-workbench.md)
+
 **Creative Studio** in the signed-in workbench creates versioned documents, graphics and short scenes. Start with a brief or a sample, revise the source and export it. [Studio user guide](docs/modules/creative-studio.md)
 
 In ordinary chat, choose a model and ask “show my open issuess” or “what’s in my inbox?” Zincc discovers eligible GitHub, Gmail, Calendar and Slack connections. It asks which account to read when several match. Creating a GitHub issue requires reviewing and approving its title, repository and body. [Workbench setup and examples](docs/modules/workbench.md#read-a-connected-account)

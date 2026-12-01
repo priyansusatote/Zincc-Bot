@@ -1,5 +1,9 @@
 # Zincc status
 
+## P11 workbench, 1 December 2026
+
+Delivered the P11.1–P11.3 implementation for the currently available screens and deployed the signed-in local build. The production build passed its four byte budgets; all 19 Edge regressions passed. A live private draft was saved, approved and exported, and the actual agent queue and mobile device view were checked. Human usability observations, spoken screen-reader qualification and future expansion screens remain open. [Acceptance and screenshots](phases/p11-workbench.md)
+
 ## Connected-app discovery in ordinary chat, 30 November 2026
 
 Completed the authorized Hermes-inspired discovery task for GitHub issues and the Gmail, Calendar and Slack feeds. The normal Send button routes the current message, displays the source and resolves ambiguous accounts before reading. Manual selection and direct model chat remain available. The production web build passed, all 17 Edge fixture tests passed, and Maven reported 115 passes and 10 skips. The local workbench serves the packaged build. Receipt-to-skill promotion and interrupted-agent recovery remain separate proposed tasks. [Workbench guide](modules/workbench.md#read-a-connected-account) · [Learning and verification](learning-notes/055-connected-tool-discovery.md)

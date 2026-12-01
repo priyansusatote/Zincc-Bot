@@ -128,6 +128,143 @@ test("ordinary chat finds issues and asks which inbox before reading", async ({
 	await expect(page.getByText("Synthetic meeting")).toHaveCount(0);
 });
 
+test("keyboard search opens Studio on demand and protects the edited draft", async ({
+	page,
+}, info) => {
+	await ready(page, [first]);
+	const root = `**/api/workspaces/${first.workspaceId}`;
+	await page.route(root + "/conversations", (r) =>
+		r.fulfill({
+			json: { threads: [], routes: ["desk"], knowledgeEnabled: true },
+		}),
+	);
+	await page.route(root + "/studio", (r) => r.fulfill({ json: [] }));
+	await page.route(root + "/studio/images", (r) =>
+		r.fulfill({ json: { enabled: false, model: "" } }),
+	);
+	const loaded: string[] = [];
+	page.on("response", (r) => loaded.push(r.url()));
+	await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "light" });
+	await page.goto("/workbench/");
+	const find = page.getByRole("button", { name: /Find in workspace/ });
+	await find.focus();
+	expect(loaded.some((url) => /assets\/CreativeStudio-/.test(url))).toBe(false);
+	await page.keyboard.press("Control+k");
+	const dialog = page.getByRole("dialog", { name: "Find in workspace" });
+	const search = dialog.getByRole("textbox");
+	await expect(search).toBeFocused();
+	await search.fill("nonexistent");
+	await expect(dialog.getByRole("status")).toHaveText(
+		"No matching tools or conversations.",
+	);
+	await page.keyboard.press("Escape");
+	await expect(find).toBeFocused();
+	await page.keyboard.press("Control+k");
+	await search.fill("studio");
+	await page.keyboard.press("Enter");
+	const studio = page.locator("section.creative-studio");
+	await studio.getByRole("button", { name: "Open sample design" }).click();
+	await studio.getByLabel("Title", { exact: true }).fill("Design review");
+	await expect(
+		studio.getByRole("img", { name: /preview of Design review/ }),
+	).toBeVisible();
+	await expect(studio.getByText("Unsaved edits")).toBeVisible();
+	expect(loaded.some((url) => /assets\/CreativeStudio-/.test(url))).toBe(true);
+	await page.screenshot({
+		path: info.outputPath("studio-desktop.png"),
+		animations: "disabled",
+	});
+	await page.setViewportSize({ width: 360, height: 780 });
+	await studio.getByRole("link", { name: "Jump to preview" }).focus();
+	await page.keyboard.press("Enter");
+	await expect(page.locator("#studio-preview")).toBeFocused();
+	const ax = await studio.ariaSnapshot();
+	expect(ax).toContain('heading "Preview"');
+	expect(ax).toContain('button "Save revision"');
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	).toBe(true);
+	await page.screenshot({ path: info.outputPath("studio-phone.png") });
+	page.once("dialog", (d) => d.dismiss());
+	await page.getByRole("button", { name: "Account", exact: true }).click();
+	await expect(studio.getByLabel("Title", { exact: true })).toHaveValue(
+		"Design review",
+	);
+	page.once("dialog", (d) => d.accept());
+	await page.getByRole("button", { name: "Account", exact: true }).click();
+	await expect(
+		page.getByRole("heading", { name: "Your account" }),
+	).toBeVisible();
+});
+
+test("review status and primary actions meet the text contrast budget in both themes", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	const root = `**/api/workspaces/${first.workspaceId}`;
+	await page.route(root + "/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: ["desk"], agentsEnabled: true } }),
+	);
+	await page.route(root + "/agents", (r) =>
+		r.fulfill({
+			json: {
+				agents: [],
+				routes: [],
+				provider: "sandbox-tasks",
+				connection: { active: true },
+				runs: [
+					{
+						id: "1234",
+						goal: "Check the design",
+						state: "waiting",
+						version: 1,
+						steps: 2,
+						title: "Review design",
+						digest: "fixture",
+						resource: "personal",
+					},
+				],
+			},
+		}),
+	);
+	await page.goto("/workbench/");
+	await page
+		.getByRole("button", { name: "Agents and runs", exact: true })
+		.click();
+	const activity = page.getByRole("region", { name: "Run activity" });
+	for (const theme of ["light", "dark"] as const) {
+		await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
+		for (const item of [
+			activity.getByText("Awaiting review"),
+			activity.getByRole("button", { name: "Approve exact task" }),
+		]) {
+			await expect(item).toBeVisible();
+			const contrast = await item.evaluate((el) => {
+				function luminance(rgb: string) {
+					const [r, g, b] = Array.from(
+						rgb.matchAll(/\d+(?:\.\d+)?/g),
+						(match) => Number(match[0]) / 255,
+					).map((c) =>
+						c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4,
+					);
+					return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+				}
+				const style = getComputedStyle(el),
+					a = luminance(style.color),
+					b = luminance(style.backgroundColor);
+				return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+			});
+			expect(contrast).toBeGreaterThanOrEqual(4.5);
+		}
+	}
+	await activity.getByLabel("Show activity").selectOption("active");
+	await expect(activity.getByText("No runs match this filter.")).toBeVisible();
+	await page.getByRole("link", { name: /Review task creation/ }).click();
+	await expect(page.locator("#run-1234")).toBeFocused();
+});
+
 test("Studio adapts uploaded geometry and improves a low-visibility static scene", async ({
 	page,
 }) => {
@@ -145,15 +282,13 @@ test("Studio adapts uploaded geometry and improves a low-visibility static scene
 		.getByRole("button", { name: "Creative Studio", exact: true })
 		.click();
 	const studio = page.locator("section.creative-studio");
-	await studio
-		.getByLabel("Import scene or project")
-		.setInputFiles({
-			name: "scene.svg",
-			mimeType: "image/svg+xml",
-			buffer: Buffer.from(
-				'<svg viewBox="0 0 100 100"><title>Night</title><circle cx="40" cy="50" r="6" fill="#182939"/></svg>',
-			),
-		});
+	await studio.getByLabel("Import scene or project").setInputFiles({
+		name: "scene.svg",
+		mimeType: "image/svg+xml",
+		buffer: Buffer.from(
+			'<svg viewBox="0 0 100 100"><title>Night</title><circle cx="40" cy="50" r="6" fill="#182939"/></svg>',
+		),
+	});
 	await expect(studio.getByLabel("Title", { exact: true })).toHaveValue(
 		"Night",
 	);
@@ -273,7 +408,10 @@ test("workspace navigation keeps the chat draft and fits a phone", async ({
 	).toBeVisible();
 	await page.emulateMedia({ colorScheme: "dark" });
 	await page.evaluate(() => document.fonts.ready);
-	await page.screenshot({ path: info.outputPath("desktop.png") });
+	await page.screenshot({
+		path: info.outputPath("desktop.png"),
+		animations: "disabled",
+	});
 	await page
 		.getByLabel("Message", { exact: true })
 		.fill("Compare both reports");
@@ -299,7 +437,10 @@ test("workspace navigation keeps the chat draft and fits a phone", async ({
 			() => document.documentElement.scrollWidth <= innerWidth,
 		),
 	).toBeTruthy();
-	await page.screenshot({ path: info.outputPath("mobile.png") });
+	await page.screenshot({
+		path: info.outputPath("mobile.png"),
+		animations: "disabled",
+	});
 });
 
 test("chat reads only the selected app and keeps private results out of ordinary chat", async ({
