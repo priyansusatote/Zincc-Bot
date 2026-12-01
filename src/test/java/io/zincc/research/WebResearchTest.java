@@ -25,7 +25,7 @@ class WebResearchTest {
 
 	@org.junit.jupiter.api.TestFactory
 	java.util.stream.Stream<org.junit.jupiter.api.DynamicTest> frozenEvidenceCases() throws Exception {
-		return io.zincc.eval.FrozenCases.group("research")
+		return io.zincc.eval.FrozenCases.releaseCases("research")
 			.map(row -> org.junit.jupiter.api.DynamicTest.dynamicTest(row.path("id").asString(), () -> {
 				var source = new WebResearch.Source() {
 					public List<String> search(String q) {

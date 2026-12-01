@@ -1,5 +1,14 @@
 # Zincc engineering learning roadmap
 
+| P12 topic | Coverage and evidence |
+| --- | --- |
+| Atomic admission, bounded overload | Implemented and load-tested on PostgreSQL. [Admission](learning-notes/059-release-admission.md) |
+| RPO/RTO, replay and upgrades | Experimentally evaluated with a quarantined local restore and binary rollback. [Recovery](learning-notes/060-quarantined-recovery.md) |
+| SSO, RBAC, quota and retention | Implemented for operator-managed teams. [Administration](learning-notes/061-team-administration.md) |
+| Supply-chain integrity and network isolation | Implemented and evaluated for one local CPU profile. [Distribution](learning-notes/062-offline-distribution.md) |
+| Deterministic contracts and inference benchmarking | 240 component scenarios and eight real CPU trials evaluated. [Evaluation](learning-notes/063-release-evaluation.md) · [Inference](research/p12-local-model.md) |
+| Tool catalogs and account grants | Implemented and Edge-tested for four app choices. [Connector picker](learning-notes/064-connector-picker.md) |
+
 Workbench UI state ownership and accessible navigation are implemented and browser-tested. [Component note](learning-notes/047-workbench-navigation.md)
 
 | P9 topic | Coverage | Evidence |

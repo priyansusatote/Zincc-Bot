@@ -1,5 +1,11 @@
 # Zincc status
 
+## P12 local release and connector coverage, 1 December 2026
+
+P12.1–P12.5 were authorized as a batch. Local admission, outage handling, schema upgrade, isolated restore, SSO, offline distribution and the six-cohort release suite were exercised. Public hosted qualification remains open. [Release evidence](phases/p12-release.md) · [Operator guide](modules/p12-operator-guide.md)
+
+The workbench now shows setup and supported actions for four apps. Its Composio session exposes two GitHub actions. A separate disconnected CPU experiment exercised LFM3 against exact text, streaming, structured output and a synthetic tool call. [Connector note](learning-notes/064-connector-picker.md) · [Model report](research/p12-local-model.md)
+
 ## P11 workbench, 1 December 2026
 
 Delivered the P11.1–P11.3 implementation for the currently available screens and deployed the signed-in local build. The production build passed its four byte budgets; all 19 Edge regressions passed. A live private draft was saved, approved and exported, and the actual agent queue and mobile device view were checked. Human usability observations, spoken screen-reader qualification and future expansion screens remain open. [Acceptance and screenshots](phases/p11-workbench.md)

@@ -10,7 +10,7 @@ class LocalRoutingTest {
 
 	@org.junit.jupiter.api.TestFactory
 	java.util.stream.Stream<org.junit.jupiter.api.DynamicTest> frozenRoutingCases() throws Exception {
-		return io.zincc.eval.FrozenCases.group("local")
+		return io.zincc.eval.FrozenCases.releaseCases("local")
 			.map(row -> org.junit.jupiter.api.DynamicTest.dynamicTest(row.path("id").asString(), () -> {
 				String preset = row.path("preset").asString();
 				var env = new MockEnvironment().withProperty("OPENROUTER_API_KEY", "fixture")

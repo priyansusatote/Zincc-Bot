@@ -1,5 +1,9 @@
 # Zincc
 
+In **Connections and routines**, choose Gmail, Google Calendar, Slack or GitHub to see the actions Zincc supports and connect an account. GitHub offers issue listing and approved issue creation through Composio. [Connector coverage](docs/learning-notes/064-connector-picker.md)
+
+The P12 self-hosted release includes a disconnected workbench, local sign-in and workspace administration. Local CPU chat is optional. [Install and operate](docs/modules/p12-operator-guide.md) · [Release results](docs/phases/p12-release.md) · [CPU model measurements](docs/research/p12-local-model.md)
+
 Open the [local workbench](http://127.0.0.1:8080/workbench/) and press **Ctrl K** to find Creative Studio or an existing conversation. Studio shows unsaved edits and approved revisions. The agent workspace groups pending decisions and links them to their runs. [P11 walkthrough and screenshots](docs/phases/p11-workbench.md)
 
 **Creative Studio** in the signed-in workbench creates versioned documents, graphics and short scenes. Start with a brief or a sample, revise the source and export it. [Studio user guide](docs/modules/creative-studio.md)

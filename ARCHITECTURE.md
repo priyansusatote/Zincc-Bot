@@ -1,5 +1,7 @@
 # Zincc architecture
 
+P12 commits workspace agent-run usage and outbox admission in one database transaction. Operators use a separate role for SSO provisioning, quotas, audit export and audit retention. The offline API, DB, identity service and optional CPU model share an internal network with a loopback ingress. [Release architecture](docs/architecture-decisions/0023-release-admission-and-offline-install.md)
+
 P11 packages the responsive web client with Spring. The app loads specialist views on demand and enforces compressed startup and total script budgets from Vite’s build graph. The authorization and receipt model remains server-owned. [Device packaging decision](docs/architecture-decisions/0022-workbench-delivery.md)
 
 Ordinary chat discovers four app families from the signed-in member's scoped catalog. Only capability descriptions and the current question enter discovery inference. The account choice and effect-specific authorization remain in the existing connector endpoints. [Design and trade-offs](docs/architecture-decisions/0021-chat-tool-discovery.md)

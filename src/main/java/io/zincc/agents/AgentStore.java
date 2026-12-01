@@ -116,7 +116,17 @@ class AgentStore {
 		return tx.execute(status -> {
 			db.queryForMap("SELECT set_config('zincc.principal_id',?,true) p,set_config('zincc.workspace_id',?,true) w",
 					s.actor.toString(), s.workspace.toString());
-			return fn.get();
+			try {
+				return fn.get();
+			}
+			catch (org.springframework.dao.DataAccessException failure) {
+				if (failure.getMostSpecificCause() instanceof java.sql.SQLException sql
+						&& "ZQ001".equals(sql.getSQLState())) {
+					throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+							"Workspace daily agent run limit reached");
+				}
+				throw failure;
+			}
 		});
 	}
 

@@ -1,0 +1,186 @@
+{
+  "initial": {
+    "model": "lfm3:1.7b-q4_K_M",
+    "manifest": "b36a103fe2f8fbe9df2ceec88b9cfdf842dc04aaabe2b4677d1acf8e16570b5d",
+    "version": "0.40.18",
+    "context": 8192,
+    "vram_bytes": 0,
+    "model_resident_estimate_bytes": 1269804562,
+    "trials": [
+      {
+        "test": "text",
+        "round": 1,
+        "pass": false,
+        "wall_s": 9.554,
+        "first_content_s": 9.554,
+        "tokens": 10,
+        "tokens_s": 22.86,
+        "load_s": 8.637
+      },
+      {
+        "test": "stream",
+        "round": 1,
+        "pass": true,
+        "wall_s": 0.693,
+        "first_content_s": 0.564,
+        "tokens": 4,
+        "tokens_s": 31.21,
+        "load_s": 0.002
+      },
+      {
+        "test": "json",
+        "round": 1,
+        "pass": true,
+        "wall_s": 1.747,
+        "first_content_s": 1.747,
+        "tokens": 16,
+        "tokens_s": 14.1,
+        "load_s": 0.002
+      },
+      {
+        "test": "tool",
+        "round": 1,
+        "pass": true,
+        "wall_s": 2.631,
+        "first_content_s": null,
+        "tokens": 21,
+        "tokens_s": 27.42,
+        "load_s": 0.004
+      },
+      {
+        "test": "text",
+        "round": 2,
+        "pass": false,
+        "wall_s": 0.5,
+        "first_content_s": 0.5,
+        "tokens": 10,
+        "tokens_s": 25.27,
+        "load_s": 0.001
+      },
+      {
+        "test": "stream",
+        "round": 2,
+        "pass": true,
+        "wall_s": 0.177,
+        "first_content_s": 0.079,
+        "tokens": 4,
+        "tokens_s": 40.93,
+        "load_s": 0.001
+      },
+      {
+        "test": "json",
+        "round": 2,
+        "pass": true,
+        "wall_s": 0.669,
+        "first_content_s": 0.669,
+        "tokens": 16,
+        "tokens_s": 27.7,
+        "load_s": 0.001
+      },
+      {
+        "test": "tool",
+        "round": 2,
+        "pass": true,
+        "wall_s": 0.785,
+        "first_content_s": null,
+        "tokens": 21,
+        "tokens_s": 30.8,
+        "load_s": 0.001
+      }
+    ],
+    "container_peak_bytes": 1915465728
+  },
+  "repeat": {
+    "model": "lfm3:1.7b-q4_K_M",
+    "manifest": "b36a103fe2f8fbe9df2ceec88b9cfdf842dc04aaabe2b4677d1acf8e16570b5d",
+    "version": "0.40.18",
+    "context": 8192,
+    "vram_bytes": 0,
+    "model_resident_estimate_bytes": 1269804562,
+    "trials": [
+      {
+        "test": "text",
+        "round": 1,
+        "pass": false,
+        "wall_s": 3.716,
+        "first_content_s": 3.716,
+        "tokens": 10,
+        "tokens_s": 28.86,
+        "load_s": 3.078,
+        "synthetic_output": "7 + 4 = 11\n\n11"
+      },
+      {
+        "test": "stream",
+        "round": 1,
+        "pass": true,
+        "wall_s": 0.356,
+        "first_content_s": 0.25,
+        "tokens": 4,
+        "tokens_s": 37.49,
+        "load_s": 0.002
+      },
+      {
+        "test": "json",
+        "round": 1,
+        "pass": true,
+        "wall_s": 0.836,
+        "first_content_s": 0.836,
+        "tokens": 16,
+        "tokens_s": 30.55,
+        "load_s": 0.001
+      },
+      {
+        "test": "tool",
+        "round": 1,
+        "pass": true,
+        "wall_s": 1.321,
+        "first_content_s": null,
+        "tokens": 21,
+        "tokens_s": 31.85,
+        "load_s": 0.003
+      },
+      {
+        "test": "text",
+        "round": 2,
+        "pass": false,
+        "wall_s": 0.364,
+        "first_content_s": 0.364,
+        "tokens": 10,
+        "tokens_s": 33.27,
+        "load_s": 0.001,
+        "synthetic_output": "7 + 4 = 11\n\n11"
+      },
+      {
+        "test": "stream",
+        "round": 2,
+        "pass": true,
+        "wall_s": 0.161,
+        "first_content_s": 0.06,
+        "tokens": 4,
+        "tokens_s": 39.86,
+        "load_s": 0.001
+      },
+      {
+        "test": "json",
+        "round": 2,
+        "pass": true,
+        "wall_s": 0.615,
+        "first_content_s": 0.615,
+        "tokens": 16,
+        "tokens_s": 30.24,
+        "load_s": 0.001
+      },
+      {
+        "test": "tool",
+        "round": 2,
+        "pass": true,
+        "wall_s": 0.726,
+        "first_content_s": null,
+        "tokens": 21,
+        "tokens_s": 32.07,
+        "load_s": 0.001
+      }
+    ],
+    "container_peak_bytes": 1664905216
+  }
+}

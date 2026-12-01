@@ -205,6 +205,8 @@ Gate: coherent individual/team/local UX across completed core and expansion capa
 
 ## P12 — Production qualification and broader editions
 
+Local batch delivered on 1 December 2026. The hosted deployment and external quality gates remain open. [Per-task acceptance and measurements](p12-release.md)
+
 | ID | Scoped task | Acceptance / learning focus |
 | --- | --- | --- |
 | P12.1 | Isolation, abuse, and reliability review | Adversarial suite, load/cost report, provider outage drills; teach failure domains |

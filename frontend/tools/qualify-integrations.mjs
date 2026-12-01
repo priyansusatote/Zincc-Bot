@@ -33,11 +33,8 @@ try {
 			.first();
 	async function account(p, label) {
 		if ((await row(label).count()) === 0) {
+			await panel.locator(`input[name="connector-app"][value="${p}"]`).check();
 			await panel.getByRole("checkbox", { name: "Use sample account" }).check();
-			await panel
-				.getByLabel(/^Provider/)
-				.and(page.getByRole("combobox"))
-				.selectOption(p);
 			await panel.getByLabel("Account label").fill(label);
 			await panel.getByRole("button", { name: "Add sample account" }).click();
 		}

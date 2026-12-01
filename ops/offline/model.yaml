@@ -1,0 +1,37 @@
+services:
+  model:
+    image: zincc-offline-ollama:0.40.18
+    pull_policy: never
+    network_mode: service:db
+    cpus: 4
+    mem_limit: 3g
+    memswap_limit: 3g
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      OLLAMA_HOST: 127.0.0.1:11434
+      OLLAMA_MODELS: /models
+      OLLAMA_NO_CLOUD: "1"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_CONTEXT_LENGTH: "8192"
+      HOME: /tmp
+    volumes:
+      - type: volume
+        source: weights
+        target: /models
+        read_only: true
+        volume: {subpath: models}
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  app:
+    environment:
+      SPRING_CONFIG_IMPORT: file:/opt/zincc/local-model.properties
+      ZINCC_LOCAL_MODEL: ${ZINCC_LOCAL_MODEL:?exact installed model required}
+    volumes:
+      - ./local-model.properties:/opt/zincc/local-model.properties:ro
+volumes:
+  weights:
+    external: true
+    name: ${ZINCC_MODEL_VOLUME:?preloaded Ollama volume required}

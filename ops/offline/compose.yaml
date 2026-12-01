@@ -1,0 +1,103 @@
+services:
+  ingress:
+    image: zincc-offline-ingress:p12
+    pull_policy: never
+    entrypoint: ["nginx", "-g", "daemon off;"]
+    user: "101:101"
+    ports:
+      - "127.0.0.1:19870:19870"
+      - "127.0.0.1:19871:19871"
+    depends_on: [db]
+    networks: [entry, isolated]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+  db:
+    image: zincc-offline-postgres:p12
+    pull_policy: never
+    environment:
+      POSTGRES_DB: zincc
+      POSTGRES_PASSWORD: ${ZINCC_POSTGRES_PASSWORD:?required}
+      ZINCC_SERVICE_PASSWORD: ${ZINCC_SERVICE_PASSWORD:?required}
+      ZINCC_MIGRATOR_PASSWORD: ${ZINCC_MIGRATOR_PASSWORD:?required}
+      ZINCC_IDENTITY_PASSWORD: ${ZINCC_IDENTITY_PASSWORD:?required}
+    command: ["postgres", "-c", "listen_addresses=127.0.0.1"]
+    volumes:
+      - data:/var/lib/postgresql
+      - ./bootstrap.sql:/docker-entrypoint-initdb.d/10-zincc.sql:ro
+    networks: [isolated]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "zincc"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  identity:
+    image: zincc-offline-keycloak:p12
+    pull_policy: never
+    command: ["start", "--import-realm"]
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/19871 && printf 'GET /realms/zincc/.well-known/openid-configuration HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"]
+      interval: 4s
+      timeout: 3s
+      retries: 50
+    network_mode: service:db
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://127.0.0.1:5432/identity
+      KC_DB_USERNAME: zincc_idp
+      KC_DB_PASSWORD: ${ZINCC_IDENTITY_PASSWORD:?required}
+      KC_HOSTNAME: http://127.0.0.1:19871
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_PORT: "19871"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${ZINCC_ADMIN_PASSWORD:?required}
+      ZINCC_CLIENT_SECRET: ${ZINCC_CLIENT_SECRET:?required}
+    volumes:
+      - ./realm.json:/opt/keycloak/data/import/zincc-realm.json:ro
+  migrate:
+    image: ${ZINCC_APP_IMAGE:?verified image required}
+    pull_policy: never
+    command: ["--migrate"]
+    network_mode: service:db
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      FLYWAY_URL: jdbc:postgresql://127.0.0.1:5432/zincc
+      FLYWAY_USER: zincc_migrator
+      FLYWAY_PASSWORD: ${ZINCC_MIGRATOR_PASSWORD:?required}
+  app:
+    image: ${ZINCC_APP_IMAGE:?verified image required}
+    pull_policy: never
+    network_mode: service:db
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      identity: {condition: service_healthy}
+    restart: on-failure:10
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "19870"
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: "false"
+      SPRING_PROFILES_ACTIVE: oidc
+      ZINCC_WORKBENCH_ENABLED: "true"
+      ZINCC_LOCAL_ONLY: "true"
+      ZINCC_DB_URL: jdbc:postgresql://127.0.0.1:5432/zincc
+      ZINCC_DB_USER: zincc_service
+      ZINCC_DB_PASSWORD: ${ZINCC_SERVICE_PASSWORD:?required}
+      ZINCC_OIDC_ISSUER: http://127.0.0.1:19871/realms/zincc
+      ZINCC_OIDC_CLIENT_ID: zincc-local
+      ZINCC_OIDC_CLIENT_SECRET: ${ZINCC_CLIENT_SECRET:?required}
+      ZINCC_PUBLIC_BASE_URL: http://127.0.0.1:19870
+networks:
+  entry: {}
+  isolated: {internal: true}
+volumes:
+  data:

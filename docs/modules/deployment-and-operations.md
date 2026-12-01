@@ -1,5 +1,7 @@
 # Deployment, capacity and operational contracts
 
+The [P12 acceptance record](../phases/p12-release.md) and [local operator runbook](p12-operator-guide.md) identify the subset implemented and measured on 1 December 2026. Hosted objectives below remain planning targets.
+
 Review date: **16 November 2026**. Proposed requirements, not measured service guarantees. Related: [architecture](../../ARCHITECTURE.md), [roadmap](../phases/roadmap.md).
 
 ## Supported deployment profiles

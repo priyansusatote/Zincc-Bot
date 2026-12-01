@@ -127,7 +127,7 @@ class WorkspaceMembershipsTest {
 
 	@org.junit.jupiter.api.TestFactory
 	java.util.stream.Stream<org.junit.jupiter.api.DynamicTest> frozenReplayCases() throws Exception {
-		return io.zincc.eval.FrozenCases.group("recovery")
+		return io.zincc.eval.FrozenCases.releaseCases("recovery")
 			.map(row -> org.junit.jupiter.api.DynamicTest.dynamicTest(row.path("id").asString(), () -> {
 				var store = new ConversationStore(pool);
 				var scope = new Scope(alice, first);

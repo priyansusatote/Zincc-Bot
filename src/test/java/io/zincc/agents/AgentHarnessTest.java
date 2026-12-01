@@ -76,6 +76,32 @@ class AgentHarnessTest {
 		return new Definition("Daily", "Help with tasks", "model", true, write, delegate, version);
 	}
 
+	@Test
+	void replayAtQuotaKeepsReceiptAndDeniedRunCreatesNoOutbox() {
+		admin.update("""
+				INSERT INTO zincc.workspace_operations(workspace_id,daily_run_limit) VALUES(?,1)
+				ON CONFLICT(workspace_id) DO UPDATE SET daily_run_limit=workspace_operations.admitted+1
+				""", workspace);
+		try {
+			var command = new Start(UUID.randomUUID(), "Quota check", "list");
+			assertThat(store.start(s, agent, command)).isEqualTo(command.requestId());
+			assertThat(store.start(s, agent, command)).isEqualTo(command.requestId());
+			var rejected = new Start(UUID.randomUUID(), "Another run", "list");
+			assertThatThrownBy(() -> store.start(s, agent, rejected)).isInstanceOfSatisfying(
+					org.springframework.web.server.ResponseStatusException.class,
+					error -> assertThat(error.getStatusCode().value()).isEqualTo(429));
+			assertThat(admin.queryForObject("SELECT count(*) FROM zincc.agent_outbox WHERE run_id=?", Integer.class,
+					rejected.requestId()))
+				.isZero();
+			assertThatThrownBy(
+					() -> store.scoped(s, () -> store.db.queryForList("SELECT * FROM zincc.workspace_admin_event")))
+				.isInstanceOf(org.springframework.dao.DataAccessException.class);
+		}
+		finally {
+			admin.update("UPDATE zincc.workspace_operations SET daily_run_limit=NULL WHERE workspace_id=?", workspace);
+		}
+	}
+
 	UUID start(String mode) {
 		return store.start(s, agent, new Start(UUID.randomUUID(), "Buy apples", mode));
 	}

@@ -20,7 +20,7 @@ class ModelGatewayTest {
 
 	@org.junit.jupiter.api.TestFactory
 	java.util.stream.Stream<org.junit.jupiter.api.DynamicTest> frozenStructuredOutputCases() throws Exception {
-		return io.zincc.eval.FrozenCases.group("structured")
+		return io.zincc.eval.FrozenCases.releaseCases("structured")
 			.map(row -> org.junit.jupiter.api.DynamicTest.dynamicTest(row.path("id").asString(), () -> {
 				String output = row.path("output").asString();
 				var gateway = gateway(Set.of(ModelGateway.Capability.JSON_OBJECT), output, Duration.ofSeconds(2));

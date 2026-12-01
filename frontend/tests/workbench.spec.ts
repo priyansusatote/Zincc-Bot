@@ -1090,3 +1090,58 @@ test("submitting a team keeps the multiline brief and the selected local methods
 		checks: { [agents[1].id]: "word-count", [agents[2].id]: "checklist" },
 	});
 });
+
+test("connector picker scopes setup and approval copy to the selected app", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	const base = "**/api/workspaces/" + first.workspaceId;
+	await page.route(base + "/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: [], agentsEnabled: true } }),
+	);
+	await page.route(base + "/integrations", (r) =>
+		r.fulfill({
+			json: {
+				available: ["gmail", "calendar"],
+				catalog: [],
+				installed: [],
+				taskGrants: [],
+				feeds: [],
+				dashboards: [],
+				routines: [],
+				history: [],
+			},
+		}),
+	);
+	await page.route(base + "/integrations/github", (r) =>
+		r.fulfill({
+			json: {
+				enabled: true,
+				linked: false,
+				repository: "demo/test",
+				proposals: [],
+			},
+		}),
+	);
+	await page.goto("/workbench/");
+	await page
+		.getByText("Connections and routines", { exact: true })
+		.first()
+		.click();
+	await page.getByRole("radio", { name: /Slack/ }).check();
+	await expect(page.getByLabel("Public channel ID")).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: "Authorize account" }),
+	).toBeDisabled();
+	await page.getByLabel("Use sample account").check();
+	await expect(
+		page.getByRole("button", { name: "Add sample account" }),
+	).toBeEnabled();
+	await page.getByRole("radio", { name: /GitHub/ }).check();
+	await expect(
+		page.getByRole("button", { name: "Connect GitHub" }),
+	).toBeVisible();
+	await expect(page.getByLabel("Public channel ID")).toHaveCount(0);
+	await page.getByRole("radio", { name: /Google Calendar/ }).check();
+	await expect(page.getByLabel("Use sample account")).not.toBeChecked();
+});

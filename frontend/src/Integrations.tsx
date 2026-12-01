@@ -1,10 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CalendarDays, GitFork, Hash, Mail } from "lucide-react";
 import { check, client, type Session } from "./client";
 import { GithubIssues } from "./GithubIssues";
 import type { components } from "./generated/api";
 type View = components["schemas"]["IntegrationView"];
 type Props = { workspace: string; session: Session };
 const base = "/api/workspaces/{workspaceId}/integrations" as const;
+const apps = [
+	{
+		id: "gmail",
+		name: "Gmail",
+		action: "Read recent inbox subjects",
+		Icon: Mail,
+	},
+	{
+		id: "calendar",
+		name: "Google Calendar",
+		action: "Read upcoming events",
+		Icon: CalendarDays,
+	},
+	{
+		id: "slack",
+		name: "Slack",
+		action: "Read a selected public channel",
+		Icon: Hash,
+	},
+	{
+		id: "github",
+		name: "GitHub",
+		action: "List issues · Create with approval",
+		Icon: GitFork,
+	},
+] as const;
 const names: Record<string, string> = {
 	gmail: "Gmail",
 	slack: "Slack",
@@ -92,85 +119,110 @@ export function Integrations({ workspace, session }: Props) {
 	return (
 		<section aria-label="Connections and routines">
 			{error && <p role="alert">{error}</p>}
+			<fieldset className="connector-picker" disabled={busy}>
+				<legend>Choose an app</legend>
+				<div className="connector-options">
+					{apps.map(({ id, name, action, Icon }) => (
+						<label key={id}>
+							<input
+								type="radio"
+								name="connector-app"
+								value={id}
+								checked={id === provider}
+								onChange={() => {
+									setProvider(id);
+									setSample(false);
+									setError("");
+								}}
+							/>
+							<Icon aria-hidden="true" size={20} />
+							<span>
+								<strong>{name}</strong>
+								<small>{action}</small>
+							</span>
+						</label>
+					))}
+				</div>
+			</fieldset>
+			{provider === "github" ? (
+				<GithubIssues workspace={workspace} session={session} manage />
+			) : (
+				<>
+					<h3>Connect {names[provider]}</h3>
+					<form
+						key={provider}
+						onSubmit={(e) => {
+							e.preventDefault();
+							const data = new FormData(e.currentTarget);
+							void act(async () => {
+								const r = await client.POST(`${base}/connections`, {
+									params,
+									headers,
+									body: {
+										provider,
+										label: String(data.get("label")),
+										channel: String(data.get("channel") ?? ""),
+										fixture: sample,
+									},
+								});
+								check(r.response);
+								if (r.data?.url) window.location.assign(r.data.url);
+							});
+						}}
+					>
+						<label>
+							Account label
+							<input
+								required
+								name="label"
+								maxLength={80}
+								placeholder={
+									provider === "gmail"
+										? "Work inbox"
+										: provider === "slack"
+											? "Project channel"
+											: "Work calendar"
+								}
+							/>
+						</label>
+						{provider === "slack" && (
+							<label>
+								Public channel ID
+								<input
+									name="channel"
+									required
+									pattern="C[A-Z0-9]{2,20}"
+									defaultValue={sample ? "CDEMO" : ""}
+								/>
+							</label>
+						)}
+						<label>
+							<input
+								type="checkbox"
+								checked={sample}
+								onChange={(e) => setSample(e.target.checked)}
+							/>
+							Use sample account
+						</label>
+						{!sample && !view.available.includes(provider) && (
+							<p>Configure the provider’s OAuth app to connect this account.</p>
+						)}
+						<button
+							disabled={busy || (!sample && !view.available.includes(provider))}
+							type="submit"
+						>
+							{sample ? "Add sample account" : "Authorize account"}
+						</button>
+					</form>
+				</>
+			)}
 			<h3>Connected accounts</h3>
-			<GithubIssues workspace={workspace} session={session} manage />
 			{view.taskGrants.map((g) => (
 				<p key={g.reference}>
 					{g.reference} · {g.resource} · {g.active ? "Active" : "Revoked"} ·
 					managed in Agents and runs
 				</p>
 			))}
-			<form
-				onSubmit={(e) => {
-					e.preventDefault();
-					const data = new FormData(e.currentTarget);
-					void act(async () => {
-						const r = await client.POST(`${base}/connections`, {
-							params,
-							headers,
-							body: {
-								provider,
-								label: String(data.get("label")),
-								channel: String(data.get("channel") ?? ""),
-								fixture: sample,
-							},
-						});
-						check(r.response);
-						if (r.data?.url) window.location.assign(r.data.url);
-					});
-				}}
-			>
-				<label>
-					Provider
-					<select
-						value={provider}
-						onChange={(e) => setProvider(e.target.value)}
-					>
-						{["gmail", "slack", "calendar"].map((p) => (
-							<option key={p} value={p}>
-								{names[p]}
-							</option>
-						))}
-					</select>
-				</label>
-				<label>
-					Account label
-					<input
-						required
-						name="label"
-						maxLength={80}
-						placeholder="Work inbox"
-					/>
-				</label>
-				{provider === "slack" && (
-					<label>
-						Public channel ID
-						<input
-							name="channel"
-							required
-							pattern="C[A-Z0-9]{2,20}"
-							defaultValue={sample ? "CDEMO" : ""}
-						/>
-					</label>
-				)}
-				<label>
-					<input
-						type="checkbox"
-						checked={sample}
-						onChange={(e) => setSample(e.target.checked)}
-					/>
-					Use sample account
-				</label>
-				{!sample && !view.available.includes(provider) && (
-					<p>Configure the provider’s OAuth app to connect this account.</p>
-				)}
-				<button
-					disabled={busy || (!sample && !view.available.includes(provider))}
-					type="submit"
-				>
-					{sample ? "Add sample account" : "Authorize account"}
-				</button>
-			</form>
 			<ul>
 				{view.feeds.map((f) => (
 					<li key={f.id}>

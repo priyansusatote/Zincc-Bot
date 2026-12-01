@@ -361,3 +361,15 @@ kbd {
 		border: 1px solid CanvasText;
 	}
 }
+
+.connector-picker { border: 0; margin: 0 0 1rem; padding: 0; min-width: 0; }
+.connector-picker legend { font-weight: 650; margin-bottom: .7rem; }
+.connector-options { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+.connector-options label { position: relative; display: flex; align-items: center; gap: .7rem; padding: .85rem;
+  border: 1px solid currentColor; border-radius: .75rem; cursor: pointer; }
+.connector-options label:has(input:checked) { box-shadow: inset 0 0 0 2px currentColor; }
+.connector-options label:has(input:focus-visible) { outline: 2px solid currentColor; outline-offset: 3px; }
+.connector-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.connector-options svg { flex: none; }
+.connector-options span { display: grid; gap: .2rem; }
+.connector-options small { font-size: .82rem; line-height: 1.35; }

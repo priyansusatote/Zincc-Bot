@@ -1,0 +1,9 @@
+{
+  "realm": "zincc", "enabled": true, "registrationAllowed": false, "sslRequired": "none",
+  "clients": [{
+    "clientId": "zincc-local", "protocol": "openid-connect", "enabled": true,
+    "publicClient": false, "secret": "${ZINCC_CLIENT_SECRET}",
+    "standardFlowEnabled": true, "directAccessGrantsEnabled": false,
+    "redirectUris": ["http://127.0.0.1:19870/login/oauth2/code/zincc"]
+  }]
+}

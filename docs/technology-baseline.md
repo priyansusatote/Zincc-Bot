@@ -1,5 +1,7 @@
 # Technology baseline and adoption gates
 
+P12 qualified Linux amd64 images for PostgreSQL 18.7, Keycloak 26.8.2, Temurin 25.0.5.1 and NGINX 1.30.8 on Docker Engine 29.9.3 / Compose 5.7.1. Exact digests are in the [release packer](../tools/offline_release.py) and [Dockerfile](../ops/offline/Dockerfile). The optional CPU test used Ollama 0.40.18. [Measured model](research/p12-local-model.md) · [NGINX stable releases](https://nginx.org/en/download.html)
+
 P9 installed Google ADK 2.15.1, LangGraph 1.2.24, PydanticAI Slim 2.74.0 and AG-UI Protocol 1.0.0. The Linux/amd64 wheel hashes were resolved with uv 0.13.10 against the P4 Python 3.12 base. The tested local Docker image ID is `sha256:0eadf1bcc3b549d1fe71f845237100470dca53d50e7ae72418fb048b935062b9`. Rebuilt images must be registered by their own ID. [Locked dependencies](../worker/frameworks/requirements.lock) · [Framework evidence](modules/phase-nine-builder.md)
 
 P5 reuses the existing JDK, Spring, PostgreSQL, frontend locks and P4 container image. The fixed stdio tool and client implement the MCP `2025-06-18` lifecycle and tools subset. Local database, protocol and browser qualification is recorded in the [integration guide](modules/phase-five-integrations.md).
