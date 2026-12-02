@@ -1,3 +1,4 @@
+import { ClientSettings } from "./DeviceClient";
 import { ZinccEmblem } from "./ZinccEmblem";
 import {
 	useCallback,
@@ -122,6 +123,7 @@ function Workspace({
 	return (
 		<Conversations
 			workspace={id}
+			workspaceName={result.workspaceName}
 			session={session}
 			refresh={refresh}
 			studioDirty={studioDirty}
@@ -198,9 +200,11 @@ export function Workbench() {
 		};
 		document.addEventListener("visibilitychange", visible);
 		window.addEventListener("pageshow", restored);
+		window.addEventListener("online", refresh);
 		return () => {
 			document.removeEventListener("visibilitychange", visible);
 			window.removeEventListener("pageshow", restored);
+			window.removeEventListener("online", refresh);
 		};
 	}, [refresh]);
 	async function logout(switchAccount: boolean) {
@@ -343,6 +347,7 @@ export function Workbench() {
 									<LogOut size={15} /> Sign out
 								</button>
 							</div>
+							<ClientSettings session={home.session} />
 							{action === "error" && (
 								<div role="alert">
 									<p>

@@ -4,5 +4,8 @@ import { Workbench } from "./Workbench";
 import "./style.css";
 import "./workbench-polish.css";
 
+import { registerClient } from "./DeviceClient";
+void registerClient();
+
 const root = document.getElementById("root");
 if (root) createRoot(root).render(<Workbench />);

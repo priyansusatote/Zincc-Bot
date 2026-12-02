@@ -1145,3 +1145,204 @@ test("connector picker scopes setup and approval copy to the selected app", asyn
 	await page.getByRole("radio", { name: /Google Calendar/ }).check();
 	await expect(page.getByLabel("Use sample account")).not.toBeChecked();
 });
+
+test("selection sharing asks for the workspace and imports an unsent draft", async ({
+	page,
+}) => {
+	await ready(page);
+	await page.route("**/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: ["local"] } }),
+	);
+	await page.addInitScript(() => {
+		Object.defineProperty(window, "chrome", {
+			value: {
+				runtime: {
+					sendMessage: async () => ({
+						source: "example.org",
+						text: "Synthetic heading",
+					}),
+				},
+			},
+			configurable: true,
+		});
+	});
+	await page.goto("/workbench/#selection=00000000-0000-4000-8000-000000000003");
+	await expect(page.getByLabel("Shared selection")).toContainText(
+		"Alex in Design",
+	);
+	await page
+		.getByRole("combobox", { name: "Switch workspace" })
+		.selectOption(second.workspaceId);
+	await expect(page.getByLabel("Shared selection")).toContainText(
+		"Alex in Operations",
+	);
+	await page.getByRole("button", { name: "Import selection" }).click();
+	await expect(
+		page.getByRole("textbox", { name: "Message", exact: true }),
+	).toHaveValue("Selected text from example.org\n\nSynthetic heading");
+	expect(new URL(page.url()).hash).toBe("");
+	await page
+		.getByRole("combobox", { name: "Switch workspace" })
+		.selectOption(first.workspaceId);
+	await expect(
+		page.getByRole("textbox", { name: "Message", exact: true }),
+	).toHaveValue("");
+});
+
+test("offline launch exposes only a public recovery page", async ({
+	page,
+	context,
+}) => {
+	await ready(page);
+	await page.route("**/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: ["local"] } }),
+	);
+	await page.goto("/workbench/");
+	await expect(
+		page.getByRole("textbox", { name: "Message", exact: true }),
+	).toBeVisible();
+	await page.evaluate(async () => {
+		await navigator.serviceWorker.ready;
+	});
+	await page.reload();
+	await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+	expect(await page.evaluate(() => caches.keys())).toEqual([]);
+	await context.setOffline(true);
+	await page.reload();
+	await expect(
+		page.getByRole("heading", { name: "Workbench offline" }),
+	).toBeVisible();
+	await expect(page.getByText("Alex")).toHaveCount(0);
+	await context.setOffline(false);
+	await page.getByRole("link", { name: "Try again" }).click();
+	await expect(
+		page.getByRole("textbox", { name: "Message", exact: true }),
+	).toBeVisible();
+});
+
+test("dictation requires an installed local language and never submits the draft", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	await page.route("**/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: ["test"] } }),
+	);
+	await page.addInitScript(() => {
+		let attempts = 0;
+		class LocalSpeech {
+			processLocally = false;
+			onresult?: (event: object) => void;
+			onend?: () => void;
+			static async available(options: { processLocally: boolean }) {
+				if (!options.processLocally) throw Error("Local-only required");
+				return ++attempts === 1 ? "downloadable" : "available";
+			}
+			start() {
+				if (!this.processLocally) throw Error("Unexpected remote recognizer");
+				setTimeout(() => {
+					this.onresult?.({
+						results: [[{ transcript: "Synthetic spoken draft" }]],
+					});
+					this.onend?.();
+				}, 10);
+			}
+			abort() {
+				this.onend?.();
+			}
+		}
+		Object.defineProperty(window, "SpeechRecognition", {
+			value: LocalSpeech,
+			configurable: true,
+		});
+	});
+	await page.goto("/workbench/");
+	const dictate = page.getByRole("button", { name: "Dictate", exact: true });
+	await dictate.click();
+	await expect(
+		page.getByText("On-device speech is unavailable for this language."),
+	).toBeVisible();
+	await dictate.click();
+	await expect(
+		page.getByRole("textbox", { name: "Message", exact: true }),
+	).toHaveValue("Synthetic spoken draft");
+	await expect(
+		page.getByRole("button", { name: "Send message", exact: true }),
+	).toBeDisabled();
+});
+
+test("a new approval in a background tab produces a private notification", async ({
+	page,
+	context,
+}) => {
+	await ready(page, [first]);
+	await context.grantPermissions(["notifications"]);
+	await page.route("**/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: [], agentsEnabled: true } }),
+	);
+	let waiting = false;
+	await page.route("**/agents", (r) =>
+		r.fulfill({
+			json: {
+				agents: [],
+				routes: [],
+				available: true,
+				provider: "test",
+				connection: { active: true },
+				runs: waiting
+					? [
+							{
+								id: "00000000-0000-4000-8000-000000000007",
+								version: 1,
+								goal: "Private title",
+								state: "waiting",
+								steps: 1,
+								title: "Private title",
+								resource: "personal",
+								digest: "synthetic",
+								outcome: "",
+								receipt: null,
+							},
+						]
+					: [],
+			},
+		}),
+	);
+	await page.goto("/workbench/");
+	await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+	await page.getByRole("button", { name: "Account", exact: true }).click();
+	await page
+		.getByRole("button", { name: "Enable background-tab updates" })
+		.click();
+	await expect(
+		page.getByRole("button", { name: "Mute background-tab updates" }),
+	).toBeVisible();
+	await page.getByRole("button", { name: "Workbench", exact: true }).click();
+	await page
+		.getByRole("button", { name: "Agents and runs", exact: true })
+		.click();
+	await expect(page.getByRole("region", { name: "Needs you" })).toContainText(
+		"No decisions waiting",
+	);
+	await page.evaluate(() =>
+		Object.defineProperty(document, "hidden", {
+			get: () => true,
+			configurable: true,
+		}),
+	);
+	waiting = true;
+	await expect
+		.poll(
+			() =>
+				page.evaluate(async () => {
+					const worker = await navigator.serviceWorker.ready;
+					const alerts = await worker.getNotifications({ tag: "zincc-turn" });
+					return alerts.map((n) => n.title + " " + n.body);
+				}),
+			{ timeout: 10000 },
+		)
+		.toEqual(["Zincc A run needs your review."]);
+	await page.evaluate(async () => {
+		const worker = await navigator.serviceWorker.ready;
+		for (const n of await worker.getNotifications()) n.close();
+	});
+});

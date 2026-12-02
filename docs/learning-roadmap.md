@@ -1,5 +1,11 @@
 # Zincc engineering learning roadmap
 
+| P13 topic | Coverage |
+| --- | --- |
+| Installed clients and offline session privacy | Implemented and evaluated in Edge. [Client note](learning-notes/065-installed-clients.md) |
+| Native execution leases and outcome verification | Implemented and experimentally evaluated in Windows Paint. [Lease note](learning-notes/066-paint-lease.md) |
+| Browser capabilities and one-use delivery | Implemented and evaluated in Chromium and worker tests. [Sharing note](learning-notes/067-browser-selection.md) |
+
 | P12 topic | Coverage and evidence |
 | --- | --- |
 | Atomic admission, bounded overload | Implemented and load-tested on PostgreSQL. [Admission](learning-notes/059-release-admission.md) |

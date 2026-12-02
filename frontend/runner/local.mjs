@@ -6,7 +6,6 @@ import { parseArgs } from "node:util";
 import { pathToFileURL } from "node:url";
 import { createInterface } from "node:readline/promises";
 import { setTimeout as sleep } from "node:timers/promises";
-import { chromium } from "@playwright/test";
 
 export async function inventory(folder, signal) {
 	signal.throwIfAborted();
@@ -35,6 +34,7 @@ export async function reviewBrowser(
 	headless = false,
 ) {
 	signal.throwIfAborted();
+	const { chromium } = await import("@playwright/test");
 	const browser = await chromium.launch({
 		channel,
 		headless,
@@ -95,6 +95,7 @@ async function main() {
 		options: {
 			server: { type: "string", default: "http://127.0.0.1:8080" },
 			folder: { type: "string" },
+			paint: { type: "string" },
 			engine: { type: "string" },
 			profile: { type: "string", default: "personal" },
 			binary: { type: "string" },
@@ -122,6 +123,7 @@ async function main() {
 	let engine;
 	if (values.engine) {
 		if (
+			values.paint ||
 			values.browser ||
 			values.folder ||
 			!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
@@ -136,8 +138,25 @@ async function main() {
 			engine = await openCli(values.engine, values.binary);
 		} else throw Error("Unsupported engine");
 	}
-	if (!values.browser && !values.folder && !engine)
-		throw new Error("Select --folder, --browser or --engine");
+	if (!values.browser && !values.folder && !values.paint && !engine)
+		throw new Error("Select --folder, --paint, --browser or --engine");
+	const paintFolder = values.paint
+		? await realpath(resolve(values.paint))
+		: null;
+	if (
+		paintFolder &&
+		(process.platform !== "win32" || !(await stat(paintFolder)).isDirectory())
+	)
+		throw Error("Paint requires an existing local Windows output folder");
+	const draw = paintFolder
+		? await (await import("./paint.mjs")).openPaintGrant(paintFolder)
+		: null;
+	if (paintFolder)
+		console.log(
+			"Paint may draw a new image in " +
+				paintFolder +
+				". Press Escape to take control.",
+		);
 	const folder = values.folder ? await realpath(resolve(values.folder)) : null;
 	const folderIdentity = folder ? await stat(folder, { bigint: true }) : null;
 	if (folderIdentity && !folderIdentity.isDirectory())
@@ -171,6 +190,7 @@ async function main() {
 				action,
 				folder: Boolean(folder),
 				browser: values.browser,
+				paint: Boolean(paintFolder),
 				...fields,
 			}),
 		});
@@ -191,6 +211,7 @@ async function main() {
 				: {}),
 			folder: Boolean(folder),
 			browser: values.browser,
+			paint: Boolean(paintFolder),
 		});
 		token = pair.credential;
 		let paused = false;
@@ -212,6 +233,10 @@ async function main() {
 			}
 		});
 		tty.on("SIGINT", () => shutdown.abort());
+		tty.on("close", () => {
+			running?.abort();
+			shutdown.abort();
+		});
 		tty.resume();
 		console.log(
 			engine
@@ -282,6 +307,8 @@ async function main() {
 							throw Object.assign(new Error("Folder grant changed"), {
 								code: "FOLDER_CHANGED",
 							});
+					} else if (assignment.kind === "paint" && draw) {
+						result = await draw(signal);
 					} else if (assignment.kind === "browser" && values.browser) {
 						result = await reviewBrowser(signal, values.channel);
 					} else throw new Error("Local grant unavailable");

@@ -1,5 +1,9 @@
 # Zincc status
 
+## P13 Windows and browser delivery, 2 December 2026
+
+The installed Windows workbench, leased Paint drawing and Chromium selection handoff were exercised against the signed-in service. Mac, iPhone and Android trials are deferred by the owner. Additional native drivers, closed-app push and full-duplex voice remain open. [Qualification and remaining scope](phases/p13-device-clients.md)
+
 ## P12 local release and connector coverage, 1 December 2026
 
 P12.1–P12.5 were authorized as a batch. Local admission, outage handling, schema upgrade, isolated restore, SSO, offline distribution and the six-cohort release suite were exercised. Public hosted qualification remains open. [Release evidence](phases/p12-release.md) · [Operator guide](modules/p12-operator-guide.md)

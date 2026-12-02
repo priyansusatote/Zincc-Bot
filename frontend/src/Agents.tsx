@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Bot, Plus } from "lucide-react";
+import { notifyTurn } from "./DeviceClient";
 import { AgentMemory } from "./AgentMemory";
 import { VersionHistory } from "./VersionHistory";
 import { EnginePicker } from "./EnginePicker";
@@ -34,6 +35,7 @@ export function Agents({ workspace, session, refresh }: Props) {
 	const [memoryQuery, openMemory] = useState<string | null>(null);
 	const [goal, setGoal] = useState("");
 	const [activity, setActivity] = useState("all");
+	const priorReviews = useRef<Set<string> | null>(null);
 	const issued = useRef(0);
 	const displayed = useRef(0);
 	const attempt = useRef("");
@@ -57,10 +59,17 @@ export function Agents({ workspace, session, refresh }: Props) {
 				requestNumber >= displayed.current
 			) {
 				displayed.current = requestNumber;
+				const reviews = new Set(
+					result.data.runs.filter(needsDecision).map((run) => run.id),
+				);
+				const previous = priorReviews.current;
+				if (previous && [...reviews].some((id) => !previous.has(id)))
+					notifyTurn(session, true);
+				priorReviews.current = reviews;
 				setView(result.data);
 			}
 		},
-		[workspace, refresh],
+		[workspace, refresh, session],
 	);
 	useEffect(() => {
 		alive.current = true;

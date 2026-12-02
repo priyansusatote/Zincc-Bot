@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Zincc • Share selection",
+  "version": "1.0.0",
+  "description": "Review selected page text and bring it to a signed-in Zincc conversation.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEApgaTfEm4PCOzZ4DcfU8q2ZlqIkNOSSnv2/3ew1F+IlmASibjAK8lLKyr+VfUDchp0hGg1DFFhlyrErF/dHBvf2fyreSoYQMtLD7Dqapr+QHHhEfUfKpZPKdQYJZdZ5Tx77WozwV7qyftaMUAFb2aW8cs/nMcZ+U4DGHMy3znK02KkZLwIw3HSvBHOxgXfCNI8KCGRNorEI3BV9SVe0Ynn2lde3//ASpCMb8RVsQSg/N1tsdMT2kWhWJi94FBjsX7VrRgvznIt6hsnIHADLOVM+CU+4+8jbpwrbsnSpRiuMIIYzQuNqrYTorcHIFTdhVUcBb/9YpmR8pPKL2S4uxwzQIDAQAB",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "alarms"
+  ],
+  "background": {
+    "service_worker": "worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Review selected text",
+    "default_popup": "review.html"
+  },
+  "externally_connectable": {
+    "matches": [
+      "http://127.0.0.1/workbench/*"
+    ]
+  },
+  "incognito": "not_allowed"
+}

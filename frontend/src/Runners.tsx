@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { check, client, type Session } from "./client";
 import type { components } from "./generated/api";
 type View = components["schemas"]["RunnerView"];
-type Action = "inventory" | "browser" | "pause" | "resume" | "revoke";
+type Action = "paint" | "inventory" | "browser" | "pause" | "resume" | "revoke";
 const base = "/api/workspaces/{workspaceId}/runners" as const;
 type Props = { workspace: string; session: Session };
 function deviceGuidance(device: View["devices"][number]) {
@@ -18,8 +18,8 @@ function deviceGuidance(device: View["devices"][number]) {
 		case "active":
 			if (!device.online)
 				return "No recent heartbeat. If the local runner is paused, type resume there. If it has closed, create a new code and pair it again.";
-			if (!device.folder && !device.browser)
-				return "This device has no folder or browser grant. To run a desktop job, pair a separate runner with the required grant.";
+			if (!device.paint && !device.folder && !device.browser)
+				return "This device has no desktop action grant. To run a desktop job, pair a separate runner with the required grant.";
 			return "For additional capabilities, start a new pairing with the required local grant.";
 	}
 }
@@ -39,6 +39,8 @@ function jobGuidance(job: View["jobs"][number]) {
 		case "queued":
 			return "Waiting for the paired runner to collect this job.";
 		case "leased":
+			if (job.kind === "paint")
+				return "Drawing in Paint. Take control locally with Escape or pause the runner.";
 			return job.kind === "browser"
 				? "Open the review window on this device and return control when ready."
 				: "The runner is counting files in the granted folder.";
@@ -47,6 +49,8 @@ function jobGuidance(job: View["jobs"][number]) {
 		case "cancelled":
 			return "This job ended. Review the device grant before requesting another job.";
 		case "failed":
+			if (job.kind === "paint")
+				return "Paint could not verify the drawing. Inspect the local window and grant before retrying.";
 			return job.kind === "browser"
 				? "Check the local runner and its browser installation, then request a new review."
 				: "Check the local runner and that its granted folder still exists at the original path.";
@@ -118,7 +122,9 @@ export function Runners({ workspace, session }: Props) {
 			<p>
 				On your computer run{" "}
 				<code>node frontend/runner/local.mjs --browser</code>. To share a
-				top-level file count, add <code>--folder "your folder"</code>.
+				top-level file count, add <code>--folder "your folder"</code>. To grant
+				Paint access on Windows, pair with{" "}
+				<code>--paint "your output folder"</code>.
 			</p>
 			<p>
 				For ChatGPT plan access, run{" "}
@@ -160,6 +166,15 @@ export function Runners({ workspace, session }: Props) {
 									onClick={() => void act(d.id, "inventory")}
 								>
 									Count files
+								</button>
+							)}
+							{d.paint && (
+								<button
+									type="button"
+									disabled={busy || !d.online}
+									onClick={() => void act(d.id, "paint")}
+								>
+									Draw a car in Paint
 								</button>
 							)}
 							{d.browser && (
@@ -204,13 +219,19 @@ export function Runners({ workspace, session }: Props) {
 			{view?.jobs.map((j) => (
 				<p key={j.id}>
 					Runner {j.device.slice(0, 8)} ·{" "}
-					{j.kind === "browser" ? "Priority review" : "File count"} · {j.state}{" "}
-					{jobGuidance(j)}
+					{j.kind === "paint"
+						? "Paint drawing"
+						: j.kind === "browser"
+							? "Priority review"
+							: "File count"}{" "}
+					· {j.state} {jobGuidance(j)}
 					{j.state === "complete" &&
 						typeof j.result === "number" &&
-						(j.kind === "browser"
-							? ` · ${["Low", "Normal", "High"][j.result]}`
-							: ` · ${j.result} files`)}
+						(j.kind === "paint"
+							? " · Saved image verified locally"
+							: j.kind === "browser"
+								? ` · ${["Low", "Normal", "High"][j.result]}`
+								: ` · ${j.result} files`)}
 				</p>
 			))}
 		</section>

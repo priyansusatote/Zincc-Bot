@@ -44,6 +44,8 @@ class RunnerLeaseTest {
 			var pair = new RunnerApi.Pulse(ws, who, id, "pair", true, true, null, null);
 			var token = "Bearer " + api.exchange("Bearer " + code[3], pair).getBody().credential();
 			assertThatThrownBy(() -> api.exchange("Bearer " + code[3], pair)).hasMessageContaining("401");
+			assertThatThrownBy(() -> api.command(null, ws, id, new RunnerApi.Command("paint")))
+				.hasMessageContaining("409");
 			var poll = new RunnerApi.Pulse(ws, who, id, "poll", false, false, null, null);
 			assertThatThrownBy(
 					() -> api.exchange(token, new RunnerApi.Pulse(ws, other, id, "poll", true, true, null, null)))
@@ -75,6 +77,23 @@ class RunnerLeaseTest {
 			api.command(null, ws, id, new RunnerApi.Command("revoke"));
 			assertThatThrownBy(() -> api.exchange(token, poll)).hasMessageContaining("401");
 			assertThat(api.list(null, ws).jobs()).hasSize(3);
+			var paint = new RunnerApi.Command("paint");
+			var newCode = api.invite(null, ws).getBody().code().split("\\.");
+			var device = UUID.fromString(newCode[2]);
+			var grant = new RunnerApi.Pulse(ws, who, device, "pair", false, false, null, null, null, null, null, true);
+			var bearer = "Bearer " + api.exchange("Bearer " + newCode[3], grant).getBody().credential();
+			api.command(null, ws, device, paint);
+			var assignment = api
+				.exchange(bearer, new RunnerApi.Pulse(ws, who, device, "poll", false, false, null, null))
+				.getBody();
+			assertThat(assignment.kind()).isEqualTo("paint");
+			assertThatThrownBy(() -> api.exchange(bearer,
+					new RunnerApi.Pulse(ws, who, device, "complete", false, false, assignment.job(), 0)))
+				.hasMessageContaining("409");
+			assertThat(api
+				.exchange(bearer, new RunnerApi.Pulse(ws, who, device, "complete", false, false, assignment.job(), 1))
+				.getBody()
+				.state()).isEqualTo("complete");
 			verifyEngineDelivery(api, admin, ws, who);
 		}
 	}

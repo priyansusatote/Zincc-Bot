@@ -221,7 +221,7 @@ Before any real-user cohort, qualify its enabled subset: tenant/resource isolati
 
 ## P13 — Native clients and broader local execution
 
-These are requested scope epics; split each into reviewable tasks at entry.
+The Windows and browser paths are delivered. Mac, iPhone and Android trials were deferred by the owner. See [P13 device coverage and evidence](p13-device-clients.md) for individual gates.
 
 | ID | Epic | Acceptance boundary |
 | --- | --- | --- |

@@ -1,5 +1,7 @@
 # Zincc
 
+Install the [local workbench](http://127.0.0.1:8080/workbench/) from Edge, pair a Windows runner to draw in Paint, or import selected browser text into a reviewed draft. [P13 setup and device coverage](docs/phases/p13-device-clients.md)
+
 In **Connections and routines**, choose Gmail, Google Calendar, Slack or GitHub to see the actions Zincc supports and connect an account. GitHub offers issue listing and approved issue creation through Composio. [Connector coverage](docs/learning-notes/064-connector-picker.md)
 
 The P12 self-hosted release includes a disconnected workbench, local sign-in and workspace administration. Local CPU chat is optional. [Install and operate](docs/modules/p12-operator-guide.md) · [Release results](docs/phases/p12-release.md) · [CPU model measurements](docs/research/p12-local-model.md)

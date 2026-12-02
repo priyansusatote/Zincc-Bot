@@ -46,7 +46,7 @@ class RunnerApi {
 	View list(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace) {
 		return store.scoped(scope(workspace, user), () -> new View(store.db.queryForList("""
 				SELECT id,CASE WHEN state='pairing' AND pair_until<=now() THEN 'expired' ELSE state END AS state,
-				coalesce(seen>now()-interval '25 seconds',false) AS online,folder,browser FROM zincc.runner
+				coalesce(seen>now()-interval '25 seconds',false) AS online,folder,browser,paint FROM zincc.runner
 				ORDER BY pair_until DESC LIMIT 100"""), store.db.queryForList("""
 				SELECT id,device,kind,CASE WHEN (state='leased' AND lease_until<=now()) OR
 				(state='queued' AND created<=now()-interval '1 minute') THEN 'expired' ELSE state END AS state,result
@@ -101,9 +101,9 @@ class RunnerApi {
 						throw conflict("Device is not paused");
 					store.db.update("UPDATE zincc.runner SET state='active' WHERE id=?", device);
 				}
-				case "inventory", "browser" -> {
+				case "inventory", "browser", "paint" -> {
 					if (!state.equals("active") || !Boolean.TRUE.equals(r.get("online"))
-							|| !Boolean.TRUE.equals(r.get(action.equals("browser") ? "browser" : "folder")))
+							|| !Boolean.TRUE.equals(r.get(action.equals("inventory") ? "folder" : action)))
 						throw conflict("Connect runner with the required local grant");
 					expire(device);
 					int n = store.db.update(
@@ -136,7 +136,13 @@ class RunnerApi {
 	}
 
 	record Pulse(UUID workspace, UUID owner, UUID device, String action, boolean folder, boolean browser, UUID job,
-			Integer result, DeviceEngines.Catalog catalog, DeviceEngines.Event event, String failureReason) {
+			Integer result, DeviceEngines.Catalog catalog, DeviceEngines.Event event, String failureReason,
+			boolean paint) {
+		Pulse(UUID workspace, UUID owner, UUID device, String action, boolean folder, boolean browser, UUID job,
+				Integer result, DeviceEngines.Catalog catalog, DeviceEngines.Event event, String failureReason) {
+			this(workspace, owner, device, action, folder, browser, job, result, catalog, event, failureReason, false);
+		}
+
 		Pulse(UUID workspace, UUID owner, UUID device, String action, boolean folder, boolean browser, UUID job,
 				Integer result, DeviceEngines.Catalog catalog, DeviceEngines.Event event) {
 			this(workspace, owner, device, action, folder, browser, job, result, catalog, event, null);
@@ -175,8 +181,8 @@ class RunnerApi {
 				engines.register(p);
 				String token = key();
 				store.db.update(
-						"UPDATE zincc.runner SET state='active',seen=now(),folder=?,browser=?,token_hash=? WHERE id=?",
-						p.folder, p.browser, hash(token), p.device);
+						"UPDATE zincc.runner SET state='active',seen=now(),folder=?,browser=?,paint=?,token_hash=? WHERE id=?",
+						p.folder, p.browser, p.paint, hash(token), p.device);
 				return new Reply("active", token, null, null);
 			}
 			if ("pairing".equals(state))
@@ -206,15 +212,15 @@ class RunnerApi {
 			boolean renew = "renew".equals(p.action);
 			if ("complete".equals(p.action) && (p.result == null || p.result < 0 || p.result > 10000))
 				throw bad("Invalid receipt");
-			int updated = store.db.update(
-					"""
-							UPDATE zincc.runner_job SET state=?,result=?,failure_reason=?,lease_until=least(deadline,clock_timestamp()+interval '25 seconds')
-							WHERE id=? AND device=? AND state='leased' AND lease_until>clock_timestamp() AND deadline>clock_timestamp()
-							AND (kind<>'browser' OR ?<>'complete' OR ? BETWEEN 0 AND 2)""",
-					renew ? "leased" : p.action, "complete".equals(p.action) ? p.result : null,
-					"failed".equals(p.action) && Set.of("folder-changed", "access-denied", "local-pause")
-						.contains(Objects.toString(p.failureReason, "")) ? p.failureReason : null,
-					p.job, p.device, p.action, p.result);
+			int updated = store.db
+				.update("""
+						UPDATE zincc.runner_job SET state=?,result=?,failure_reason=?,lease_until=least(deadline,clock_timestamp()+interval '25 seconds')
+						WHERE id=? AND device=? AND state='leased' AND lease_until>clock_timestamp() AND deadline>clock_timestamp()
+						AND (kind<>'paint' OR ?<>'complete' OR ?=1) AND (kind<>'browser' OR ?<>'complete' OR ? BETWEEN 0 AND 2)""",
+						renew ? "leased" : p.action, "complete".equals(p.action) ? p.result : null,
+						"failed".equals(p.action) && Set.of("folder-changed", "access-denied", "local-pause")
+							.contains(Objects.toString(p.failureReason, "")) ? p.failureReason : null,
+						p.job, p.device, p.action, p.result, p.action, p.result);
 			if (updated != 1)
 				throw conflict("Lease ended");
 			return new Reply(renew ? "leased" : p.action, null, p.job, null);

@@ -1970,6 +1970,7 @@ export interface components {
             state: "active" | "paused" | "revoked" | "pairing" | "expired";
             online: boolean;
             folder: boolean;
+            paint?: boolean;
             browser: boolean;
         };
         RunnerJob: {
@@ -1979,7 +1980,7 @@ export interface components {
             /** Format: uuid */
             device: string;
             /** @enum {string} */
-            kind: "inventory" | "browser";
+            kind: "inventory" | "paint" | "browser";
             state: string;
             result: number | null;
         };
@@ -3195,7 +3196,7 @@ export interface operations {
             content: {
                 "application/json": {
                     /** @enum {string} */
-                    action: "inventory" | "browser" | "revoke" | "pause" | "resume";
+                    action: "inventory" | "paint" | "browser" | "revoke" | "pause" | "resume";
                 };
             };
         };

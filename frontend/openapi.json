@@ -1685,6 +1685,7 @@
                     "type": "string",
                     "enum": [
                       "inventory",
+                      "paint",
                       "browser",
                       "revoke",
                       "pause",
@@ -4465,6 +4466,7 @@
           "folder": {
             "type": "boolean"
           },
+          "paint": { "type": "boolean" },
           "browser": {
             "type": "boolean"
           }
@@ -4496,6 +4498,7 @@
             "type": "string",
             "enum": [
               "inventory",
+              "paint",
               "browser"
             ]
           },

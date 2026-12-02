@@ -1,3 +1,9 @@
+import {
+	Dictation,
+	ReadAloud,
+	SelectionImport,
+	notifyTurn,
+} from "./DeviceClient";
 import { ZinccEmblem } from "./ZinccEmblem";
 import { ChatApps } from "./ChatApps";
 import { useDiscoveredApps } from "./DiscoveredApps";
@@ -64,7 +70,12 @@ const interruption: Record<string, string> = {
 	PROVIDER_ERROR: "The model provider could not complete this request.",
 	INVALID_OUTPUT: "The model returned an incomplete or invalid response.",
 };
-type Props = { workspace: string; session: Session; refresh: () => void };
+type Props = {
+	workspaceName: string;
+	workspace: string;
+	session: Session;
+	refresh: () => void;
+};
 const destinations = [
 	{ id: "chat", label: "Chat", title: "Conversations", icon: MessageSquare },
 	{
@@ -134,7 +145,11 @@ export function Conversations({
 			.then((d) => {
 				if (controller.signal.aborted) return;
 				setIndex(d);
-				setId(d.threads[0]?.id ?? crypto.randomUUID());
+				setId(
+					location.hash.startsWith("#selection=")
+						? crypto.randomUUID()
+						: (d.threads[0]?.id ?? crypto.randomUUID()),
+				);
 			})
 			.catch((e) => {
 				if (controller.signal.aborted) return;
@@ -350,6 +365,7 @@ export function Conversations({
 
 const empty: Snapshot = { revision: 0, turns: [] };
 function Thread({
+	workspaceName,
 	workspace,
 	session,
 	refresh,
@@ -406,6 +422,12 @@ function Thread({
 					? await snapshot(workspace, id, controller.signal)
 					: await replay(workspace, id, state, controller.signal);
 				if (controller.signal.aborted) return;
+				if (
+					state.turns.at(-1)?.state === "running" &&
+					next.turns.at(-1)?.id === state.turns.at(-1)?.id &&
+					next.turns.at(-1)?.state !== "running"
+				)
+					notifyTurn(session);
 				state = next;
 				needsSnapshot = false;
 				setView(next);
@@ -437,7 +459,7 @@ function Thread({
 			controller.abort();
 			clearTimeout(timer);
 		};
-	}, [workspace, id, existing, follow, reload, refresh, saved]);
+	}, [workspace, id, existing, follow, reload, refresh, saved, session]);
 	async function send() {
 		if (sending || discovery.busy) return;
 		const cmd = retry ?? {
@@ -535,6 +557,9 @@ function Thread({
 			)}
 			<div className="compose-area">
 				{!usingApps && appsEnabled && autoApps && discovery.output}
+				{active && !usingApps && view.turns.at(-1)?.state === "completed" && (
+					<ReadAloud text={view.turns.at(-1)?.answer ?? ""} />
+				)}
 				{link && <p role="status">{link}</p>}
 				{error && <p role="alert">{error}</p>}
 				{usingApps && appsEnabled ? (
@@ -587,7 +612,27 @@ function Thread({
 								}
 							}}
 						/>
+						<SelectionImport
+							account={session.accountLabel}
+							workspace={workspaceName}
+							onImport={(text) => {
+								setAutoApps(false);
+								setQuestion((old) =>
+									(old ? old + "\n\n" + text : text).slice(0, 8000),
+								);
+							}}
+						/>
 						<div className="compose-tools">
+							{active && (
+								<Dictation
+									disabled={sending || discovery.busy || !!retry}
+									append={(text) =>
+										setQuestion((old) =>
+											(old + " " + text).trim().slice(0, 8000),
+										)
+									}
+								/>
+							)}
 							{appsEnabled && (
 								<button
 									type="button"
