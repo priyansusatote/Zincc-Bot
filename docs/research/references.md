@@ -1,5 +1,9 @@
 # Supplied reference review and reuse ledger
 
+## Builder.io Agent Native · 2 December 2026
+
+Selected source and test review. The proposed first use lets chat answer a question about the dashboard currently selected in Zincc using the same authorized report calculation. [Review and acceptance checks](2026-12-02-builder-agent-native.md)
+
 ## Cloudflare Code Mode and LangChain Design Agent · 24 November 2026
 
 Design inspiration and selected source inspection only. P7.4 gains a tool-discovery benchmark. P10.5 adds a shared brief, brand kit and cross-format revisions. [Pinned sources and adoption decisions](2026-11-24-code-mode-and-design-agent.md)
