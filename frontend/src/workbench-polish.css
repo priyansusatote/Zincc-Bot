@@ -373,3 +373,8 @@ kbd {
 .connector-options svg { flex: none; }
 .connector-options span { display: grid; gap: .2rem; }
 .connector-options small { font-size: .82rem; line-height: 1.35; }
+
+.dashboard-chat { display: flex; flex-direction: column; gap: 1rem; max-width: 52rem; width: 100%; margin: 0 auto; padding: clamp(1rem, 3vw, 2.5rem); overflow: auto; }
+.dashboard-chat header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; }
+.dashboard-chat h2, .dashboard-chat h3 { margin:.25rem 0; }
+.dashboard-exchange { flex:1; overflow-wrap:anywhere; }

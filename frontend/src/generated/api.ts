@@ -529,6 +529,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/knowledge/{doc}/dashboards/{id}/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["askDashboard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/knowledge/{doc}/dashboards/{id}": {
         parameters: {
             query?: never;
@@ -1870,6 +1886,20 @@ export interface components {
             selected: string | null;
             revision: number;
         };
+        DashboardAnswer: {
+            /** @enum {string} */
+            intent: "summary" | "source" | "filter" | "rows" | "missing" | "unsupported";
+            route: string;
+            summary: {
+                total: string;
+                unit: string;
+                selected: string | null;
+                rows: number;
+                missing: number;
+                page: number;
+                revision: number;
+            } | null;
+        };
         DocumentReport: {
             dashboard: components["schemas"]["DocumentDashboard"];
             page: number;
@@ -2880,6 +2910,66 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DocumentDashboard"][];
                 };
+            };
+        };
+    };
+    askDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                doc: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    question: string;
+                    route: string;
+                    revision: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Private read result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardAnswer"];
+                };
+            };
+            /** @description Dashboard unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Revision changed */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid saved report */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Intent unavailable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

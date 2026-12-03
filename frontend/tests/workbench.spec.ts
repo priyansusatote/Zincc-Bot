@@ -1346,3 +1346,170 @@ test("a new approval in a background tab produces a private notification", async
 		for (const n of await worker.getNotifications()) n.close();
 	});
 });
+
+test("dashboard questions use each tab's saved revision and drop a pending result on workspace switch", async ({
+	page,
+	context,
+}) => {
+	const other = await context.newPage();
+	const doc = "00000000-0000-4000-8000-000000000011";
+	let release = () => {};
+	const delayed = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	let started = () => {};
+	const requested = new Promise<void>((resolve) => {
+		started = resolve;
+	});
+	async function open(tab: Page, board: string, total: string) {
+		await ready(tab);
+		const base = "**/api/workspaces/" + first.workspaceId;
+		await tab.route(base + "/conversations", (r) =>
+			r.fulfill({
+				json: { threads: [], routes: ["desk"], knowledgeEnabled: true },
+			}),
+		);
+		await tab.route(base + "/knowledge", (r) =>
+			r.fulfill({
+				json: [
+					{
+						id: doc,
+						name: "Synthetic.pdf",
+						state: "ready",
+						pages: 1,
+						detail: "",
+						missingPages: [],
+						scannedPages: [],
+					},
+				],
+			}),
+		);
+		const root = base + "/knowledge/" + doc;
+		const dashboard = {
+			id: board,
+			dataset: 1,
+			name: "Totals",
+			measure: 1,
+			category: 0,
+			unit: "USD",
+			selected: "North",
+			revision: 3,
+		};
+		await tab.route(root + "/datasets", (r) =>
+			r.fulfill({
+				json: [
+					{
+						ordinal: 1,
+						page: 1,
+						data: {
+							rows: [
+								["Region", "Value"],
+								["North", total],
+							],
+							cells: [[], []],
+						},
+					},
+				],
+			}),
+		);
+		await tab.route(root + "/dashboards", (r) =>
+			r.fulfill({ json: [dashboard] }),
+		);
+		await tab.route(root + "/dashboards/" + board, (r) =>
+			r.fulfill({
+				json: {
+					dashboard,
+					page: 1,
+					headers: ["Region", "Value"],
+					rows: [],
+					groups: [],
+					total,
+					missing: 0,
+					error: "",
+				},
+			}),
+		);
+		await tab.route(root + "/dashboards/" + board + "/ask", async (r) => {
+			const body = r.request().postDataJSON();
+			expect(body.revision).toBe(3);
+			expect(body.route).toBe("desk");
+			expect(r.request().headers()["x-csrf-token"]).toBe(session.csrfToken);
+			if (body.question === "stale") return r.fulfill({ status: 409 });
+			if (body.question === "pending") {
+				started();
+				await delayed;
+			}
+			return r.fulfill({
+				json: {
+					intent: "summary",
+					route: "desk",
+					summary: {
+						total,
+						unit: "USD",
+						selected: "North",
+						rows: 1,
+						missing: 0,
+						page: 1,
+						revision: 3,
+					},
+				},
+			});
+		});
+		await tab.goto("/workbench/");
+		await tab
+			.getByRole("button", { name: "Documents & dashboards", exact: true })
+			.click();
+		await tab
+			.getByRole("combobox", { name: "Private document", exact: true })
+			.selectOption(doc);
+		await tab
+			.getByRole("combobox", { name: "Dashboard", exact: true })
+			.selectOption(board);
+		await expect(
+			tab.getByText("Total " + total + " USD", { exact: true }),
+		).toBeVisible();
+		await tab.getByRole("button", { name: "Ask about this dashboard" }).click();
+		await tab
+			.getByLabel("Ask about the saved figures")
+			.fill("Where does the total come from?");
+		await tab
+			.getByRole("button", { name: "Ask dashboard", exact: true })
+			.click();
+		await expect(
+			tab.getByRole("heading", { name: total + " USD" }),
+		).toBeVisible();
+		await expect(tab.getByLabel("Dashboard chat")).toContainText("page 1");
+	}
+	await open(page, "00000000-0000-4000-8000-000000000012", "17.00");
+	await open(other, "00000000-0000-4000-8000-000000000013", "24.50");
+	const rechecked = page.waitForResponse((r) =>
+		new URL(r.url()).pathname.endsWith("/dashboards"),
+	);
+	await page.evaluate(() =>
+		window.dispatchEvent(
+			new PageTransitionEvent("pageshow", { persisted: true }),
+		),
+	);
+	await rechecked;
+	await expect(page.getByLabel("Dashboard chat")).toBeVisible();
+	await expect(page.getByRole("heading", { name: "17.00 USD" })).toHaveCount(0);
+	await other.getByLabel("Ask about the saved figures").fill("stale");
+	await other
+		.getByRole("button", { name: "Ask dashboard", exact: true })
+		.click();
+	await expect(other.getByRole("alert")).toContainText(
+		"changed or access ended",
+	);
+	await expect(other.getByRole("heading", { name: "24.50 USD" })).toHaveCount(
+		0,
+	);
+	await page.getByLabel("Ask about the saved figures").fill("pending");
+	await page
+		.getByRole("button", { name: "Ask dashboard", exact: true })
+		.click();
+	await requested;
+	await page.getByLabel("Switch workspace").selectOption(second.workspaceId);
+	await expect(page.getByLabel("Dashboard chat")).toHaveCount(0);
+	release();
+	await expect(page.getByRole("heading", { name: "17.00 USD" })).toHaveCount(0);
+});

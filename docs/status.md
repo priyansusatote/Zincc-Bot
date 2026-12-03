@@ -1,5 +1,9 @@
 # Zincc status
 
+## Saved dashboard questions, 3 December 2026
+
+Implemented the first Builder.io adoption candidate. The signed-in invoice fixture returned 17.00 USD and page 1 for three paraphrases on the TokenRouter free route. A browser regression covers independent tab selections, session revalidation, stale revisions and switching workspaces during a request. Broader mixed-tool privacy testing remains open. [Component report](learning-notes/068-dashboard-questions.md)
+
 ## P13 Windows and browser delivery, 2 December 2026
 
 The installed Windows workbench, leased Paint drawing and Chromium selection handoff were exercised against the signed-in service. Mac, iPhone and Android trials are deferred by the owner. Additional native drivers, closed-app push and full-duplex voice remain open. [Qualification and remaining scope](phases/p13-device-clients.md)

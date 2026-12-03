@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { ApiError, check, client, type Session } from "./client";
 import type { components } from "./generated/api";
 
+import type { DashboardAttachment } from "./DashboardChat";
+type AskProps = { onAsk: (attachment: DashboardAttachment) => void };
 const root = "/api/workspaces/{workspaceId}/knowledge" as const;
 type Schemas = components["schemas"];
 type Doc = Schemas["PrivateDocument"];
@@ -27,7 +29,7 @@ function requestError(error: unknown) {
 	}
 }
 
-export function Knowledge({ workspace, session }: Auth) {
+export function Knowledge({ workspace, session, onAsk }: Auth & AskProps) {
 	const [documents, setDocuments] = useState<Doc[]>([]);
 	const [selected, setSelected] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -149,6 +151,7 @@ export function Knowledge({ workspace, session }: Auth) {
 					)}
 					{doc.state === "ready" && (
 						<DocumentPanel
+							onAsk={onAsk}
 							key={doc.id}
 							doc={doc}
 							workspace={workspace}
@@ -185,7 +188,12 @@ export function Knowledge({ workspace, session }: Auth) {
 	);
 }
 
-function DocumentPanel({ doc, workspace, session }: Auth & { doc: Doc }) {
+function DocumentPanel({
+	doc,
+	workspace,
+	session,
+	onAsk,
+}: Auth & AskProps & { doc: Doc }) {
 	const [datasets, setDatasets] = useState<Dataset[]>([]);
 	const [dashboards, setDashboards] = useState<Dashboard[]>([]);
 	const [selected, setSelected] = useState("");
@@ -193,6 +201,7 @@ function DocumentPanel({ doc, workspace, session }: Auth & { doc: Doc }) {
 	const [query, setQuery] = useState("");
 	const [matches, setMatches] = useState<Evidence[]>();
 	const [page, setPage] = useState<{ number: number; excerpts: Evidence[] }>();
+	const [edited, setEdited] = useState(false);
 	const [report, setReport] = useState<Report>();
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -247,6 +256,7 @@ function DocumentPanel({ doc, workspace, session }: Auth & { doc: Doc }) {
 		});
 		check(result.response);
 		setReport(result.data);
+		setEdited(false);
 	}
 	const current = dashboards.find((value) => value.id === selected);
 	const table = datasets.find(
@@ -361,6 +371,7 @@ function DocumentPanel({ doc, workspace, session }: Auth & { doc: Doc }) {
 							key={`${current?.id ?? table.ordinal}-${current?.revision ?? 0}`}
 							table={table}
 							dashboard={current}
+							changed={() => setEdited(true)}
 							busy={busy}
 							save={(settings) =>
 								void act(async () => {
@@ -391,6 +402,32 @@ function DocumentPanel({ doc, workspace, session }: Auth & { doc: Doc }) {
 			{report && (
 				<section aria-label="Dashboard results">
 					<h4>{report.dashboard.name}</h4>
+					<button
+						type="button"
+						disabled={busy || !!report.error}
+						onClick={() => {
+							if (
+								edited &&
+								!window.confirm(
+									"Use the saved revision and discard unsaved dashboard edits?",
+								)
+							)
+								return;
+							onAsk({
+								document: doc.id,
+								dashboard: report.dashboard.id,
+								name: report.dashboard.name,
+								revision: report.dashboard.revision,
+							});
+						}}
+					>
+						Ask about this dashboard
+					</button>
+					<small>
+						{" "}
+						Uses saved revision {report.dashboard.revision}, including its saved
+						filters.
+					</small>
 					{report.error ? (
 						<p role="alert">{report.error}</p>
 					) : (
@@ -461,11 +498,13 @@ function DashboardForm({
 	table,
 	dashboard,
 	busy,
+	changed,
 	save,
 }: {
 	table: Dataset;
 	dashboard?: Dashboard;
 	busy: boolean;
+	changed: () => void;
 	save: (settings: Schemas["DashboardSettings"]) => void;
 }) {
 	const [category, setCategory] = useState(dashboard?.category ?? 0);
@@ -476,6 +515,7 @@ function DashboardForm({
 	];
 	return (
 		<form
+			onChange={changed}
 			onSubmit={(event) => {
 				event.preventDefault();
 				const data = new FormData(event.currentTarget);

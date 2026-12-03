@@ -104,7 +104,8 @@ class SessionSecurity {
 						"/api/workspaces/{workspaceId}/knowledge/{id}/dashboards/{dashboard}/export")
 				.authenticated()
 				.requestMatchers(HttpMethod.POST, "/api/workspaces/{workspaceId}/knowledge",
-						"/api/workspaces/{workspaceId}/knowledge/{id}/search")
+						"/api/workspaces/{workspaceId}/knowledge/{id}/search",
+						"/api/workspaces/{workspaceId}/knowledge/{id}/dashboards/{dashboard}/ask")
 				.authenticated()
 				.requestMatchers(HttpMethod.PUT, "/api/workspaces/{workspaceId}/knowledge/{id}/dashboards/{dashboard}")
 				.authenticated()

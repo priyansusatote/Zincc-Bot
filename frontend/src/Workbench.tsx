@@ -27,6 +27,7 @@ import {
 } from "./client";
 import type { Membership, Session } from "./client";
 import { Conversations } from "./Conversations";
+import type { DashboardPointer } from "./DashboardChat";
 
 const loginUrl = "/oauth2/authorization/zincc";
 type Home =
@@ -66,11 +67,13 @@ function Retry({ onClick }: { onClick: () => void }) {
 }
 
 function Workspace({
+	dashboardPointer,
 	id,
 	refresh,
 	session,
 	studioDirty,
 }: {
+	dashboardPointer: RefObject<DashboardPointer | null>;
 	id: string;
 	refresh: () => void;
 	session: Session;
@@ -122,6 +125,7 @@ function Workspace({
 		);
 	return (
 		<Conversations
+			dashboardPointer={dashboardPointer}
 			workspace={id}
 			workspaceName={result.workspaceName}
 			session={session}
@@ -132,6 +136,7 @@ function Workspace({
 }
 
 export function Workbench() {
+	const dashboardPointer = useRef<DashboardPointer | null>(null);
 	const studioDirty = useRef(false);
 	function canLeave() {
 		return (
@@ -164,6 +169,7 @@ export function Workbench() {
 						e.status === 404
 					) {
 						setHome({ state: "unconfigured" });
+						dashboardPointer.current = null;
 						return;
 					}
 					throw e;
@@ -172,6 +178,13 @@ export function Workbench() {
 					? await listWorkspaces(controller.signal)
 					: [];
 				if (controller.signal.aborted) return;
+				const saved = dashboardPointer.current;
+				if (
+					saved &&
+					(saved.accountLabel !== session.accountLabel ||
+						!workspaces.some((w) => w.workspaceId === saved.workspace))
+				)
+					dashboardPointer.current = null;
 				setSelected((current) =>
 					workspaces.some((w) => w.workspaceId === current)
 						? current
@@ -179,13 +192,15 @@ export function Workbench() {
 				);
 				setHome({ state: "ready", session, workspaces });
 			} catch (e) {
-				if (!controller.signal.aborted)
+				if (!controller.signal.aborted) {
+					dashboardPointer.current = null;
 					setHome({
 						state:
 							e instanceof ApiError && e.status === 401
 								? "signed-out"
 								: "error",
 					});
+				}
 			}
 		}
 		void load();
@@ -212,6 +227,7 @@ export function Workbench() {
 		setAction("pending");
 		try {
 			await endSession(home.session);
+			dashboardPointer.current = null;
 			setSelected("");
 			setView("workbench");
 			setHome({ state: "signed-out" });
@@ -247,6 +263,7 @@ export function Workbench() {
 								value={selected}
 								onChange={(e) => {
 									if (!canLeave()) return;
+									dashboardPointer.current = null;
 									setSelected(e.target.value);
 									setView("workbench");
 								}}
@@ -365,6 +382,7 @@ export function Workbench() {
 						!account &&
 						(current ? (
 							<Workspace
+								dashboardPointer={dashboardPointer}
 								key={current.workspaceId}
 								id={current.workspaceId}
 								refresh={refresh}

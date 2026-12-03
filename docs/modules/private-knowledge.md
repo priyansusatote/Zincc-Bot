@@ -1,5 +1,7 @@
 # Use private documents and dashboards
 
+For questions about a saved dashboard, open its results and choose **Ask about this dashboard**. Choose a model route, then ask about its total, unit, filter, row count, missing values or PDF page. If you changed a filter, save first to use the new filter. The answer shows the saved revision and a link to the original PDF. Only the text you type goes to the chosen model along with classification instructions. Detaching the dashboard returns you to ordinary chat. Dashboard questions and answers are temporary.
+
 Open **Documents and dashboards** in the signed-in workbench. Select a PDF and choose **Upload PDF**. After it becomes ready, select it and type a question. **Find cited passages** returns passages from the document. **Source page** opens the extracted text for that page. **Download original PDF** lets you compare extraction with the actual page. Check the original when the page is marked OCR or when exact wording matters.
 
 To make a dashboard, select an extracted table, name the dashboard, choose the numeric column and enter its unit. Select the column to group by and optionally filter to one displayed value. Save to see the decimal total, group chart, filtered rows and original cell coordinates. The CSV uses that saved revision. An update from another tab can produce a revision conflict. Reopen the dashboard and review the latest settings.

@@ -1,5 +1,7 @@
 # Zincc
 
+Ask a question about a saved PDF dashboard in the [local workbench](http://127.0.0.1:8080/workbench/). Open **Documents & dashboards**, select the dashboard, and choose **Ask about this dashboard**. Try “What amount am I looking at after filtering?” or “Which page backs this figure?” [How dashboard questions work](docs/modules/private-knowledge.md)
+
 Install the [local workbench](http://127.0.0.1:8080/workbench/) from Edge, pair a Windows runner to draw in Paint, or import selected browser text into a reviewed draft. [P13 setup and device coverage](docs/phases/p13-device-clients.md)
 
 In **Connections and routines**, choose Gmail, Google Calendar, Slack or GitHub to see the actions Zincc supports and connect an account. GitHub offers issue listing and approved issue creation through Composio. [Connector coverage](docs/learning-notes/064-connector-picker.md)

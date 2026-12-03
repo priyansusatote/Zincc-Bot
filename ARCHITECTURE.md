@@ -1,5 +1,7 @@
 # Zincc architecture
 
+Dashboard chat binds a question to a saved private report revision in the current tab. The selected model classifies the question. Spring authorizes the report, calculates its figures and returns a source page. [Dashboard question decision](docs/architecture-decisions/0025-dashboard-questions.md)
+
 P13 keeps browser sign-in in the workbench and native actions behind separate paired device grants. A selection ticket binds reviewed browser text to one workbench tab. [Device trust boundaries](docs/architecture-decisions/0024-device-clients.md)
 
 P12 commits workspace agent-run usage and outbox admission in one database transaction. Operators use a separate role for SSO provisioning, quotas, audit export and audit retention. The offline API, DB, identity service and optional CPU model share an internal network with a loopback ingress. [Release architecture](docs/architecture-decisions/0023-release-admission-and-offline-install.md)

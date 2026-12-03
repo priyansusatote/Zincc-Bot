@@ -1109,6 +1109,92 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/knowledge/{doc}/dashboards/{id}/ask": {
+      "post": {
+        "operationId": "askDashboard",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "doc",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "question",
+                  "route",
+                  "revision"
+                ],
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "maxLength": 2000
+                  },
+                  "route": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Private read result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardAnswer"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Dashboard unavailable"
+          },
+          "409": {
+            "description": "Revision changed"
+          },
+          "422": {
+            "description": "Invalid saved report"
+          },
+          "502": {
+            "description": "Intent unavailable"
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/knowledge/{doc}/dashboards/{id}": {
       "put": {
         "operationId": "saveDashboard",
@@ -4037,6 +4123,62 @@
           "selected",
           "revision"
         ]
+      },
+      "DashboardAnswer": {
+        "type": "object",
+        "required": [
+          "intent",
+          "route",
+          "summary"
+        ],
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "summary", "source", "filter", "rows", "missing", "unsupported"
+            ]
+          },
+          "route": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "object",
+            "required": [
+              "total",
+              "unit",
+              "selected",
+              "rows",
+              "missing",
+              "page",
+              "revision"
+            ],
+            "properties": {
+              "total": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "selected": {
+                "type": "string",
+                "nullable": true
+              },
+              "rows": {
+                "type": "integer"
+              },
+              "missing": {
+                "type": "integer"
+              },
+              "page": {
+                "type": "integer"
+              },
+              "revision": {
+                "type": "integer"
+              }
+            },
+            "nullable": true
+          }
+        }
       },
       "DocumentReport": {
         "type": "object",

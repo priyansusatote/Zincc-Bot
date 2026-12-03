@@ -1,5 +1,9 @@
 # Zincc engineering learning roadmap
 
+| Topic | Coverage |
+| --- | --- |
+| Grounding a chat action in an authorized, revisioned report | Implemented and evaluated with a live model, a synthetic invoice and privacy regression tests. [Component report](learning-notes/068-dashboard-questions.md) |
+
 | P13 topic | Coverage |
 | --- | --- |
 | Installed clients and offline session privacy | Implemented and evaluated in Edge. [Client note](learning-notes/065-installed-clients.md) |

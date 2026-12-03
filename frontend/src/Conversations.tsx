@@ -4,6 +4,11 @@ import {
 	SelectionImport,
 	notifyTurn,
 } from "./DeviceClient";
+import {
+	DashboardChat,
+	type DashboardAttachment,
+	type DashboardPointer,
+} from "./DashboardChat";
 import { ZinccEmblem } from "./ZinccEmblem";
 import { ChatApps } from "./ChatApps";
 import { useDiscoveredApps } from "./DiscoveredApps";
@@ -33,7 +38,7 @@ import {
 	Workflow,
 	X,
 } from "lucide-react";
-import { ApiError, type Session } from "./client";
+import { ApiError, client, type Session } from "./client";
 const Research = lazy(() =>
 	import("./Research").then((m) => ({ default: m.Research })),
 );
@@ -112,13 +117,59 @@ const destinations = [
 ] as const;
 type Destination = (typeof destinations)[number]["id"];
 export function Conversations({
+	dashboardPointer,
 	studioDirty,
 	...props
-}: Props & { studioDirty: React.RefObject<boolean> }) {
+}: Props & {
+	studioDirty: React.RefObject<boolean>;
+	dashboardPointer: React.RefObject<DashboardPointer | null>;
+}) {
 	const { workspace, refresh } = props;
 	const [index, setIndex] = useState<Directory>();
 	const [id, setId] = useState("");
 	const [active, setActive] = useState<Destination>("chat");
+	const [attachment, setAttachment] = useState<DashboardAttachment>();
+	useEffect(() => {
+		const saved = dashboardPointer.current;
+		if (
+			!saved ||
+			saved.workspace !== workspace ||
+			saved.accountLabel !== props.session.accountLabel ||
+			location.hash.startsWith("#selection=")
+		)
+			return;
+		const ctl = new AbortController();
+		void client
+			.GET("/api/workspaces/{workspaceId}/knowledge/{doc}/dashboards", {
+				params: { path: { workspaceId: workspace, doc: saved.document } },
+				signal: ctl.signal,
+			})
+			.then(({ data, response }) => {
+				if (ctl.signal.aborted || dashboardPointer.current !== saved) return;
+				const board =
+					response.ok &&
+					data?.find(
+						(b) => b.id === saved.dashboard && b.revision === saved.revision,
+					);
+				if (board)
+					setAttachment({
+						document: saved.document,
+						dashboard: board.id,
+						name: board.name,
+						revision: board.revision,
+					});
+				else dashboardPointer.current = null;
+			})
+			.catch(() => {
+				if (!ctl.signal.aborted && dashboardPointer.current === saved)
+					dashboardPointer.current = null;
+			});
+		return () => ctl.abort();
+	}, [workspace, props.session.accountLabel, dashboardPointer]);
+	function detach() {
+		dashboardPointer.current = null;
+		setAttachment(undefined);
+	}
 	const [menu, setMenu] = useState(false);
 	const menuButton = useRef<HTMLButtonElement>(null);
 	const stageHeading = useRef<HTMLElement>(null);
@@ -130,6 +181,7 @@ export function Conversations({
 			!window.confirm("Leave Creative Studio and discard unsaved edits?")
 		)
 			return;
+		if (threadId || destination !== "chat") detach();
 		if (threadId) setId(threadId);
 		setActive(destination);
 		setMenu(false);
@@ -269,7 +321,9 @@ export function Conversations({
 					{active === "chat" && (
 						<>
 							<span className="slash">/</span>
-							<strong>{thread?.title ?? "New thread"}</strong>
+							<strong>
+								{attachment?.name ?? thread?.title ?? "New thread"}
+							</strong>
 						</>
 					)}
 					<WorkspaceSearch
@@ -291,7 +345,7 @@ export function Conversations({
 						]}
 					/>
 				</header>
-				<div className="chat-page" hidden={active !== "chat"}>
+				<div className="chat-page" hidden={active !== "chat" || !!attachment}>
 					<Thread
 						key={id}
 						{...props}
@@ -301,7 +355,7 @@ export function Conversations({
 						saved={saved}
 						existing={!!thread}
 						appsEnabled={!!enabled.integrations}
-						active={active === "chat"}
+						active={active === "chat" && !attachment}
 						manageApps={() => navigate("integrations")}
 						shortcuts={
 							<div className="shortcuts">
@@ -330,6 +384,15 @@ export function Conversations({
 						}
 					/>
 				</div>
+				{active === "chat" && attachment && (
+					<DashboardChat
+						attachment={attachment}
+						workspace={workspace}
+						session={props.session}
+						routes={index.routes}
+						close={detach}
+					/>
+				)}
 				{active !== "chat" && (
 					<div className="tool-view" key={active}>
 						<h2>{current.title}</h2>
@@ -339,7 +402,22 @@ export function Conversations({
 							>
 								{active === "agents" && <Agents {...props} />}
 								{active === "runners" && <Runners {...props} />}
-								{active === "knowledge" && <Knowledge {...props} />}
+								{active === "knowledge" && (
+									<Knowledge
+										{...props}
+										onAsk={(target) => {
+											dashboardPointer.current = {
+												workspace,
+												accountLabel: props.session.accountLabel,
+												document: target.document,
+												dashboard: target.dashboard,
+												revision: target.revision,
+											};
+											setAttachment(target);
+											navigate("chat");
+										}}
+									/>
+								)}
 								{active === "studio" && (
 									<CreativeStudio
 										{...props}
