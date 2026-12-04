@@ -57,6 +57,20 @@ class ModelGatewayTest {
 	}
 
 	@Test
+	void draftAcceptsFencesOnBothRoutesAndMakesOneCallPerRequest() {
+		var fields = Map.of("count", ModelGateway.FieldType.NUMBER);
+		for (var capability : List.of(ModelGateway.Capability.TEXT, ModelGateway.Capability.JSON_OBJECT)) {
+			var gateway = gateway(Set.of(capability), "```JSON\r\n{\"count\":2}\r\n```", Duration.ofSeconds(2));
+			assertThat(gateway.draftObject("test", "Extract count", fields, 80).block().object().path("count").asInt())
+				.isEqualTo(2);
+			assertFailure(() -> gateway
+				.draftObject("test", "Extract count", Map.of("count", ModelGateway.FieldType.STRING), 80)
+				.block(), ModelGateway.Failure.INVALID_OUTPUT);
+		}
+		assertThat(calls.get()).isEqualTo(4);
+	}
+
+	@Test
 	void rejectsUnknownRouteAndUnsupportedCapabilityBeforeDispatch() {
 		var gateway = gateway(Set.of(ModelGateway.Capability.TEXT), "hi", Duration.ofSeconds(1));
 		assertFailure(() -> gateway.text("unknown", "hello").block(), ModelGateway.Failure.UNKNOWN_ROUTE);

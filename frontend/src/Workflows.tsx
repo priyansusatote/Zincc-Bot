@@ -36,15 +36,21 @@ export function Workflows({
 	const [view, setView] = useState<View>();
 	const formRef = useRef<HTMLFormElement>(null);
 	function fill(fields: Record<string, string>) {
+		let applied = 0;
 		for (const [key, value] of Object.entries(fields)) {
 			const input = formRef.current?.elements.namedItem(key);
 			if (
 				input instanceof HTMLInputElement ||
 				input instanceof HTMLTextAreaElement ||
 				input instanceof HTMLSelectElement
-			)
+			) {
+				const previous = input.value;
 				input.value = value;
+				if (input.value === value) applied++;
+				else input.value = previous;
+			}
 		}
+		return applied;
 	}
 	const [assistantNote, setAssistantNote] = useState("");
 	const [offerRevision, bumpOffers] = useState(0);
@@ -215,6 +221,7 @@ export function Workflows({
 									e.preventDefault();
 									const form = new FormData(e.currentTarget);
 									void run(async () => {
+										setAssistantNote("");
 										const r = await client.POST(`${path}/interpret`, {
 											params,
 											headers,
@@ -224,13 +231,31 @@ export function Workflows({
 												brief: String(form.get("brief")),
 											},
 										});
-										if (!r.data)
+										if (!r.data) {
+											const messages: Record<number, string> = {
+												400: "Check the brief and select an available model.",
+												403: "Your access has changed. Refresh the workspace.",
+												429: "The draft service is busy. Try again shortly.",
+												502: "The model returned an unusable draft. Retry or choose another model.",
+												503: "The selected model is unavailable. Try another model.",
+												504: "The selected model timed out. Retry or choose another model.",
+											};
 											throw Error(
-												"Couldn’t interpret this brief. Review it or choose another model.",
+												messages[r.response.status] ??
+													"Couldn’t get a draft. Check your connection and try again.",
 											);
-										fill(r.data);
+										}
+										const applied = fill(r.data);
+										const skipped = Object.keys(r.data).length - applied;
+										const note = applied
+											? `Filled ${applied} ${applied === 1 ? "field" : "fields"} from your brief. Review the values below.`
+											: skipped
+												? "Your draft was kept."
+												: "No values could be matched to your brief. Add specific details or enter the fields below.";
 										setAssistantNote(
-											`Filled ${Object.keys(r.data).length} fields from your brief. Review the values below.`,
+											skipped
+												? `${note} Check dates and listed choices for the remaining values.`
+												: note,
 										);
 									});
 								}}

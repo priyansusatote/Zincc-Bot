@@ -1,5 +1,7 @@
 # Zincc architecture
 
+The model gateway decodes a proposal once and passes a JSON tree to its consumer. Workflow extraction, GitHub intent and Studio share the object reader and retain their own field and action checks. Native and framework agent steps pass through the same reader before dispatch decisions. [Output contracts and recovery](docs/modules/model-gateway.md#model-output-contracts)
+
 Dashboard chat binds a question to a saved private report revision in the current tab. The selected model classifies the question. Spring authorizes the report, calculates its figures and returns a source page. [Dashboard question decision](docs/architecture-decisions/0025-dashboard-questions.md)
 
 P15 keeps private case state and shared reservation capacity in PostgreSQL. External dispatch commits a destination-bound claim before making a provider request. The workbench distinguishes local, operator-supplied and independently verified receipts. [Workflow receipt decision](docs/architecture-decisions/0026-workflow-receipts.md)

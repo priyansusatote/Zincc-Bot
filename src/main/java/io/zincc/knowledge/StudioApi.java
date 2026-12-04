@@ -251,21 +251,13 @@ class StudioApi {
 				instructions = target.instructions(brief.current(), json);
 			else if (brief.current() != null)
 				instructions += "Current design: " + json.writeValueAsString(brief.current()) + "\nRequested change: ";
-			boolean structured = models.routes()
-				.stream()
-				.anyMatch(r -> r.id().equals(brief.route())
-						&& r.capabilities().contains(ModelGateway.Capability.JSON_OBJECT));
-			var result = (structured
-					? models.jsonObject(brief.route(), instructions + brief.prompt(),
-							target == null ? java.util.Map.of("title", ModelGateway.FieldType.STRING, "seconds",
-									ModelGateway.FieldType.NUMBER) : java.util.Map.of())
-					: models.text(brief.route(), instructions + brief.prompt()))
+			var result = models.draftObject(brief.route(), instructions + brief.prompt(), target == null
+					? java.util.Map.of("title", ModelGateway.FieldType.STRING, "seconds", ModelGateway.FieldType.NUMBER)
+					: java.util.Map.of(), 131072)
 				.block();
-			String raw = result.text().strip();
-			if (raw.startsWith("```json\n") && raw.endsWith("\n```"))
-				raw = raw.substring(8, raw.length() - 4);
-			var source = target == null ? json.readValue(raw, StudioSource.class)
-					: target.merge(brief.current(), raw, json);
+			var object = result.object();
+			var source = target == null ? json.treeToValue(object, StudioSource.class)
+					: target.merge(brief.current(), object, json);
 			if (source == null)
 				throw new IllegalArgumentException();
 			var receipt = new Receipt(UUID.randomUUID(), brief.route(), result.route().provider(),

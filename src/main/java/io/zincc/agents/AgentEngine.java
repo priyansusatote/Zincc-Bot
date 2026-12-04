@@ -2,10 +2,13 @@ package io.zincc.agents;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.stream.StreamSupport;
 import io.zincc.model.ModelGateway;
+import io.zincc.model.ModelOutput;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import static io.zincc.agents.AgentStore.*;
 
@@ -159,10 +162,9 @@ class AgentEngine implements AgentWorkflow.Steps {
 				Goal: %s
 				Previous observation: %s
 				""".formatted(a.instructions(), TaskTool.describe(stage.access), r.goal(), r.observation());
-		java.util.function.Supplier<String> infer = () -> models.text(a.route(), prompt).block().text();
-		var output = a.framework().equals("native") ? infer.get()
+		Supplier<JsonNode> infer = () -> ModelOutput.textObject(models.text(a.route(), prompt).block().text(), 16000);
+		var obj = a.framework().equals("native") ? infer.get()
 				: FrameworkPlanner.plan(store.frameworkImage, a.framework(), prompt, infer, json);
-		var obj = json.readTree(output);
 		if (!obj.isObject() || obj.size() != 2 || !obj.path("action").isString() || !obj.path("value").isString())
 			throw new IllegalArgumentException();
 		return new Step(obj.path("action").asString(), obj.path("value").asString());

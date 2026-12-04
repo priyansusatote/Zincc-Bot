@@ -1,6 +1,7 @@
 package io.zincc.knowledge;
 
 import java.util.ArrayList;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 record StudioEditTarget(String field, int layer) {
@@ -28,14 +29,13 @@ record StudioEditTarget(String field, int layer) {
 				+ (field.equals("title") ? s.title() : s.copy()) + "\nUser request: ";
 	}
 
-	StudioSource merge(StudioSource s, String raw, JsonMapper json) {
+	StudioSource merge(StudioSource s, JsonNode result, JsonMapper json) {
 		String title = s.title(), copy = s.copy();
 		var layers = new ArrayList<>(s.layers());
 		if (layer >= 0)
-			layers.set(layer, json.readValue(raw, StudioSource.Layer.class));
+			layers.set(layer, json.treeToValue(result, StudioSource.Layer.class));
 		else {
-			var result = json.readTree(raw);
-			if (result == null || !result.isObject() || result.size() != 1 || !result.path("value").isString())
+			if (result.size() != 1 || !result.path("value").isString())
 				throw new IllegalArgumentException("Invalid field edit");
 			if (field.equals("title"))
 				title = result.get("value").asString();

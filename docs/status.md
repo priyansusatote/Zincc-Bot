@@ -1,5 +1,9 @@
 # Zincc status
 
+## Model output handling, 4 December 2026
+
+Workflow drafts, GitHub intent, Studio and agent steps share strict object decoding. The workbench renders fenced code and recovers a damaged chat event from the saved conversation. [Implementation, verification and limits](learning-notes/070-model-output.md)
+
 ## P15 workflow packs, 3 December 2026
 
 All nine workflow areas have a signed-in local implementation. Edge verified recording and export, PDF reconciliation, a workspace reservation and cancellation, a public filing lookup and model-assisted drafting. Local provider qualification included CalDAV, ERPNext email delivery and an HRMS applicant note. Hosted account qualification and the remaining production actions are open. [Per-pack acceptance and configuration](phases/p15-workflow-packs.md) · [Learning report](learning-notes/069-workflow-packs.md)

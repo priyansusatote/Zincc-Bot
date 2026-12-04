@@ -1,14 +1,13 @@
 package io.zincc.integrations;
 
 import io.zincc.model.ModelGateway;
+import tools.jackson.databind.JsonNode;
 import java.util.Map;
 import java.util.concurrent.Semaphore;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
-import tools.jackson.databind.DeserializationFeature;
-import tools.jackson.databind.json.JsonMapper;
 
 @Component
 @Profile("agents & oidc")
@@ -16,10 +15,6 @@ class GithubIntentPlanner {
 
 	record Intent(String action, String title, String body) {
 	}
-
-	private static final JsonMapper JSON = JsonMapper.builder()
-		.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
-		.build();
 
 	private static final Map<String, ModelGateway.FieldType> FIELDS = Map.of("action", ModelGateway.FieldType.STRING,
 			"title", ModelGateway.FieldType.STRING, "body", ModelGateway.FieldType.STRING);
@@ -33,11 +28,6 @@ class GithubIntentPlanner {
 	}
 
 	Intent interpret(String route, String request) {
-		var selected = models.routes()
-			.stream()
-			.filter(r -> r.id().equals(route))
-			.findFirst()
-			.orElseThrow(() -> IntegrationStore.bad("Choose an available planner model"));
 		String prompt = """
 				Interpret the user's request in a panel dedicated to issues in one GitHub repository.
 				Understand ordinary speech, typos, shorthand and other languages. A bare reference to issues
@@ -57,13 +47,11 @@ class GithubIntentPlanner {
 		if (!capacity.tryAcquire())
 			throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
 		try {
-			var result = (selected.capabilities().contains(ModelGateway.Capability.JSON_OBJECT)
-					? models.jsonObject(route, prompt, FIELDS) : models.text(route, prompt))
-				.block();
-			return parse(result == null ? null : result.text());
+			return parse(models.draftObject(route, prompt, FIELDS, 16000).block().object());
 		}
 		catch (ModelGateway.GatewayException e) {
 			throw new ResponseStatusException(switch (e.failure()) {
+				case UNKNOWN_ROUTE, UNSUPPORTED, INVALID_REQUEST -> HttpStatus.BAD_REQUEST;
 				case RATE_LIMITED -> HttpStatus.TOO_MANY_REQUESTS;
 				case TIMEOUT -> HttpStatus.GATEWAY_TIMEOUT;
 				default -> HttpStatus.BAD_GATEWAY;
@@ -74,32 +62,20 @@ class GithubIntentPlanner {
 		}
 	}
 
-	static Intent parse(String output) {
-		if (output == null || output.length() > 16000)
+	static Intent parse(JsonNode obj) {
+		if (obj.size() != 3 || !FIELDS.keySet().stream().allMatch(f -> obj.path(f).isString()))
 			throw invalid();
-		String raw = output.strip();
-		if (raw.startsWith("```json\n") && raw.endsWith("\n```"))
-			raw = raw.substring(8, raw.length() - 4).strip();
-		try {
-			var obj = JSON.readTree(raw);
-			if (obj == null || !obj.isObject() || obj.size() != 3
-					|| !FIELDS.keySet().stream().allMatch(f -> obj.path(f).isString()))
-				throw invalid();
-			String action = obj.get("action").asString(), title = obj.get("title").asString().strip(),
-					body = obj.get("body").asString().strip();
-			boolean valid = switch (action) {
-				case "draft" -> !title.isBlank() && title.length() <= 200 && body.length() <= 2000
-						&& title.chars().noneMatch(Character::isISOControl) && body.indexOf(0) < 0;
-				case "list", "clarify", "unsupported" -> title.isEmpty() && body.isEmpty();
-				default -> false;
-			};
-			if (!valid)
-				throw invalid();
-			return new Intent(action, title, body);
-		}
-		catch (tools.jackson.core.JacksonException ex) {
+		String action = obj.get("action").asString(), title = obj.get("title").asString().strip(),
+				body = obj.get("body").asString().strip();
+		boolean valid = switch (action) {
+			case "draft" -> !title.isBlank() && title.length() <= 200 && body.length() <= 2000
+					&& title.chars().noneMatch(Character::isISOControl) && body.indexOf(0) < 0;
+			case "list", "clarify", "unsupported" -> title.isEmpty() && body.isEmpty();
+			default -> false;
+		};
+		if (!valid)
 			throw invalid();
-		}
+		return new Intent(action, title, body);
 	}
 
 	private static ResponseStatusException invalid() {

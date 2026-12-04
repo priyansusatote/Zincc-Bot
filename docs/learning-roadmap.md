@@ -255,6 +255,8 @@ Tool selection, grant enforcement across a slow model call and privacy of tool r
 
 Grant-filtered discovery from general chat, account ambiguity and stale target rejection are implemented and locally evaluated in [How ordinary chat finds the right app](learning-notes/055-connected-tool-discovery.md).
 
+Structured model output validation, typed tool proposals and chat recovery are implemented and locally evaluated in [From model replies to reviewable drafts](learning-notes/070-model-output.md).
+
 For every component, the learning note identifies the covered topics from this matrix and link to implemented code or experiment evidence. Preserve five states: planned, studied, implemented, experimentally evaluated, and production-adopted. None implies the others.
 
 P11 implemented and locally evaluated [design tokens and keyboard navigation](learning-notes/056-workbench-visual-system.md), [artifact state and approval feedback](learning-notes/057-workbench-review.md), and [frontend delivery budgets and accessibility checks](learning-notes/058-workbench-delivery.md).

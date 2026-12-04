@@ -2,6 +2,12 @@
 
 P2.1 adds an internal Spring bean for explicitly selected model routes. It can produce text, validate a JSON object, or stream text. The service starts with an empty registry until an operator configures routes. Registration describes the intended model and capabilities. A live call is needed to verify the provider account and model combination.
 
+## Model output contracts
+
+`jsonObject` promises raw JSON and checks required field types. `draftObject` accepts a reviewed proposal in raw JSON or in one complete, unlabeled or JSON-labeled triple-backtick block. Both reject duplicate keys, including nested keys, and extra JSON values. Drafts have a caller-specific size limit and retain the producing route and reported usage. The gateway makes one call on the selected route. Its JSON capability supplies model instructions and validates the reply in Spring. Provider-side constrained decoding depends on the adapter.
+
+GitHub checks the permitted operation and its arguments. Workflow extraction keeps only allowed string fields whose values occur verbatim in the brief. Studio binds a validated object to an editable scene or to the single selected element. The agent framework bridge sends a normalized object to the worker after parsing the original inference reply. Grants, review and dispatch still belong to the control plane.
+
 ## Provider follow-up for the local workbench
 
 The current free profile exposes `lightning-free` and `gemma-free`. The following candidates come from the workspace owner's available accounts and credits. Recheck free availability and run synthetic chat and agent-step checks before making any of them a default.

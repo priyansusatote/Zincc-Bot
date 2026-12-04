@@ -15,7 +15,7 @@ final class FrameworkPlanner {
 	private FrameworkPlanner() {
 	}
 
-	static String plan(String image, String framework, String prompt, Supplier<String> inference, JsonMapper json) {
+	static JsonNode plan(String image, String framework, String prompt, Supplier<JsonNode> inference, JsonMapper json) {
 		try (var worker = SandboxBroker.framework(image, framework)) {
 			var process = worker.process();
 			var input = new BufferedInputStream(process.getInputStream());
@@ -25,14 +25,14 @@ final class FrameworkPlanner {
 			var request = read(input, json);
 			if (request.size() != 1 || !request.path("op").asString("").equals("infer"))
 				throw new IOException("Expected inference request");
-			output.write(
-					(json.writeValueAsString(Map.of("text", inference.get())) + "\n").getBytes(StandardCharsets.UTF_8));
+			output.write((json.writeValueAsString(Map.of("text", inference.get().toString())) + "\n")
+				.getBytes(StandardCharsets.UTF_8));
 			output.close();
 			var result = read(input, json);
 			if (result.size() != 2 || !result.path("op").asString("").equals("propose")
 					|| !result.path("step").isObject())
 				throw new IOException("Expected planning proposal");
-			return json.writeValueAsString(result.get("step"));
+			return result.get("step");
 		}
 		catch (IOException e) {
 			throw new IllegalStateException("Framework worker unavailable", e);

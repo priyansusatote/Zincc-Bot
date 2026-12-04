@@ -89,22 +89,46 @@ export async function replay(
 	)
 		throw new ApiError(502);
 	let next = state;
-	for (const frame of data.split(/\r?\n\r?\n/)) {
-		const lines = frame.split(/\r?\n/);
-		if (!lines.includes("event: turn.v1")) continue;
-		const row = JSON.parse(
-			lines.find((l) => l.startsWith("data: "))?.slice(6) ?? "null",
-		) as Event | null;
+	const frames = data.replace(/\r\n?/g, "\n").split("\n\n");
+	if (frames.pop()?.trim()) return snapshot(workspaceId, id, signal);
+	for (const frame of frames) {
+		let eventType = "";
+		let eventId = "";
+		const payload: string[] = [];
+		for (const line of frame.split("\n")) {
+			const colon = line.indexOf(":");
+			if (colon < 1) continue;
+			const value = line.slice(colon + (line[colon + 1] === " " ? 2 : 1));
+			switch (line.slice(0, colon)) {
+				case "event":
+					eventType = value;
+					break;
+				case "id":
+					eventId = value;
+					break;
+				case "data":
+					payload.push(value);
+					break;
+			}
+		}
+		if (eventType !== "turn.v1") continue;
+		let row: Event | null;
+		try {
+			row = JSON.parse(payload.join("\n"));
+		} catch {
+			return snapshot(workspaceId, id, signal);
+		}
 		if (
 			!row ||
 			!Number.isSafeInteger(row.seq) ||
-			!lines.includes(`id: ${row.seq}`) ||
+			row.seq < 1 ||
+			eventId !== String(row.seq) ||
 			typeof row.turnId !== "string" ||
 			typeof row.body !== "string" ||
 			typeof row.route !== "string" ||
 			!["started", "delta", "completed", "interrupted"].includes(row.kind)
 		)
-			throw Error("Invalid event");
+			return snapshot(workspaceId, id, signal);
 		if (row.seq <= next.revision) continue;
 		const last = next.turns.at(-1);
 		if (

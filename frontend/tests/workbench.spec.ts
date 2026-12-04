@@ -804,6 +804,124 @@ test("replay resumes from the snapshot, ignores duplicate deltas and recovers an
 	await expect(page.getByText("Saved reply")).toBeVisible();
 });
 
+test("a partial code example stays inert and malformed replay recovers the saved turn", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	const base = `**/api/workspaces/${first.workspaceId}/conversations`;
+	const id = "10000000-0000-4000-8000-000000000004";
+	const turn = {
+		id: "turn-4",
+		route: "demo",
+		question: "Show an example",
+		answer: "",
+		state: "running",
+	};
+	const example = "<button>example</button>";
+	const partial = "Example\n```html\n" + example;
+	await page.route(base, (r) =>
+		r.fulfill({
+			json: { threads: [{ id, title: turn.question }], routes: ["demo"] },
+		}),
+	);
+	let reads = 0;
+	await page.route(`${base}/${id}`, (r) =>
+		r.fulfill({
+			json:
+				++reads === 1
+					? { revision: 1, turns: [turn] }
+					: {
+							revision: 4,
+							turns: [
+								{
+									...turn,
+									answer: partial + "\n```\nRecovered reply",
+									state: "completed",
+								},
+							],
+						},
+		}),
+	);
+	await page.route(`${base}/${id}/events?after=1`, (r) =>
+		r.fulfill({
+			contentType: "text/event-stream",
+			body: `id:2\r\nevent:turn.v1\r\ndata:{"seq":2,"turnId":"turn-4",\r\ndata:"route":"demo","kind":"delta","body":${JSON.stringify(partial)}}\r\n\r\n`,
+		}),
+	);
+	let release = () => {};
+	const gate = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route(`${base}/${id}/events?after=2`, async (r) => {
+		await gate;
+		await r.fulfill({
+			contentType: "text/event-stream",
+			body: "event:turn.v1\ndata:{broken}\n\n",
+		});
+	});
+	await page.goto("/workbench/");
+	await expect(page.locator("pre code")).toHaveText(example);
+	await expect(
+		page.getByRole("button", { name: "example", exact: true }),
+	).toHaveCount(0);
+	release();
+	await expect(page.getByText("Recovered reply")).toBeVisible();
+	await expect(page.locator("pre code")).toHaveCount(1);
+});
+
+test("workflow extraction preserves a date the model cannot fill and explains a timeout", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	const root = `**/api/workspaces/${first.workspaceId}`;
+	await page.route(root + "/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: ["demo"], agentsEnabled: true } }),
+	);
+	await page.route(root + "/integrations/workflows", (r) =>
+		r.fulfill({
+			json: {
+				providers: {},
+				cases: [],
+				catalog: [
+					{
+						id: "sales",
+						name: "Sales",
+						description: "",
+						referenceLabel: "Account",
+						fields: [{ key: "date", label: "Follow-up date", type: "date" }],
+					},
+				],
+			},
+		}),
+	);
+	let calls = 0;
+	await page.route(root + "/integrations/workflows/interpret", (r) =>
+		++calls === 1
+			? r.fulfill({ json: { reference: "Test account", date: "tomorrow" } })
+			: r.fulfill({ status: 504, json: {} }),
+	);
+	await page.goto("/workbench/");
+	await page
+		.getByRole("button", { name: "Workflow packs", exact: true })
+		.click();
+	await page.getByLabel("Follow-up date").fill("2027-01-01");
+	await page.getByText("Draft fields from a brief", { exact: true }).click();
+	await page
+		.getByLabel("Brief sent to the selected model")
+		.fill("Test account tomorrow");
+	await page.locator('select[name="route"]').selectOption("demo");
+	const extract = page.getByRole("button", { name: "Extract draft fields" });
+	await extract.click();
+	await expect(page.getByText(/Filled 1 field from your brief/)).toBeVisible();
+	await expect(page.getByLabel("Follow-up date")).toHaveValue("2027-01-01");
+	await extract.click();
+	await expect(page.getByRole("alert")).toContainText("timed out");
+	await expect(page.getByText(/Filled 1 field from your brief/)).toHaveCount(0);
+	await expect(page.locator('input[name="reference"]')).toHaveValue(
+		"Test account",
+	);
+});
+
 test("uncertain message delivery retries the same command with CSRF", async ({
 	page,
 }) => {

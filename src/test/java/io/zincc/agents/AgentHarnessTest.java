@@ -201,7 +201,7 @@ class AgentHarnessTest {
 		store.save(s, agent,
 				new Definition("Framework test", "Plan one step", "model", true, true, null, 1, framework));
 		var response = new ModelGateway.Result(models.routes().getFirst(),
-				"{\"action\":\"create\",\"value\":\"Buy apples\"}", null, "stop");
+				"```JSON\r\n{\"action\":\"create\",\"value\":\"Buy apples\"}\r\n```", null, "stop");
 		when(models.text(eq("model"), anyString())).thenReturn(Mono.just(response));
 		var id = start("model");
 		assertThat(tick(id)).isEqualTo("waiting");

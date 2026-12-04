@@ -10,6 +10,7 @@ import {
 	type DashboardPointer,
 } from "./DashboardChat";
 import { ZinccEmblem } from "./ZinccEmblem";
+import { AnswerText } from "./AnswerText";
 import { ChatApps } from "./ChatApps";
 import { useDiscoveredApps } from "./DiscoveredApps";
 import {
@@ -645,7 +646,7 @@ function Thread({
 								<span className="mini-mark">Z</span> Zincc{" "}
 								<small>{t.route}</small>
 							</h3>
-							{t.answer && <p>{t.answer}</p>}
+							{t.answer && <AnswerText text={t.answer} />}
 							{t.state !== "completed" && (
 								<small>
 									{t.state === "running"

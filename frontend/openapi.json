@@ -3314,7 +3314,13 @@
                 }
               }
             }
-          }
+          },
+          "400": { "description": "Invalid brief, pack or model route" },
+          "403": { "description": "Workspace access denied" },
+          "429": { "description": "Planner capacity or provider rate limit reached" },
+          "502": { "description": "Incomplete, ambiguous or invalid model output" },
+          "503": { "description": "Model provider unavailable" },
+          "504": { "description": "Model request timed out" }
         }
       }
     },

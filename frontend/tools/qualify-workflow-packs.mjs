@@ -183,7 +183,7 @@ try {
 			"Model draft omitted the supplied date",
 		);
 		await page
-			.getByText(/Filled [1-9][0-9]* fields from your brief/)
+			.getByText(/Filled [1-9][0-9]* fields? from your brief/)
 			.waitFor({ timeout: 90000 });
 		assert.equal(
 			await page.getByLabel("Reminder date", { exact: true }).inputValue(),

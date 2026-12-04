@@ -2,6 +2,8 @@
 
 The owner authorized P15.1–P15.9 as one batch. Open **Workflow packs** in the signed-in workbench. Choose a pack, supply evidence, review the calculated case and record it. **Draft fields from a brief** sends the entered brief to the chosen model. The server accepts field values that occur in that brief. Public research sends the separately entered search terms to the configured search service. A case can be prepared entirely by hand.
 
+The draft form counts values it actually accepted. A date or listed choice the browser cannot represent preserves the previous value. A timeout, an unavailable provider and an unusable model reply have separate recovery messages. [Implementation and examples](../learning-notes/070-model-output.md)
+
 | Pack | Working path | Qualification boundary |
 | --- | --- | --- |
 | Sales | Search public sources, cite a page, count distinct matched criteria, deduplicate the local reference and export an email draft. The Frappe adapter requires one lead with the reviewed email, sends the reviewed message and checks the communication record. | CRM send confirmation depends on the configured mail transport. |

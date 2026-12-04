@@ -12,9 +12,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
-import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /** Explicit route selection. Each subscription performs one generation. */
 public final class ModelGateway {
@@ -62,6 +60,9 @@ public final class ModelGateway {
 	}
 
 	public record Result(Route route, String text, Usage usage, String finishReason) {
+	}
+
+	public record ObjectResult(Route route, JsonNode object, Usage usage) {
 	}
 
 	public sealed interface Event permits Delta, Finished {
@@ -115,10 +116,6 @@ public final class ModelGateway {
 
 	private static final int MAX_CHARACTERS = 131072;
 
-	private static final JsonMapper JSON = JsonMapper.builder()
-		.enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
-		.build();
-
 	private final Map<String, Port> ports;
 
 	private final MeterRegistry meters;
@@ -158,20 +155,46 @@ public final class ModelGateway {
 	}
 
 	public Mono<Result> answer(String routeId, Input prompt) {
-		return complete(routeId, prompt, Capability.TEXT, Map.of());
+		return complete(routeId, prompt, Capability.TEXT, Map.of(), Function.identity());
 	}
 
 	/** Validate an object and its required top-level fields before exposing it. */
 	public Mono<Result> jsonObject(String routeId, String prompt, Map<String, FieldType> fields) {
-		if (fields == null || fields.size() > 64
-				|| fields.keySet().stream().anyMatch(k -> k == null || !k.matches("[A-Za-z_][A-Za-z_0-9]{0,63}"))
-				|| fields.values().stream().anyMatch(java.util.Objects::isNull)) {
+		if (!validFields(fields)) {
 			return Mono.error(new GatewayException(Failure.INVALID_REQUEST));
 		}
-		return complete(routeId, new Input(List.of(), prompt), Capability.JSON_OBJECT, Map.copyOf(fields));
+		var required = Map.copyOf(fields);
+		return complete(routeId, new Input(List.of(), prompt), Capability.JSON_OBJECT, required, result -> {
+			validate(ModelOutput.nativeObject(result.text()), required);
+			return result;
+		});
 	}
 
-	private Mono<Result> complete(String id, Input prompt, Capability capability, Map<String, FieldType> fields) {
+	/** Read a user-reviewable proposal from one explicitly selected route. */
+	public Mono<ObjectResult> draftObject(String id, String prompt, Map<String, FieldType> fields, int limit) {
+		if (id == null || !validFields(fields) || limit < 1 || limit > MAX_CHARACTERS)
+			return Mono.error(new GatewayException(Failure.INVALID_REQUEST));
+		Port port = this.ports.get(id);
+		if (port == null)
+			return Mono.error(new GatewayException(Failure.UNKNOWN_ROUTE));
+		var capability = port.route().capabilities().contains(Capability.JSON_OBJECT) ? Capability.JSON_OBJECT
+				: Capability.TEXT;
+		var required = Map.copyOf(fields);
+		return complete(id, new Input(List.of(), prompt), capability, required, result -> {
+			var object = ModelOutput.textObject(result.text(), limit);
+			validate(object, required);
+			return new ObjectResult(result.route(), object, result.usage());
+		});
+	}
+
+	private static boolean validFields(Map<String, FieldType> fields) {
+		return fields != null && fields.size() <= 64
+				&& fields.keySet().stream().allMatch(k -> k != null && k.matches("[A-Za-z_][A-Za-z_0-9]{0,63}"))
+				&& fields.values().stream().noneMatch(java.util.Objects::isNull);
+	}
+
+	private <T> Mono<T> complete(String id, Input prompt, Capability capability, Map<String, FieldType> fields,
+			Function<Result, T> decode) {
 		return Mono.defer(() -> {
 			Port port = require(id, prompt, capability);
 			String instructions = capability == Capability.JSON_OBJECT
@@ -185,9 +208,7 @@ public final class ModelGateway {
 						requireComplete(part.finishReason());
 						if (part.text().isBlank() || part.text().length() > MAX_CHARACTERS)
 							throw invalidOutput();
-						if (capability == Capability.JSON_OBJECT)
-							validate(part.text(), fields);
-						return new Result(port.route(), part.text(), part.usage(), part.finishReason());
+						return decode.apply(new Result(port.route(), part.text(), part.usage(), part.finishReason()));
 					}
 					catch (GatewayException ex) {
 						throw new GatewayException(ex.failure(), part.usage());
@@ -237,16 +258,7 @@ public final class ModelGateway {
 		return port;
 	}
 
-	private static void validate(String text, Map<String, FieldType> fields) {
-		JsonNode object;
-		try {
-			object = JSON.readTree(text);
-		}
-		catch (tools.jackson.core.JacksonException ex) {
-			throw invalidOutput();
-		}
-		if (!object.isObject())
-			throw invalidOutput();
+	private static void validate(JsonNode object, Map<String, FieldType> fields) {
 		fields.forEach((name, type) -> {
 			JsonNode value = object.path(name);
 			boolean valid = switch (type) {

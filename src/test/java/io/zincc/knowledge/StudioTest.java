@@ -21,8 +21,9 @@ class StudioTest {
 		var s = source("Original");
 		var target = StudioEditTarget.resolve("title", s);
 		var json = new JsonMapper();
-		assertThat(target.merge(s, "{\"value\":\"Morning study\"}", json)).isEqualTo(source("Morning study"));
-		assertThatThrownBy(() -> target.merge(s, "{\"value\":\"Morning\",\"layers\":[]}", json))
+		assertThat(target.merge(s, json.readTree("{\"value\":\"Morning study\"}"), json))
+			.isEqualTo(source("Morning study"));
+		assertThatThrownBy(() -> target.merge(s, json.readTree("{\"value\":\"Morning\",\"layers\":[]}"), json))
 			.isInstanceOf(IllegalArgumentException.class);
 		assertThatThrownBy(() -> StudioEditTarget.resolve("layer-40", s)).hasMessageContaining("400");
 	}

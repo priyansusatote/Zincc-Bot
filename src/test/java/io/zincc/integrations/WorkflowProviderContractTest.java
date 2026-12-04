@@ -74,10 +74,14 @@ class WorkflowProviderContractTest {
 
 	@Test
 	void plannerDiscardsValuesAbsentFromUserBrief() {
-		var data = WorkflowAssistant.extract("{\"currency\":\"USD\",\"statement\":\"99.00\"}", "Paid 17.00 USD",
-				Set.of("currency", "statement"));
+		var data = WorkflowAssistant.extract(json.readTree("{\"currency\":\"USD\",\"statement\":\"99.00\"}"),
+				"Paid 17.00 USD", Set.of("currency", "statement"));
 		assertThat(data).containsExactlyEntriesOf(Map.of("currency", "USD"));
-		assertThatThrownBy(() -> WorkflowAssistant.extract("{\"send\":\"now\"}", "send now", Set.of("currency")))
+		assertThatThrownBy(
+				() -> WorkflowAssistant.extract(json.readTree("{\"currency\":123}"), "Paid 123", Set.of("currency")))
+			.hasMessageContaining("502");
+		assertThatThrownBy(
+				() -> WorkflowAssistant.extract(json.readTree("{\"send\":\"now\"}"), "send now", Set.of("currency")))
 			.hasMessageContaining("unknown fields");
 	}
 

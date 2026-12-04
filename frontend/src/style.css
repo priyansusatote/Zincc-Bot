@@ -476,6 +476,25 @@ select option {
 	border-radius: 15px 15px 4px 15px;
 	padding: 11px 16px;
 }
+.answer-code {
+	margin: 0.8rem 0;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	background: var(--surface);
+	overflow: hidden;
+}
+.answer-code figcaption {
+	padding: 0.35rem 0.8rem;
+	font-size: 0.8rem;
+	color: var(--muted);
+	border-bottom: 1px solid var(--line);
+}
+.answer-code pre {
+	margin: 0;
+	padding: 0.8rem;
+	overflow-x: auto;
+	tab-size: 4;
+}
 .speaker {
 	gap: 8px;
 	font-size: 13px;
