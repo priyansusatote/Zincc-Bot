@@ -39,6 +39,17 @@ public class KnowledgeReports {
 				+ report.dashboard().unit() + " · source page " + report.page();
 	}
 
+	public record AmountEvidence(String total, String currency, int page, int revision) {
+	}
+
+	public AmountEvidence amountEvidence(UUID workspace, UUID owner, UUID document, UUID dashboard) {
+		var report = calculate(new Scope(workspace, owner), document, dashboard);
+		if (!report.error().isEmpty())
+			throw conflict("Review dashboard settings");
+		return new AmountEvidence(report.total(), report.dashboard().unit(), report.page(),
+				report.dashboard().revision());
+	}
+
 	Report calculate(Scope scope, UUID doc, UUID id) {
 		var snapshot = store.snapshot(scope, doc, id);
 		var config = snapshot.dashboard();

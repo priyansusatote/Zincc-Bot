@@ -1,5 +1,7 @@
 # Zincc
 
+Open **Workflow packs** in the [local workbench](http://127.0.0.1:8080/workbench/) to reconcile an expense, reserve a workspace slot, prepare a sourced reply or try a paper-order scenario. [Supported actions, receipts and provider setup](docs/phases/p15-workflow-packs.md)
+
 Ask a question about a saved PDF dashboard in the [local workbench](http://127.0.0.1:8080/workbench/). Open **Documents & dashboards**, select the dashboard, and choose **Ask about this dashboard**. Try “What amount am I looking at after filtering?” or “Which page backs this figure?” [How dashboard questions work](docs/modules/private-knowledge.md)
 
 Install the [local workbench](http://127.0.0.1:8080/workbench/) from Edge, pair a Windows runner to draw in Paint, or import selected browser text into a reviewed draft. [P13 setup and device coverage](docs/phases/p13-device-clients.md)

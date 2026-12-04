@@ -1,5 +1,9 @@
 # Zincc status
 
+## P15 workflow packs, 3 December 2026
+
+All nine workflow areas have a signed-in local implementation. Edge verified recording and export, PDF reconciliation, a workspace reservation and cancellation, a public filing lookup and model-assisted drafting. Local provider qualification included CalDAV, ERPNext email delivery and an HRMS applicant note. Hosted account qualification and the remaining production actions are open. [Per-pack acceptance and configuration](phases/p15-workflow-packs.md) · [Learning report](learning-notes/069-workflow-packs.md)
+
 ## Saved dashboard questions, 3 December 2026
 
 Implemented the first Builder.io adoption candidate. The signed-in invoice fixture returned 17.00 USD and page 1 for three paraphrases on the TokenRouter free route. A browser regression covers independent tab selections, session revalidation, stale revisions and switching workspaces during a request. Broader mixed-tool privacy testing remains open. [Component report](learning-notes/068-dashboard-questions.md)

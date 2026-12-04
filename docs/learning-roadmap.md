@@ -2,6 +2,7 @@
 
 | Topic | Coverage |
 | --- | --- |
+| Concurrent reservation, external write uncertainty and independent receipts | Implemented and evaluated using real PostgreSQL and CalDAV plus provider contract tests. [Workflow note](learning-notes/069-workflow-packs.md) |
 | Grounding a chat action in an authorized, revisioned report | Implemented and evaluated with a live model, a synthetic invoice and privacy regression tests. [Component report](learning-notes/068-dashboard-questions.md) |
 
 | P13 topic | Coverage |

@@ -125,6 +125,7 @@ function Workspace({
 		);
 	return (
 		<Conversations
+			canPublishOffers={result.role === "owner"}
 			dashboardPointer={dashboardPointer}
 			workspace={id}
 			workspaceName={result.workspaceName}

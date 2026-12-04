@@ -1,0 +1,291 @@
+[
+  {
+    "id": "refund", "name": "Support refund", "description": "Review an exact USD refund against a test charge and its support ticket.",
+    "referenceLabel": "Stripe test charge ID", "example": "ch_…",
+    "fields": [
+      {"key":"ticket","label":"Support ticket reference","type":"text","options":[]},
+      {"key":"amount","label":"Refund amount in USD","type":"decimal","options":[]}
+    ]
+  },
+  {
+    "id": "sales",
+    "name": "Sales prospecting",
+    "description": "Prepare a source-backed lead and outreach draft.",
+    "referenceLabel": "CRM contact or email",
+    "example": "lead@company.example",
+    "fields": [
+      {
+        "key": "criteria",
+        "label": "Qualification criteria, one per line",
+        "type": "notes",
+        "options": []
+      },
+      {
+        "key": "matched",
+        "label": "Met criteria, one per line",
+        "type": "notes",
+        "options": []
+      },
+      {
+        "key": "message",
+        "label": "Draft outreach",
+        "type": "notes",
+        "options": []
+      }
+    ]
+  },
+  {
+    "id": "recruiting",
+    "name": "Recruiting coordination",
+    "description": "Prepare an interview and evidence for a human reviewer.",
+    "referenceLabel": "Application ID",
+    "example": "APP-42",
+    "fields": [
+      {
+        "key": "criterion",
+        "label": "Job requirement",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "evidence",
+        "label": "Source evidence for this requirement",
+        "type": "notes",
+        "options": []
+      },
+      {
+        "key": "date",
+        "label": "Interview date",
+        "type": "date",
+        "options": []
+      },
+      {
+        "key": "contact",
+        "label": "Candidate or interviewer",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  {
+    "id": "support",
+    "name": "Support triage",
+    "description": "Record an investigation and prepare a customer reply.",
+    "referenceLabel": "Ticket and reply reference",
+    "example": "TKT-51/reply-1",
+    "fields": [
+      { "key": "recipient", "label": "Reporter email", "type": "text", "options": [] },
+      {
+        "key": "evidence",
+        "label": "Investigation findings",
+        "type": "notes",
+        "options": []
+      },
+      {
+        "key": "message",
+        "label": "Draft reply",
+        "type": "notes",
+        "options": []
+      }
+    ]
+  },
+  {
+    "id": "expenses",
+    "name": "Expense reconciliation",
+    "description": "Reconcile the receipt against a statement amount.",
+    "referenceLabel": "Merchant and receipt number",
+    "example": "acme/INV-42",
+    "fields": [
+      {
+        "key": "currency",
+        "label": "Currency code",
+        "type": "currency",
+        "options": []
+      },
+      {
+        "key": "net",
+        "label": "Subtotal",
+        "type": "decimal",
+        "options": []
+      },
+      {
+        "key": "tax",
+        "label": "Tax",
+        "type": "decimal",
+        "options": []
+      },
+      {
+        "key": "statement",
+        "label": "Statement charge",
+        "type": "decimal",
+        "options": []
+      }
+    ]
+  },
+  {
+    "id": "returns",
+    "name": "Subscriptions and returns",
+    "description": "Track a renewal cancellation or return claim and its deadline.",
+    "referenceLabel": "Merchant and claim reference",
+    "example": "shop/ORD-24",
+    "fields": [
+      {
+        "key": "action",
+        "label": "Requested action",
+        "type": "choice",
+        "options": [
+          "Cancel renewal",
+          "Request return",
+          "Follow up refund"
+        ]
+      },
+      {
+        "key": "date",
+        "label": "Renewal or return deadline",
+        "type": "date",
+        "options": []
+      },
+      {
+        "key": "message",
+        "label": "Claim or cancellation request",
+        "type": "notes",
+        "options": []
+      }
+    ]
+  },
+  {
+    "id": "booking",
+    "name": "Travel and bookings",
+    "description": "Compare the exact quote with your budget and itinerary.",
+    "referenceLabel": "Provider and quote ID",
+    "example": "travel/OFFER-41",
+    "fields": [
+      {
+        "key": "itinerary",
+        "label": "Dates, route and traveler constraints",
+        "type": "notes",
+        "options": []
+      },
+      {
+        "key": "currency",
+        "label": "Currency code",
+        "type": "currency",
+        "options": []
+      },
+      {
+        "key": "quote",
+        "label": "Final price including fees",
+        "type": "decimal",
+        "options": []
+      },
+      {
+        "key": "budget",
+        "label": "Maximum authorized amount",
+        "type": "decimal",
+        "options": []
+      },
+      {
+        "key": "terms",
+        "label": "Cancellation terms",
+        "type": "notes",
+        "options": []
+      }
+    ]
+  },
+  {
+    "id": "permits",
+    "name": "Permit inspections",
+    "description": "Prepare an inspection request for an issued San Francisco building permit.",
+    "referenceLabel": "Issued permit number",
+    "example": "202612030001",
+    "fields": [
+      {
+        "key": "inspection",
+        "label": "Inspection type",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "date",
+        "label": "Requested inspection date",
+        "type": "date",
+        "options": []
+      },
+      {
+        "key": "authority",
+        "label": "Applicant role or contractor authorization",
+        "type": "text",
+        "options": []
+      }
+    ]
+  },
+  {
+    "id": "home",
+    "name": "Home and family",
+    "description": "Prepare a maintenance record and calendar reminder.",
+    "referenceLabel": "Asset and maintenance cycle",
+    "example": "boiler/2027-01",
+    "fields": [
+      {
+        "key": "task",
+        "label": "Maintenance task",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "contact",
+        "label": "Responsible person",
+        "type": "text",
+        "options": []
+      },
+      {
+        "key": "date",
+        "label": "Reminder date",
+        "type": "date",
+        "options": []
+      }
+    ]
+  },
+  {
+    "id": "paper",
+    "name": "Paper trading",
+    "description": "Test an explicitly specified limit order against a supplied scenario price.",
+    "referenceLabel": "Paper order reference",
+    "example": "sim/order-01",
+    "fields": [
+      {
+        "key": "symbol",
+        "label": "Symbol",
+        "type": "symbol",
+        "options": []
+      },
+      {
+        "key": "side",
+        "label": "Order side",
+        "type": "choice",
+        "options": [
+          "Buy",
+          "Sell"
+        ]
+      },
+      {
+        "key": "quantity",
+        "label": "Whole units",
+        "type": "integer",
+        "options": []
+      },
+      {
+        "key": "limit",
+        "label": "Limit price in USD",
+        "type": "decimal",
+        "options": []
+      },
+      {
+        "key": "observed",
+        "label": "Scenario price in USD",
+        "type": "decimal",
+        "options": []
+      }
+    ]
+  }
+]

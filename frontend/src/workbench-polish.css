@@ -378,3 +378,12 @@ kbd {
 .dashboard-chat header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; }
 .dashboard-chat h2, .dashboard-chat h3 { margin:.25rem 0; }
 .dashboard-exchange { flex:1; overflow-wrap:anywhere; }
+
+.workflow-packs { width: min(100%, 52rem); margin-inline: auto; }
+.workflow-packs fieldset { display: grid; gap: .85rem; min-width: 0; }
+.workflow-packs label { display: grid; gap: .35rem; }
+.workflow-packs details { padding-block: .65rem; }
+.workflow-packs summary { cursor: pointer; overflow-wrap: anywhere; }
+.workflow-packs dl { display: grid; gap: .6rem; }
+.workflow-packs dt { font-weight: 600; }
+.workflow-packs dd { margin-inline: 0; overflow-wrap: anywhere; white-space: pre-wrap; }

@@ -29,5 +29,6 @@ The table tracks adoption by component. Initial research was completed on 14 Nov
 | [0023](0023-release-admission-and-offline-install.md) | Transactional agent quotas and disconnected local distribution | Adopted for P12 |
 | [0024](0024-device-clients.md) | Device grants and browser selection handoff | Adopted for P13 |
 | [0025](0025-dashboard-questions.md) | Bind dashboard questions to an authorized saved revision and calculate answers through the existing report service | Adopted in the local workbench |
+| [0026](0026-workflow-receipts.md) | Keep case review, transactional reservations and provider read-back distinct | Adopted for P15 |
 
 Future ADRs must state context/problem, decision, alternatives, trade-offs, consequences, and verification. A library name alone is not a design decision.

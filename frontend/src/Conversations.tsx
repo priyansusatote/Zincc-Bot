@@ -51,6 +51,9 @@ const CreativeStudio = lazy(() =>
 const Integrations = lazy(() =>
 	import("./Integrations").then((m) => ({ default: m.Integrations })),
 );
+const Workflows = lazy(() =>
+	import("./Workflows").then((m) => ({ default: m.Workflows })),
+);
 const Runners = lazy(() =>
 	import("./Runners").then((m) => ({ default: m.Runners })),
 );
@@ -109,6 +112,12 @@ const destinations = [
 	},
 	{ id: "runners", label: "Customer runners", title: "Devices", icon: Monitor },
 	{
+		id: "workflows",
+		label: "Workflow packs",
+		title: "Workflow packs",
+		icon: Workflow,
+	},
+	{
 		id: "studio",
 		label: "Creative Studio",
 		title: "Creative Studio",
@@ -117,10 +126,12 @@ const destinations = [
 ] as const;
 type Destination = (typeof destinations)[number]["id"];
 export function Conversations({
+	canPublishOffers,
 	dashboardPointer,
 	studioDirty,
 	...props
 }: Props & {
+	canPublishOffers: boolean;
 	studioDirty: React.RefObject<boolean>;
 	dashboardPointer: React.RefObject<DashboardPointer | null>;
 }) {
@@ -232,6 +243,7 @@ export function Conversations({
 		agents: index.agentsEnabled,
 		runners: index.agentsEnabled,
 		integrations: index.agentsEnabled,
+		workflows: index.agentsEnabled,
 		research: index.publicResearch,
 		knowledge: index.knowledgeEnabled,
 		studio: index.knowledgeEnabled,
@@ -426,6 +438,18 @@ export function Conversations({
 									/>
 								)}
 								{active === "integrations" && <Integrations {...props} />}
+								{active === "workflows" && (
+									<Workflows
+										{...props}
+										canPublishOffers={canPublishOffers}
+										routes={index.routes}
+										researchSource={
+											index.publicResearch
+												? (index.researchSource ?? "English Wikipedia")
+												: ""
+										}
+									/>
+								)}
 								{active === "research" && (
 									<Research
 										{...props}

@@ -244,6 +244,8 @@ Scheduling a meeting is not equivalent to a bot joining and speaking. Qualify th
 
 ## P15 — Business and daily-life workflow packs
 
+The nine-pack batch was authorized. See [implementation, qualification evidence and remaining acceptance work](p15-workflow-packs.md).
+
 Each pack requires multiple small connector, skill and end-to-end tasks; do not implement a whole row under one vague authorization. Connector targets are in [the catalogue](../product-scope-and-connectors.md).
 
 | ID | Epic | Acceptance boundary |

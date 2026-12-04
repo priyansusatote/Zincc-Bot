@@ -7,11 +7,13 @@ export function Research({
 	session,
 	refresh,
 	source,
+	onSelectCitation,
 }: {
 	workspace: string;
 	session: Session;
 	refresh: () => void;
 	source: string;
+	onSelectCitation?: (url: string, quote: string) => void;
 }) {
 	const [query, setQuery] = useState("");
 	const [fresh, setFresh] = useState(false);
@@ -140,6 +142,14 @@ export function Research({
 									</>
 								)}
 							</figcaption>
+							{onSelectCitation && (
+								<button
+									type="button"
+									onClick={() => onSelectCitation(e.finalUrl, e.quote)}
+								>
+									Use this evidence
+								</button>
+							)}
 						</figure>
 					))}
 				</section>
