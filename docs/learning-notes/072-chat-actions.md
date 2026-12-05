@@ -1,0 +1,13 @@
+# From a chat draft to a source briefing or agent run
+
+**What changed.** A user can select several synced accounts for one briefing or carry a multiline chat draft into a saved agent's run form. The briefing names the source of each result. The handoff preserves the goal until the user reviews it and starts the run.
+
+**Why the backend matters.** A list of IDs from a browser is only a request. `ChatSourceApi.briefing` checks every ID inside the same member-scoped transaction, locks in a consistent order and returns the accounts in the user's chosen order. A stale or foreign account rejects the whole read. The direct briefing requires zero inference calls. In `AgentStore.startInternal`, replaying a confirmed start after an agent update returns the original run. A fresh request using the old version rolls back the run before it reaches the outbox. A worker therefore sees only admitted work.
+
+**Reference adoption.** OpenBot's interactive results informed the in-chat source picker. The provider-egress tests in the earlier Hermes review informed the check that a private briefing can complete without invoking the model gateway. Both are design or testing ideas. The implementation uses Zincc's existing controls and original code. [OpenBot](https://github.com/CopilotKit/OpenBot) · [Hermes review and pinned source](../research/2026-11-30-hermes-agent.md)
+
+**Verification.** The PostgreSQL tests exercise selection order, duplicate IDs, stale and foreign feeds, version conflicts, retries and rollback. Edge covers multi-provider discovery, a direct briefing without a model route, multiline handoff and navigating to the returned run. A signed-in test of the packaged app caught a missing POST route in Spring Security. The browser session regression now checks both CSRF rejection and authenticated passage through the filter for that route.
+
+**Limits.** A briefing covers recent synced summaries. Agent completion depends on the selected run mode and available tools. A start receipt confirms admission. The activity card shows the eventual outcome.
+
+**Local results, 5 December 2026.** The packaged workbench returned five synthetic items across the sample inbox and Slack channel after sign-in. A separate chat draft started one local memory-recall run and its linked activity reached Completed. The production frontend build passed its contract and asset checks. Edge passed 32 tests, including an emulated phone viewport. Maven passed 333 tests and skipped 13 optional checks. The live exercise used existing synced sample accounts and local recall. Model discovery was exercised with controlled responses in the browser suite.

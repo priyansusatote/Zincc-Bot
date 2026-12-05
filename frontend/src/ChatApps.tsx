@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { client, check, type Session } from "./client";
 import { GithubIssues } from "./GithubIssues";
+import { SourceBriefing } from "./SourceBriefing";
 import type { components } from "./generated/api";
 
 const base = "/api/workspaces/{workspaceId}/integrations" as const;
@@ -25,6 +26,7 @@ type Props = {
 	question: string;
 	setQuestion: (s: string) => void;
 	initialRoute: string;
+	initialView?: "account" | "briefing";
 	close: () => void;
 	connect: () => void;
 };
@@ -35,13 +37,16 @@ export function ChatApps({
 	question,
 	setQuestion,
 	initialRoute,
+	initialView = "account",
 	close,
 	connect,
 }: Props) {
 	const [catalog, setCatalog] =
 		useState<components["schemas"]["ChatSourceDirectory"]>();
 	const [feed, setFeed] = useState("");
-	const [github, setGithub] = useState(false);
+	const [view, setView] = useState<"account" | "briefing" | "github">(
+		initialView,
+	);
 	const [route, setRoute] = useState(initialRoute);
 	const [result, setResult] = useState<components["schemas"]["ChatRead"]>();
 	const [error, setError] = useState("");
@@ -115,17 +120,33 @@ export function ChatApps({
 					Back to chat
 				</button>
 			</div>
-			<button
-				type="button"
-				onClick={() => {
-					setGithub(!github);
-					setResult(undefined);
-				}}
-				disabled={busy}
-			>
-				{github ? "Mail, Calendar and Slack" : "GitHub issues"}
-			</button>
-			{github ? (
+			<div className="app-actions">
+				{(["account", "briefing", "github"] as const).map((tool) => (
+					<button
+						key={tool}
+						type="button"
+						aria-pressed={view === tool}
+						disabled={busy}
+						onClick={() => {
+							setView(tool);
+							setResult(undefined);
+						}}
+					>
+						{tool === "github"
+							? "GitHub issues"
+							: tool === "briefing"
+								? "Source briefing"
+								: "Single account"}
+					</button>
+				))}
+			</div>
+			{view === "briefing" && catalog ? (
+				<SourceBriefing
+					workspace={workspace}
+					session={session}
+					targets={catalog.sources.map((s) => ({ ...s, sample: s.fixture }))}
+				/>
+			) : view === "github" ? (
 				<GithubIssues
 					workspace={workspace}
 					session={session}

@@ -1,5 +1,7 @@
 # Zincc architecture
 
+Source briefings validate up to six selected feeds inside one caller-scoped PostgreSQL transaction. Chat delegation carries a draft into the existing agent harness. Run admission checks the selected agent version and commits the run and its outbox entry together. [Decision and concurrency semantics](docs/architecture-decisions/0028-chat-action-handoff.md)
+
 The workbench keeps the explicit model selection in the mounted workspace and the draft in its thread. Switching workspaces resets both. The connector view reuses one authorized snapshot across Apps, Routines and Receipts. [Workbench state and interaction](docs/learning-notes/071-workbench-redesign.md)
 
 The model gateway decodes a proposal once and passes a JSON tree to its consumer. Workflow extraction, GitHub intent and Studio share the object reader and retain their own field and action checks. Native and framework agent steps pass through the same reader before dispatch decisions. [Output contracts and recovery](docs/modules/model-gateway.md#model-output-contracts)

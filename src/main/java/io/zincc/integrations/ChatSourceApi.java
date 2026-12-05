@@ -3,6 +3,8 @@ package io.zincc.integrations;
 import io.zincc.identity.SessionPrincipal;
 import io.zincc.model.ModelGateway;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -52,6 +54,12 @@ class ChatSourceApi {
 			List<Summary> items) {
 	}
 
+	record BriefingRequest(List<UUID> feeds) {
+	}
+
+	record BriefingEntry(UUID feed, Result read) {
+	}
+
 	private Scope scope(OidcUser user, UUID workspace) {
 		return new Scope(workspace, principals.resolve(user).orElseThrow(IntegrationStore::missing));
 	}
@@ -88,6 +96,27 @@ class ChatSourceApi {
 		return source;
 	}
 
+	@PostMapping(IntegrationApi.BASE + "/chat-briefing")
+	List<BriefingEntry> briefing(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace,
+			@RequestBody BriefingRequest request) {
+		var ids = request.feeds();
+		if (ids == null || ids.isEmpty() || ids.size() > 6 || ids.stream().anyMatch(java.util.Objects::isNull)
+				|| new HashSet<>(ids).size() != ids.size())
+			throw bad("Choose one to six distinct accounts");
+		return store.scoped(scope(user, workspace), () -> {
+			// Sync and revoke take an exclusive feed lock. Lock all selected feeds before
+			// reading items.
+			var sources = new HashMap<UUID, Source>();
+			ids.stream().sorted().forEach(id -> sources.put(id, ready(id)));
+			return ids.stream().map(id -> new BriefingEntry(id, result(sources.get(id), "read_recent"))).toList();
+		});
+	}
+
+	private Result result(Source source, String action) {
+		var items = action.equals("read_recent") ? store.summaries(source.id()) : List.<Summary>of();
+		return new Result(action, source.provider(), source.label(), source.fixture(), source.syncedAt(), items);
+	}
+
 	@PostMapping(IntegrationApi.BASE + "/chat-read")
 	Result read(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace, @RequestBody Request request) {
 		return read(scope(user, workspace), request);
@@ -113,11 +142,7 @@ class ChatSourceApi {
 		}
 		// Never hold a database connection across inference. Revocation, sync expiry and
 		// membership changes are checked again before returning even an empty result.
-		return store.scoped(s, () -> {
-			var source = ready(cmd.feed());
-			var items = action.equals("read_recent") ? store.summaries(cmd.feed()) : List.<Summary>of();
-			return new Result(action, source.provider(), source.label(), source.fixture(), source.syncedAt(), items);
-		});
+		return store.scoped(s, () -> result(ready(cmd.feed()), action));
 	}
 
 	private String plan(ModelGateway.Route route, String provider, String question) {

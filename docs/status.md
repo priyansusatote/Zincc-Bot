@@ -1,5 +1,9 @@
 # Zincc status
 
+## Chat actions, 5 December 2026
+
+Added a multi-account briefing available from chat discovery or a direct shortcut, plus an editable handoff from chat to a saved agent with a linked run receipt. Scope covers synced Gmail, Google Calendar and Slack, and the existing agent and team run modes. [Verification and limits](learning-notes/072-chat-actions.md)
+
 ## Workbench redesign, 4 December 2026
 
 The sign-in, chat, agent workspace and connector journeys share updated light and dark surfaces. New conversations expose available tools, long chats support jumping to the latest reply, and connector views preserve an unfinished account form. [Screenshots and learning report](learning-notes/071-workbench-redesign.md)

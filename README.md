@@ -1,5 +1,7 @@
 # Zincc
 
+In **New conversation → Brief my workspace**, select Gmail, Google Calendar and Slack accounts for one recent-activity briefing. This works without a model key when fresh synced accounts are available. To hand a draft to a saved agent, type the task in chat, choose **Delegate task**, review the goal, and follow **Open this run** after starting. [Workbench guide](docs/modules/workbench.md#chat-to-action)
+
 Open **New conversation** for the redesigned workspace. Start with a message or choose an available agent, research or document tool. **Connections and routines** has separate Apps, Routines and Receipts views. [Desktop and phone walkthrough](docs/learning-notes/071-workbench-redesign.md)
 
 In chat, code examples appear in labeled blocks as the reply arrives. In **Workflow packs → Draft fields from a brief**, check how many values reached the form and review them before saving. [How Zincc handles model replies](docs/learning-notes/070-model-output.md)

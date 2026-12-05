@@ -162,13 +162,15 @@ class BrowserSessionTest {
 			// The agents profile is off here. An authenticated request reaches the
 			// absent handler (404), while a POST without CSRF is rejected first.
 			assertThat(get(browser, mine + "/integrations/chat-sources").statusCode()).isEqualTo(404);
-			var chatRead = request(mine + "/integrations/chat-read").header("Content-Type", "application/json")
-				.POST(HttpRequest.BodyPublishers.ofString("{}"));
-			assertThat(browser.send(chatRead.build(), HttpResponse.BodyHandlers.discarding()).statusCode())
-				.isEqualTo(403);
-			chatRead.header(session.path("csrfHeader").asString(), session.path("csrfToken").asString());
-			assertThat(browser.send(chatRead.build(), HttpResponse.BodyHandlers.discarding()).statusCode())
-				.isEqualTo(404);
+			for (var endpoint : java.util.List.of("chat-read", "chat-briefing")) {
+				var read = request(mine + "/integrations/" + endpoint).header("Content-Type", "application/json")
+					.POST(HttpRequest.BodyPublishers.ofString("{}"));
+				assertThat(browser.send(read.build(), HttpResponse.BodyHandlers.discarding()).statusCode())
+					.isEqualTo(403);
+				read.header(session.path("csrfHeader").asString(), session.path("csrfToken").asString());
+				assertThat(browser.send(read.build(), HttpResponse.BodyHandlers.discarding()).statusCode())
+					.isEqualTo(404);
+			}
 			var researchRequest = request(mine + "/research").header("Content-Type", "application/json")
 				.POST(HttpRequest.BodyPublishers.ofString("{\"query\":\"\",\"fresh\":false}"));
 			assertThat(browser.send(researchRequest.build(), HttpResponse.BodyHandlers.discarding()).statusCode())

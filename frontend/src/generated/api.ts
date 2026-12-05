@@ -865,6 +865,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/integrations/chat-briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["readSourceBriefing"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/integrations/chat-read": {
         parameters: {
             query?: never;
@@ -2577,6 +2593,11 @@ export interface components {
             sources: components["schemas"]["ChatSource"][];
             routes: string[];
         };
+        BriefingEntry: {
+            /** Format: uuid */
+            feed: string;
+            read: components["schemas"]["ChatRead"];
+        };
         ChatRead: {
             /** @enum {string} */
             action: "read_recent" | "unsupported";
@@ -3263,6 +3284,7 @@ export interface operations {
                     /** Format: uuid */
                     requestId: string;
                     goal: string;
+                    expectedVersion?: number;
                     mode: string;
                 };
             };
@@ -3907,6 +3929,7 @@ export interface operations {
                     /** Format: uuid */
                     requestId: string;
                     goal: string;
+                    expectedVersion?: number;
                     reviewers: string[];
                     checks?: {
                         [key: string]: string;
@@ -4212,6 +4235,55 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ChatSourceDirectory"];
                 };
+            };
+        };
+    };
+    readSourceBriefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    feeds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Recent synced items grouped in selection order */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefingEntry"][];
+                };
+            };
+            /** @description Invalid selection */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Workspace or source unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A selected source needs synchronization */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

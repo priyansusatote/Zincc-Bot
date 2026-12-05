@@ -128,6 +128,177 @@ test("ordinary chat finds issues and asks which inbox before reading", async ({
 	await expect(page.getByText("Synthetic meeting")).toHaveCount(0);
 });
 
+test("chat discovers two sources and reads only the selected accounts", async ({
+	page,
+}, info) => {
+	await ready(page, [first]);
+	const root = `**/api/workspaces/${first.workspaceId}`;
+	const targets = ["gmail", "slack"].map((provider, i) => ({
+		id: String(i),
+		provider,
+		label: i ? "Product channel" : "Team inbox",
+		ready: true,
+		sample: true,
+	}));
+	await page.route(root + "/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: ["desk"], agentsEnabled: true } }),
+	);
+	await page.route(root + "/integrations/chat-discovery", (r) =>
+		r.fulfill({ json: { kind: "tools", targets } }),
+	);
+	let reads = 0;
+	await page.route(root + "/integrations/chat-briefing", (r) => {
+		reads++;
+		expect(r.request().postDataJSON()).toEqual({ feeds: ["1", "0"] });
+		expect(r.request().headers()["x-csrf-token"]).toBe(session.csrfToken);
+		return r.fulfill({
+			json: [...targets].reverse().map((t) => ({
+				feed: t.id,
+				read: {
+					...t,
+					fixture: true,
+					action: "read_recent",
+					syncedAt: "2026-12-05T10:00:00Z",
+					items: [{ stamp: "1", summary: "Item from " + t.label }],
+				},
+			})),
+		});
+	});
+	await page.goto("/workbench/");
+	await page.getByLabel("Model route").selectOption("desk");
+	await page
+		.getByRole("textbox", { name: "Message", exact: true })
+		.fill("Catch me up on email and Slack");
+	await page.getByRole("button", { name: "Send message" }).click();
+	const build = page.getByRole("button", { name: "Build briefing" });
+	await expect(build).toBeDisabled();
+	await page.getByRole("checkbox", { name: /Product channel/ }).check();
+	await page.getByRole("checkbox", { name: /Team inbox/ }).check();
+	expect(reads).toBe(0);
+	await build.click();
+	await expect(page.getByText("2 items across 2 accounts")).toBeVisible();
+	await expect(page.getByText("Item from Product channel")).toBeVisible();
+	const panel = page.getByRole("region", {
+		name: "Source briefing",
+		exact: true,
+	});
+	await panel.screenshot({
+		path: info.outputPath("briefing-desktop.png"),
+		animations: "disabled",
+	});
+	await page.setViewportSize({ width: 390, height: 844 });
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	).toBe(true);
+	await expect(
+		panel.getByRole("heading", { name: "Team inbox", exact: true }),
+	).toBeVisible();
+	await page.getByRole("checkbox", { name: /Team inbox/ }).uncheck();
+	await expect(page.getByText("Item from Product channel")).toHaveCount(0);
+	expect(reads).toBe(1);
+});
+
+test("manual briefing opens without a model and explains an empty directory", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	const root = `**/api/workspaces/${first.workspaceId}`;
+	await page.route(root + "/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: [], agentsEnabled: true } }),
+	);
+	await page.route(root + "/integrations/chat-sources", (r) =>
+		r.fulfill({ json: { routes: [], sources: [] } }),
+	);
+	await page.goto("/workbench/");
+	await page.getByRole("button", { name: /Brief my workspace/ }).click();
+	await expect(
+		page.getByText(
+			"Connect Gmail, Google Calendar or Slack to build a briefing.",
+		),
+	).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: "Build briefing" }),
+	).toBeDisabled();
+});
+
+test("chat hands an editable draft to a versioned agent and links its run", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	const base = `**/api/workspaces/${first.workspaceId}`;
+	const agent = {
+		id: "10000000-0000-4000-8000-000000000001",
+		name: "Inbox assistant",
+		version: 3,
+		mine: true,
+		route: "private",
+	};
+	const original = "Prepare tomorrow’s briefing\nInclude the design review.";
+	const edited = original + " Include calendar.";
+	let runId = "";
+	await page.route(base + "/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: ["desk"], agentsEnabled: true } }),
+	);
+	await page.route(base + "/agents", (r) =>
+		r.fulfill({
+			json: {
+				agents: [agent],
+				routes: ["private"],
+				available: true,
+				provider: "sandbox-tasks",
+				connection: { active: true },
+				runs: runId
+					? [
+							{
+								id: runId,
+								agentId: agent.id,
+								version: 3,
+								goal: edited,
+								mode: "recall",
+								state: "completed",
+								steps: 1,
+							},
+						]
+					: [],
+			},
+		}),
+	);
+	await page.route(base + "/agents/" + agent.id + "/runs", (r) => {
+		const body = r.request().postDataJSON();
+		expect(body).toMatchObject({
+			goal: edited,
+			expectedVersion: 3,
+			mode: "recall",
+		});
+		runId = body.requestId;
+		return r.fulfill({ json: { id: runId } });
+	});
+	await page.goto("/workbench/");
+	await page
+		.getByRole("textbox", { name: "Message", exact: true })
+		.fill(original);
+	await page.getByRole("button", { name: "Delegate task" }).click();
+	await expect(
+		page.getByRole("region", { name: "Task from chat" }),
+	).toContainText("Include the design review.");
+	await page.getByRole("button", { name: /Inbox assistant .*v3/ }).click();
+	const goalField = page.getByRole("textbox", { name: "Goal", exact: true });
+	await expect(goalField).toHaveValue(original);
+	await goalField.fill(edited);
+	await page.getByLabel("Run mode").selectOption("recall");
+	expect(runId).toBe("");
+	await page.getByRole("button", { name: "Start run" }).click();
+	const receipt = page.getByRole("link", { name: "Open this run" });
+	await expect(receipt).toBeVisible();
+	await expect(receipt).toHaveAttribute("href", "#run-" + runId);
+	await receipt.click();
+	await expect(page.locator('[id="run-' + runId + '"]')).toContainText(
+		"Completed",
+	);
+});
+
 test("keyboard search opens Studio on demand and protects the edited draft", async ({
 	page,
 }, info) => {

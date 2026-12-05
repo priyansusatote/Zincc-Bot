@@ -38,7 +38,10 @@ class AgentStore {
 		}
 	}
 
-	record Start(UUID requestId, String goal, String mode) {
+	record Start(UUID requestId, String goal, String mode, Integer expectedVersion) {
+		Start(UUID requestId, String goal, String mode) {
+			this(requestId, goal, mode, null);
+		}
 	}
 
 	record Agent(UUID id, int version, String name, String instructions, String route, boolean canRead,
@@ -278,13 +281,17 @@ class AgentStore {
 							INSERT INTO zincc.agent_run(id,workspace_id,actor_id,agent_id,version,goal,mode,state) VALUES(?,?,?,?,?,?,?,'queued') ON CONFLICT DO NOTHING
 							""",
 					req.requestId, s.workspace, s.actor, agent, versions.getFirst().version, req.goal, req.mode);
-			if (rows == 1)
+			if (rows == 1) {
+				if (req.expectedVersion != null && req.expectedVersion != versions.getFirst().version)
+					throw conflict();
 				db.update("INSERT INTO zincc.agent_outbox(run_id) VALUES(?)", req.requestId);
+			}
 			else {
 				var prior = lock(req.requestId);
 				boolean sameMode = prior.mode.equals(req.mode)
 						|| (prior.mode.equals("engine-fixture") && req.mode.equals("connected-engine"));
-				if (!prior.agentId.equals(agent) || !prior.goal.equals(req.goal) || !sameMode)
+				if (!prior.agentId.equals(agent) || !prior.goal.equals(req.goal) || !sameMode
+						|| (req.expectedVersion != null && req.expectedVersion != prior.version))
 					throw conflict();
 			}
 			return req.requestId;

@@ -218,6 +218,13 @@ class AgentHarnessTest {
 		assertThat(store.start(s, agent, new Start(id, "Buy apples", "create"))).isEqualTo(id);
 		assertThatThrownBy(() -> store.start(s, agent, new Start(id, "Changed", "create"))).hasMessageContaining("409");
 		store.save(s, agent, definition(1, true, other));
+		assertThat(store.start(s, agent, new Start(id, "Buy apples", "create", 1))).isEqualTo(id);
+		assertThatThrownBy(() -> store.start(s, agent, new Start(id, "Buy apples", "create", 2)))
+			.hasMessageContaining("409");
+		var stale = new Start(UUID.randomUUID(), "Stale review", "list", 1);
+		assertThatThrownBy(() -> store.start(s, agent, stale)).hasMessageContaining("409");
+		assertThat(store.view(s).runs()).extracting(Run::id).doesNotContain(stale.requestId());
+		assertThat(store.pending()).noneMatch(w -> w.run().equals(stale.requestId()));
 		assertThat(run(id).version()).isOne();
 		assertThat(store.pending()).anyMatch(w -> w.run().equals(id));
 		var delegated = new Scope(workspace, other);

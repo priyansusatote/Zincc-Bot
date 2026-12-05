@@ -196,6 +196,7 @@ export function Conversations({
 		setAttachment(undefined);
 	}
 	const [menu, setMenu] = useState(false);
+	const [handoffGoal, setHandoffGoal] = useState("");
 	const menuButton = useRef<HTMLButtonElement>(null);
 	const stageHeading = useRef<HTMLElement>(null);
 	function navigate(destination: Destination, threadId?: string) {
@@ -208,6 +209,7 @@ export function Conversations({
 			return;
 		if (threadId || destination !== "chat") detach();
 		if (threadId) setId(threadId);
+		setHandoffGoal("");
 		setActive(destination);
 		setMenu(false);
 		requestAnimationFrame(() => stageHeading.current?.focus());
@@ -401,8 +403,26 @@ export function Conversations({
 						appsEnabled={!!enabled.integrations}
 						active={active === "chat" && !attachment}
 						manageApps={() => navigate("integrations")}
-						shortcuts={
+						assignGoal={
+							enabled.agents
+								? (goal) => {
+										navigate("agents");
+										setHandoffGoal(goal);
+									}
+								: undefined
+						}
+						shortcuts={(openBriefing) => (
 							<div className="shortcuts">
+								{enabled.integrations && (
+									<button type="button" onClick={openBriefing}>
+										<Plug />
+										<span>
+											<strong>Brief my workspace</strong>
+											<small>Mail, calendar and Slack</small>
+										</span>
+										<ArrowUpRight />
+									</button>
+								)}
 								{enabled.agents && (
 									<button type="button" onClick={() => navigate("agents")}>
 										<Bot />
@@ -434,7 +454,7 @@ export function Conversations({
 									</button>
 								)}
 							</div>
-						}
+						)}
 					/>
 				</div>
 				{active === "chat" && attachment && (
@@ -461,7 +481,9 @@ export function Conversations({
 							<Suspense
 								fallback={<p role="status">Opening {current.title}…</p>}
 							>
-								{active === "agents" && <Agents {...props} />}
+								{active === "agents" && (
+									<Agents {...props} initialGoal={handoffGoal} />
+								)}
 								{active === "runners" && <Runners {...props} />}
 								{active === "knowledge" && (
 									<Knowledge
@@ -528,6 +550,7 @@ function Thread({
 	saved,
 	existing,
 	shortcuts,
+	assignGoal,
 	appsEnabled,
 	active,
 	manageApps,
@@ -539,12 +562,15 @@ function Thread({
 	presets: Record<string, string>;
 	saved: (id: string, title: string) => void;
 	existing: boolean;
-	shortcuts: React.ReactNode;
+	shortcuts: (openBriefing: () => void) => React.ReactNode;
+	assignGoal?: (goal: string) => void;
 	appsEnabled: boolean;
 	active: boolean;
 	manageApps: () => void;
 }) {
-	const [usingApps, setUsingApps] = useState(false);
+	const [usingApps, setUsingApps] = useState<false | "account" | "briefing">(
+		false,
+	);
 	const [autoApps, setAutoApps] = useState(true);
 	const discovery = useDiscoveredApps(workspace, session, active && !usingApps);
 	const [view, setView] = useState<Snapshot>(empty);
@@ -742,6 +768,7 @@ function Thread({
 				{usingApps && appsEnabled ? (
 					active && (
 						<ChatApps
+							initialView={usingApps}
 							workspace={workspace}
 							session={session}
 							initialRoute={
@@ -800,6 +827,16 @@ function Thread({
 							}}
 						/>
 						<div className="compose-tools">
+							{assignGoal && question.trim() && (
+								<button
+									className="apps-toggle"
+									type="button"
+									disabled={sending || discovery.busy || !!retry}
+									onClick={() => assignGoal(question)}
+								>
+									<Bot size={15} /> Delegate task
+								</button>
+							)}
 							{active && (
 								<Dictation
 									disabled={sending || discovery.busy || !!retry}
@@ -815,7 +852,7 @@ function Thread({
 									type="button"
 									className="apps-toggle"
 									disabled={sending || discovery.busy || !!retry}
-									onClick={() => setUsingApps(true)}
+									onClick={() => setUsingApps("account")}
 								>
 									<Plug size={15} aria-hidden="true" /> Connected apps
 								</button>
@@ -880,7 +917,15 @@ function Thread({
 						</div>
 					</form>
 				)}
-				{fresh && !usingApps && !discovery.visible && shortcuts}
+				{!fresh && routes.length === 0 && appsEnabled && !usingApps && (
+					<button type="button" onClick={() => setUsingApps("briefing")}>
+						Open source briefing
+					</button>
+				)}
+				{fresh &&
+					!usingApps &&
+					!discovery.visible &&
+					shortcuts(() => setUsingApps("briefing"))}
 				{route && !usingApps && (
 					<small className="route-note">
 						The selected model receives your message and recent completed turns.

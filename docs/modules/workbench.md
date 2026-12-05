@@ -20,7 +20,15 @@ See the [signed-in capability audit](../research/2026-11-27-live-capability-audi
 
 In **Connections and routines**, the app picker names each supported action. Select Gmail, Google Calendar or Slack to open its native account setup, or GitHub to open the Composio issue connection. Sample accounts are explicitly selected per provider. [Connector coverage](../learning-notes/064-connector-picker.md)
 
-In **Chat**, leave **Find apps automatically** on, choose a model and send “show my open issuess.” A linked GitHub repository can return its open issues in the composer. “What’s in my inbox?” can read recent Gmail subjects. Several matching accounts or a sample account bring up an account choice. A stale feed shows **sync required**. Each request runs against one account. Turn off automatic discovery to send an ordinary message directly to the model.
+## Chat to action
+
+In **Chat**, leave **Find apps automatically** on and ask “Catch me up on mail and Slack.” If discovery identifies both connected providers, select the accounts and choose **Build briefing**. For a direct read, open **New conversation → Brief my workspace** or **Connected apps → Source briefing**. The direct path needs a fresh sync and works without inference. Each group shows its source, sample status and last sync. To refresh a stale account, use **Connections and routines**, then reopen the briefing or choose **Refresh accounts**.
+
+“What’s in my inbox?” offers a single-account read. A linked GitHub repository can return open issues, or prepare an issue for explicit approval. Turn off **Find apps automatically** for ordinary chat.
+
+![Two selected sample accounts and their separate briefing results](../design/source-briefing.png)
+
+To delegate, type a task in the composer and choose **Delegate task**. Pick a saved agent, edit the goal and review the run mode. **Start run** creates the request. **Open this run** links to its activity, including any later approval. The original chat draft stays available when returning to its thread.
 
 App results are transient. Leaving the chat clears the result card. The selected model receives capability descriptions and the request during discovery and can be called again to plan the actual read or draft. Account labels and returned issue titles or inbox subjects stay out of these prompts and conversation history. [Design decision](../architecture-decisions/0021-chat-tool-discovery.md)
 

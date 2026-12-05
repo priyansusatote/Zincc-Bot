@@ -5,7 +5,12 @@ import static io.zincc.agents.AgentStore.*;
 
 final class AgentTeams {
 
-	record Request(UUID requestId, String goal, List<UUID> reviewers, Map<UUID, String> checks) {
+	record Request(UUID requestId, String goal, List<UUID> reviewers, Map<UUID, String> checks,
+			Integer expectedVersion) {
+		Request(UUID requestId, String goal, List<UUID> reviewers, Map<UUID, String> checks) {
+			this(requestId, goal, reviewers, checks, null);
+		}
+
 		Request(UUID requestId, String goal, List<UUID> reviewers) {
 			this(requestId, goal, reviewers, Map.of());
 		}
@@ -35,7 +40,8 @@ final class AgentTeams {
 			throw bad();
 		return store.authorized(scope, () -> {
 			store.db.queryForMap("SELECT pg_advisory_xact_lock(hashtextextended(?,72))", scope.toString());
-			UUID parent = store.startInternal(scope, lead, new Start(req.requestId, req.goal, "team"));
+			UUID parent = store.startInternal(scope, lead,
+					new Start(req.requestId, req.goal, "team", req.expectedVersion));
 			store.lock(parent);
 			var prior = members(parent);
 			if (!prior.isEmpty()) {

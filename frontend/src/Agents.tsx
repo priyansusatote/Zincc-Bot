@@ -8,7 +8,12 @@ import { client, check, type Session } from "./client";
 import type { components } from "./generated/api";
 const base = "/api/workspaces/{workspaceId}/agents" as const;
 type View = components["schemas"]["AgentView"];
-type Props = { workspace: string; session: Session; refresh: () => void };
+type Props = {
+	workspace: string;
+	session: Session;
+	refresh: () => void;
+	initialGoal?: string;
+};
 type Run = View["runs"][number];
 function needsDecision(run: Run) {
 	return run.state === "waiting" || (run.state === "unknown" && !!run.digest);
@@ -23,9 +28,15 @@ const stateLabels: Record<string, string> = {
 	queued: "Queued",
 	failed: "Failed",
 };
-export function Agents({ workspace, session, refresh }: Props) {
+export function Agents({
+	workspace,
+	session,
+	refresh,
+	initialGoal = "",
+}: Props) {
 	const [view, setView] = useState<View>();
 	const [id, select] = useState("");
+	const [selectedVersion, setSelectedVersion] = useState(0);
 	const [creating, setCreating] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
@@ -33,7 +44,8 @@ export function Agents({ workspace, session, refresh }: Props) {
 	const [checks, setChecks] = useState<Record<string, string>>({});
 	const [reviewers, setReviewers] = useState<string[]>([]);
 	const [memoryQuery, openMemory] = useState<string | null>(null);
-	const [goal, setGoal] = useState("");
+	const [goal, setGoal] = useState(initialGoal);
+	const [startedRun, setStartedRun] = useState("");
 	const [activity, setActivity] = useState("all");
 	const priorReviews = useRef<Set<string> | null>(null);
 	const issued = useRef(0);
@@ -108,7 +120,7 @@ export function Agents({ workspace, session, refresh }: Props) {
 	}
 	if (!view) return <p role="status">{error || "Loading agents…"}</p>;
 	const agent = view.agents.find((a) => a.id === id);
-	const GoalField = mode === "team" ? "textarea" : "input";
+	const limit = mode === "create" ? 250 : 2000;
 	const path = { workspaceId: workspace };
 	const headers = { [session.csrfHeader]: session.csrfToken };
 	const pending = view.runs.filter(needsDecision);
@@ -121,6 +133,23 @@ export function Agents({ workspace, session, refresh }: Props) {
 	);
 	return (
 		<section aria-label="Agent workspace">
+			{initialGoal && !startedRun && (
+				<section className="handoff" aria-label="Task from chat">
+					<h3>Task from chat</h3>
+					<blockquote>{initialGoal}</blockquote>
+					{agent ? (
+						<a href={`#agent-goal-${workspace}`}>
+							Review task with {agent.name} · v{agent.version}
+						</a>
+					) : (
+						<p>
+							{view.agents.length
+								? "Choose an agent to review and start this task."
+								: "Create an agent to run this task. Your draft is ready."}
+						</p>
+					)}
+				</section>
+			)}
 			<div className="roster-head">
 				<h3>
 					Your agents{" "}
@@ -152,6 +181,7 @@ export function Agents({ workspace, session, refresh }: Props) {
 						aria-pressed={a.id === id}
 						onClick={() => {
 							select(a.id);
+							setSelectedVersion(a.version);
 							setCreating(false);
 							setReviewers([]);
 							attempt.current = "";
@@ -265,6 +295,7 @@ export function Agents({ workspace, session, refresh }: Props) {
 								});
 								check(r.response);
 								select(key);
+								setSelectedVersion((agent?.version ?? 0) + 1);
 							});
 						}}
 					>
@@ -336,6 +367,7 @@ export function Agents({ workspace, session, refresh }: Props) {
 				<form
 					onSubmit={(e) => {
 						e.preventDefault();
+						if (agent.version !== selectedVersion) return;
 						void act(async () => {
 							attempt.current ||= crypto.randomUUID();
 							const r =
@@ -345,6 +377,7 @@ export function Agents({ workspace, session, refresh }: Props) {
 											headers,
 											body: {
 												requestId: attempt.current,
+												expectedVersion: selectedVersion,
 												goal,
 												reviewers,
 												checks: Object.fromEntries(
@@ -355,9 +388,17 @@ export function Agents({ workspace, session, refresh }: Props) {
 									: await client.POST(`${base}/{id}/runs`, {
 											params: { path: { ...path, id: agent.id } },
 											headers,
-											body: { requestId: attempt.current, goal, mode },
+											body: {
+												requestId: attempt.current,
+												goal,
+												mode,
+												expectedVersion: selectedVersion,
+											},
 										});
 							check(r.response);
+							if (!r.data?.id) throw Error("Missing run receipt");
+							setStartedRun(r.data.id);
+							setActivity("all");
 							attempt.current = "";
 							setGoal("");
 						});
@@ -431,7 +472,7 @@ export function Agents({ workspace, session, refresh }: Props) {
 					)}
 					<label htmlFor={`agent-goal-${workspace}`}>
 						{mode === "create" ? "Task title" : "Goal"}
-						<GoalField
+						<textarea
 							id={`agent-goal-${workspace}`}
 							value={goal}
 							onChange={(e) => {
@@ -439,18 +480,48 @@ export function Agents({ workspace, session, refresh }: Props) {
 								attempt.current = "";
 							}}
 							required
-							maxLength={mode === "create" ? 250 : 2000}
+							maxLength={limit}
 						/>
 					</label>
+					{goal.length > limit && (
+						<p role="alert">
+							Shorten this goal to {limit} characters before starting. Current
+							length is {goal.length}.
+						</p>
+					)}
+					{agent.version !== selectedVersion && (
+						<p role="status">
+							This agent changed. Select its current version in Your agents to
+							review it before starting.
+						</p>
+					)}
 					<button
 						type="submit"
-						disabled={busy || (mode === "team" && !reviewers.length)}
+						disabled={
+							busy ||
+							agent.version !== selectedVersion ||
+							!goal.trim() ||
+							goal.length > limit ||
+							(mode === "team" && !reviewers.length)
+						}
 					>
 						Start run
 					</button>
 				</form>
 			)}
 			{error && <p role="alert">{error}</p>}
+			{startedRun && (
+				<div className="run-receipt" role="status">
+					<strong>Run accepted</strong>
+					{view.runs.some((r) => r.id === startedRun) ? (
+						<a href={`#run-${startedRun}`} onClick={() => setActivity("all")}>
+							Open this run
+						</a>
+					) : (
+						<span>Waiting for activity…</span>
+					)}
+				</div>
+			)}
 			<section
 				aria-label="Run activity"
 				className="run-activity"

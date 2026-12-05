@@ -45,7 +45,7 @@ class ChatSourceApiTest {
 			var structured = new ModelGateway.Route("structured", "local", "structured", Set.of(JSON_OBJECT), 64);
 			when(models.routes()).thenReturn(List.of(plain, structured));
 			var feed = store.add(alice, "gmail", "Sensitive account label", "", true, null);
-			store.add(bob, "calendar", "Other member", "", true, null);
+			var foreign = store.add(bob, "calendar", "Other member", "", true, null);
 			var request = new ChatSourceApi.Request(feed, "plain", "Show recent inbox subjects");
 			assertThat(api.directory(null, workspace).sources()).singleElement()
 				.satisfies(f -> assertThat(f.ready()).isFalse());
@@ -57,6 +57,24 @@ class ChatSourceApiTest {
 			var github = mock(GithubIssueApi.class);
 			var discovery = new ChatDiscovery(store, principals, api, github, models);
 			var secondFeed = store.add(alice, "gmail", "Second private mailbox", "", true, null);
+			var channel = store.add(alice, "slack", "Sample channel", "CDEMO", true, null);
+			assertThatThrownBy(
+					() -> api.briefing(null, workspace, new ChatSourceApi.BriefingRequest(List.of(feed, channel))))
+				.hasMessageContaining("409");
+			assertThatThrownBy(
+					() -> api.briefing(null, workspace, new ChatSourceApi.BriefingRequest(List.of(feed, foreign))))
+				.hasMessageContaining("404");
+			assertThatThrownBy(
+					() -> api.briefing(null, workspace, new ChatSourceApi.BriefingRequest(List.of(feed, feed))))
+				.hasMessageContaining("400");
+			store.sync(alice, channel, true);
+			store.sync(alice, channel, true);
+			var brief = api.briefing(null, workspace, new ChatSourceApi.BriefingRequest(List.of(channel, feed)));
+			assertThat(brief).extracting(ChatSourceApi.BriefingEntry::feed).containsExactly(channel, feed);
+			assertThat(brief).allSatisfy(e -> assertThat(e.read().items()).hasSizeBetween(1, 3));
+			verify(models, never()).text(any(), any());
+			verify(models, never()).jsonObject(any(), any(), any());
+			store.revoke(alice, channel);
 			var query = new ChatDiscovery.Request("What's in my inbox?", "plain");
 			when(models.text(eq("plain"), anyString())).thenAnswer(inv -> {
 				String prompt = inv.getArgument(1);

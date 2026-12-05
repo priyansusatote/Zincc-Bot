@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, check, client, type Session } from "./client";
 import { FeedResult } from "./ChatApps";
+import { SourceBriefing } from "./SourceBriefing";
 import { IssueList, IssuePreview } from "./GithubIssues";
 import type { components } from "./generated/api";
 
@@ -155,28 +156,41 @@ export function useDiscoveredApps(
 			{card && (
 				<section className="chat-apps" aria-label="Connected app response">
 					{card.kind === "notice" && <p>{card.text}</p>}
-					{card.kind === "choose" && (
-						<>
-							<strong>Choose the account for this request</strong>
-							<p>{card.request.question}</p>
-							{card.targets.map((t) => (
-								<button
-									key={t.id}
-									type="button"
-									disabled={!!progress || !t.ready}
-									onClick={() =>
-										void work("Reading…", (signal) =>
-											execute(t, card.request, signal),
-										)
-									}
-								>
-									{names[t.provider]} · {t.label}
-									{t.sample ? " · sample" : ""}
-									{t.ready ? "" : " · sync required"}
-								</button>
-							))}
-						</>
-					)}
+					{card.kind === "choose" &&
+						(new Set(card.targets.map((t) => t.provider)).size > 1 &&
+						card.targets.every((t) =>
+							["slack", "calendar", "gmail"].includes(t.provider),
+						) ? (
+							<>
+								<p>{card.request.question}</p>
+								<SourceBriefing
+									workspace={workspaceId}
+									session={session}
+									targets={card.targets}
+								/>
+							</>
+						) : (
+							<>
+								<strong>Choose the account for this request</strong>
+								<p>{card.request.question}</p>
+								{card.targets.map((t) => (
+									<button
+										key={t.id}
+										type="button"
+										disabled={!!progress || !t.ready}
+										onClick={() =>
+											void work("Reading…", (signal) =>
+												execute(t, card.request, signal),
+											)
+										}
+									>
+										{names[t.provider]} · {t.label}
+										{t.sample ? " · sample" : ""}
+										{t.ready ? "" : " · sync required"}
+									</button>
+								))}
+							</>
+						))}
 					{card.kind === "feed" && <FeedResult result={card.result} />}
 					{card.kind === "github" &&
 						(card.answer.message ? (

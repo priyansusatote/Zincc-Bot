@@ -716,6 +716,7 @@
                   "goal": {
                     "type": "string"
                   },
+                  "expectedVersion": { "type": "integer", "minimum": 1 },
                   "mode": {
                     "type": "string"
                   }
@@ -1843,6 +1844,7 @@
                   "goal": {
                     "type": "string"
                   },
+                  "expectedVersion": { "type": "integer", "minimum": 1 },
                   "reviewers": {
                     "type": "array",
                     "items": {
@@ -2326,6 +2328,71 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{workspaceId}/integrations/chat-briefing": {
+      "post": {
+        "operationId": "readSourceBriefing",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "feeds"
+                ],
+                "properties": {
+                  "feeds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 6,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recent synced items grouped in selection order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BriefingEntry"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid selection"
+          },
+          "404": {
+            "description": "Workspace or source unavailable"
+          },
+          "409": {
+            "description": "A selected source needs synchronization"
           }
         }
       }
@@ -5398,6 +5465,22 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "BriefingEntry": {
+        "type": "object",
+        "required": [
+          "feed",
+          "read"
+        ],
+        "properties": {
+          "feed": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "read": {
+            "$ref": "#/components/schemas/ChatRead"
           }
         }
       },
