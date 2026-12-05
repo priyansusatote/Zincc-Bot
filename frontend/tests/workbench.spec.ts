@@ -161,6 +161,10 @@ test("keyboard search opens Studio on demand and protects the edited draft", asy
 	await expect(find).toBeFocused();
 	await page.keyboard.press("Control+k");
 	await search.fill("studio");
+	await page.keyboard.press("ArrowDown");
+	await expect(
+		dialog.getByRole("button", { name: /Creative Studio/ }),
+	).toBeFocused();
 	await page.keyboard.press("Enter");
 	const studio = page.locator("section.creative-studio");
 	await studio.getByRole("button", { name: "Open sample design" }).click();
@@ -421,6 +425,7 @@ test("workspace navigation keeps the chat draft and fits a phone", async ({
 	await expect(page.getByLabel("Message", { exact: true })).toHaveValue(
 		"Compare both reports",
 	);
+	await page.getByLabel("Model route").selectOption("local");
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.getByRole("button", { name: "Workspace menu" }).click();
 	await page.getByRole("button", { name: "Public web research" }).click();
@@ -437,6 +442,8 @@ test("workspace navigation keeps the chat draft and fits a phone", async ({
 			() => document.documentElement.scrollWidth <= innerWidth,
 		),
 	).toBeTruthy();
+	await expect(page.getByLabel("Model route")).toHaveValue("local");
+	await expect(page.getByLabel("Message", { exact: true })).toHaveValue("");
 	await page.screenshot({
 		path: info.outputPath("mobile.png"),
 		animations: "disabled",
@@ -968,7 +975,100 @@ test("uncertain message delivery retries the same command with CSRF", async ({
 	expect(sent[1]).toEqual(sent[0]);
 });
 
-test("signed-out visitor can reach sign-in by keyboard", async ({ page }) => {
+test("reading older replies reveals a way back to the latest and routes stay workspace-local", async ({
+	page,
+}) => {
+	await ready(page);
+	const id = "10000000-0000-4000-8000-000000000020";
+	for (const w of [first, second]) {
+		await page.route(`**/api/workspaces/${w.workspaceId}/conversations`, (r) =>
+			r.fulfill({
+				json: {
+					threads: w === first ? [{ id, title: "Reading backlog" }] : [],
+					routes: ["desk"],
+				},
+			}),
+		);
+	}
+	const turns = Array.from({ length: 20 }, (_, i) => ({
+		id: String(i),
+		route: "desk",
+		question: `Question ${i}`,
+		answer: `Saved answer ${i}`,
+		state: "completed",
+	}));
+	await page.route(`**/conversations/${id}`, (r) =>
+		r.fulfill({ json: { revision: 60, turns } }),
+	);
+	await page.route(`**/conversations/${id}/events?*`, (r) =>
+		r.fulfill({ contentType: "text/event-stream", body: "retry: 1500\n\n" }),
+	);
+	await page.goto("/workbench/");
+	await expect(page.getByText("Saved answer 19")).toBeInViewport();
+	await page.getByLabel("Model route").selectOption("desk");
+	await page.locator(".transcript").evaluate((el) => {
+		el.scrollTop = 0;
+	});
+	await page.getByRole("button", { name: "Latest reply" }).click();
+	await expect(page.getByText("Saved answer 19")).toBeInViewport();
+	await expect(page.getByRole("button", { name: "Latest reply" })).toHaveCount(
+		0,
+	);
+	await page
+		.getByRole("combobox", { name: "Switch workspace" })
+		.selectOption(second.workspaceId);
+	await expect(page.getByRole("heading", { name: "Operations" })).toBeVisible();
+	await expect(page.getByLabel("Model route")).toHaveValue("");
+});
+
+test("connection views preserve a draft while showing current run receipts", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	const base = `**/api/workspaces/${first.workspaceId}`;
+	await page.route(base + "/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: [], agentsEnabled: true } }),
+	);
+	await page.route(base + "/integrations", (r) =>
+		r.fulfill({
+			json: {
+				feeds: [],
+				catalog: [],
+				installed: [],
+				routines: [],
+				available: ["gmail"],
+				taskGrants: [],
+				history: [
+					{
+						id: "run-1",
+						name: "Morning digest",
+						state: "complete",
+						created_at: "2026-12-04T01:00:00Z",
+						receipt: "Three updates",
+					},
+				],
+			},
+		}),
+	);
+	await page.goto("/workbench/");
+	await page
+		.getByRole("button", { name: "Connections and routines", exact: true })
+		.click();
+	await page.getByLabel("Account label").fill("Personal inbox");
+	await page.getByRole("button", { name: "Receipts 1" }).click();
+	await expect(page.getByText("Three updates")).toBeVisible();
+	await expect(page.getByLabel("Account label")).toBeHidden();
+	await page.getByRole("button", { name: "Routines 0" }).click();
+	await expect(
+		page.getByRole("heading", { name: "Your routines" }),
+	).toBeVisible();
+	await page.getByRole("button", { name: "Apps 4" }).click();
+	await expect(page.getByLabel("Account label")).toHaveValue("Personal inbox");
+});
+
+test("signed-out visitor can reach sign-in by keyboard", async ({
+	page,
+}, info) => {
 	await page.route("**/api/session", (r) => r.fulfill({ status: 401 }));
 	await page.goto("/workbench/");
 	const login = page.getByRole("link", { name: "Sign in", exact: true });
@@ -980,6 +1080,10 @@ test("signed-out visitor can reach sign-in by keyboard", async ({ page }) => {
 	await page.keyboard.press("Enter");
 	await page.keyboard.press("Tab");
 	await expect(login).toBeFocused();
+	await page.screenshot({
+		path: info.outputPath("sign-in.png"),
+		animations: "disabled",
+	});
 });
 
 test("keyboard workspace switch rechecks access and renders the current role", async ({

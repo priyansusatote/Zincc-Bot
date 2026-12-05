@@ -49,7 +49,27 @@ export function WorkspaceSearch({ items }: { items: Item[] }) {
 				ref={dialog}
 				className="workspace-search"
 				aria-label="Find in workspace"
-				onClose={() => setShown(false)}
+				onClose={(e) => {
+					if (!e.currentTarget.open) setShown(false);
+				}}
+				onKeyDown={(e) => {
+					if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+					const buttons = Array.from(
+						e.currentTarget.querySelectorAll<HTMLButtonElement>(
+							".search-results button",
+						),
+					);
+					if (!buttons.length) return;
+					const index = buttons.indexOf(
+						document.activeElement as HTMLButtonElement,
+					);
+					if (index < 0 && document.activeElement !== field.current) return;
+					e.preventDefault();
+					if (e.key === "ArrowDown")
+						buttons[(index + 1) % buttons.length].focus();
+					else if (index === 0) field.current?.focus();
+					else buttons[index < 0 ? buttons.length - 1 : index - 1].focus();
+				}}
 			>
 				<form
 					onSubmit={(e) => {
@@ -74,13 +94,14 @@ export function WorkspaceSearch({ items }: { items: Item[] }) {
 					</button>
 				</form>
 				<div className="search-results">
-					{shown && matches.map((item) => (
-						<button type="button" key={item.id} onClick={() => choose(item)}>
-							<span>{item.label}</span>
-							<small>{item.group}</small>
-							<ArrowUpRight size={14} />
-						</button>
-					))}
+					{shown &&
+						matches.map((item) => (
+							<button type="button" key={item.id} onClick={() => choose(item)}>
+								<span>{item.label}</span>
+								<small>{item.group}</small>
+								<ArrowUpRight size={14} />
+							</button>
+						))}
 					{!matches.length && (
 						<p role="status">No matching tools or conversations.</p>
 					)}

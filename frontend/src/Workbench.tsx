@@ -312,12 +312,18 @@ export function Workbench() {
 					)}
 					{home.state === "signed-out" && (
 						<section className="sign-in">
-							<ZinccEmblem />
-							<h2>Sign in to your workspace</h2>
-							<p>Open your conversations, agents and routines.</p>
-							<a className="primary" href={loginUrl}>
-								Sign in <ArrowRight size={16} />
-							</a>
+							<div className="signin-copy">
+								<ZinccEmblem />
+								<h2>Sign in to your workspace</h2>
+								<p>
+									Pick up a conversation, give an agent a task, or review a
+									routine.
+								</p>
+								<a className="primary" href={loginUrl}>
+									Sign in <ArrowRight size={16} />
+								</a>
+							</div>
+							<div className="signin-landscape" aria-hidden="true" />
 						</section>
 					)}
 					{home.state === "unconfigured" && (

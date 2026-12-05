@@ -10,6 +10,8 @@
 
 ## Try the journeys
 
+The December 4 redesign updates the launch screen, composer, agent activity navigation and connector views. [Current desktop and phone captures](../learning-notes/071-workbench-redesign.md)
+
 Actual Edge captures from the synthetic workspace: [Desktop chat](../design/p11-chat-desktop.png) · [Studio editor](../design/p11-studio-desktop.png) · [Phone preview](../design/p11-studio-phone.png).
 
 1. In Chat press **Ctrl K** or **Command K**, type **studio** and press Enter. Open the sample, edit the title and follow **Jump to preview**. Before saving, navigate away and decline the discard prompt. Save a revision to enable export.

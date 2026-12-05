@@ -45,6 +45,7 @@ try {
 	await account("slack", name("channel"));
 	await account("calendar", name("calendar"));
 	async function install(value) {
+		await panel.getByRole("button", { name: /^Routines/ }).click();
 		await panel.getByLabel("Skill version").selectOption(value);
 		const b = panel.getByRole("button", {
 			name: "Approve permissions and install",
@@ -55,6 +56,7 @@ try {
 			.waitFor();
 	}
 	async function routine(label, trigger, feeds, dashboard) {
+		await panel.getByRole("button", { name: /^Routines/ }).click();
 		if ((await row(label).count()) === 0) {
 			await panel.getByLabel("Routine name").fill(label);
 			await panel
@@ -91,6 +93,7 @@ try {
 		counts.set(label, await receipts(label).count());
 	}
 	async function receipt(label, text) {
+		await panel.getByRole("button", { name: /^Receipts/ }).click();
 		const entries = receipts(label);
 		if (counts.has(label))
 			await expect(entries).toHaveCount(counts.get(label) + 1, {
@@ -100,6 +103,7 @@ try {
 		assert.match(await entries.first().innerText(), /complete/);
 	}
 	async function pause(label) {
+		await panel.getByRole("button", { name: /^Routines/ }).click();
 		await row(label)
 			.getByRole("button", { name: "Pause", exact: true })
 			.click();
@@ -120,6 +124,7 @@ try {
 	await routine(name("source changes"), "event", [feeds[0]]);
 	await remember(name("source changes"));
 	const accountRow = row(feeds[0]);
+	await panel.getByRole("button", { name: /^Apps/ }).click();
 	await accountRow.getByText("Grant and sync", { exact: true }).click();
 	await accountRow
 		.getByRole("button", { name: "Simulate incoming item" })

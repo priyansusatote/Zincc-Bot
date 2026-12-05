@@ -1,5 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarDays, GitFork, Hash, Mail } from "lucide-react";
+import {
+	CalendarDays,
+	GitFork,
+	Hash,
+	Mail,
+	Plug,
+	ListChecks,
+	Workflow,
+} from "lucide-react";
 import { check, client, type Session } from "./client";
 import { GithubIssues } from "./GithubIssues";
 import type { components } from "./generated/api";
@@ -41,6 +49,7 @@ const names: Record<string, string> = {
 };
 export function Integrations({ workspace, session }: Props) {
 	const [view, setView] = useState<View>();
+	const [pane, setPane] = useState<"apps" | "routines" | "receipts">("apps");
 	const [provider, setProvider] = useState("gmail");
 	const [sample, setSample] = useState(false);
 	const [skillKey, selectSkill] = useState("briefing-1");
@@ -117,350 +126,397 @@ export function Integrations({ workspace, session }: Props) {
 		check(r.response);
 	}
 	return (
-		<section aria-label="Connections and routines">
-			{error && <p role="alert">{error}</p>}
-			<fieldset className="connector-picker" disabled={busy}>
-				<legend>Choose an app</legend>
-				<div className="connector-options">
-					{apps.map(({ id, name, action, Icon }) => (
-						<label key={id}>
-							<input
-								type="radio"
-								name="connector-app"
-								value={id}
-								checked={id === provider}
-								onChange={() => {
-									setProvider(id);
-									setSample(false);
-									setError("");
-								}}
-							/>
-							<Icon aria-hidden="true" size={20} />
-							<span>
-								<strong>{name}</strong>
-								<small>{action}</small>
-							</span>
-						</label>
-					))}
-				</div>
-			</fieldset>
-			{provider === "github" ? (
-				<GithubIssues workspace={workspace} session={session} manage />
-			) : (
-				<>
-					<h3>Connect {names[provider]}</h3>
-					<form
-						key={provider}
-						onSubmit={(e) => {
-							e.preventDefault();
-							const data = new FormData(e.currentTarget);
-							void act(async () => {
-								const r = await client.POST(`${base}/connections`, {
-									params,
-									headers,
-									body: {
-										provider,
-										label: String(data.get("label")),
-										channel: String(data.get("channel") ?? ""),
-										fixture: sample,
-									},
-								});
-								check(r.response);
-								if (r.data?.url) window.location.assign(r.data.url);
-							});
-						}}
-					>
-						<label>
-							Account label
-							<input
-								required
-								name="label"
-								maxLength={80}
-								placeholder={
-									provider === "gmail"
-										? "Work inbox"
-										: provider === "slack"
-											? "Project channel"
-											: "Work calendar"
-								}
-							/>
-						</label>
-						{provider === "slack" && (
-							<label>
-								Public channel ID
-								<input
-									name="channel"
-									required
-									pattern="C[A-Z0-9]{2,20}"
-									defaultValue={sample ? "CDEMO" : ""}
-								/>
-							</label>
-						)}
-						<label>
-							<input
-								type="checkbox"
-								checked={sample}
-								onChange={(e) => setSample(e.target.checked)}
-							/>
-							Use sample account
-						</label>
-						{!sample && !view.available.includes(provider) && (
-							<p>Configure the provider’s OAuth app to connect this account.</p>
-						)}
-						<button
-							disabled={busy || (!sample && !view.available.includes(provider))}
-							type="submit"
-						>
-							{sample ? "Add sample account" : "Authorize account"}
-						</button>
-					</form>
-				</>
-			)}
-			<h3>Connected accounts</h3>
-			{view.taskGrants.map((g) => (
-				<p key={g.reference}>
-					{g.reference} · {g.resource} · {g.active ? "Active" : "Revoked"} ·
-					managed in Agents and runs
-				</p>
-			))}
-			<ul>
-				{view.feeds.map((f) => (
-					<li key={f.id}>
-						<strong>{f.label}</strong> · {names[f.provider]} ·{" "}
-						{f.fixture ? "Sample" : "Connected account"} · {f.resource} ·{" "}
-						{f.state}
-						<details>
-							<summary>Grant and sync</summary>
-							<p>{f.grantScope}</p>
-							<p>
-								{f.syncedAt
-									? `Last synchronized ${new Date(f.syncedAt).toLocaleString()}`
-									: f.state === "syncing"
-										? `First sync in progress · ${f.itemCount} items saved. Updates automatically.`
-										: "First sync pending"}
-							</p>
-							{(f.fixture
-								? ["sync", "sample", "revoke"]
-								: ["sync", "revoke"]
-							).map((action) => (
-								<button
-									key={action}
-									type="button"
-									disabled={busy || f.state === "revoked"}
-									onClick={() =>
-										void act(async () => {
-											const r = await client.POST(`${base}/connections/{id}`, {
-												params: { path: { ...params.path, id: f.id } },
-												headers,
-												body: { action, attempt: crypto.randomUUID() },
-											});
-											check(r.response);
-										})
-									}
-								>
-									{action === "sync"
-										? "Sync now"
-										: action === "sample"
-											? "Simulate incoming item"
-											: "Revoke access"}
-								</button>
-							))}
-						</details>
-					</li>
-				))}
-			</ul>
-			<h3>Skills and permissions</h3>
-			<label>
-				Skill version
-				<select
-					value={skillKey}
-					onChange={(e) => {
-						selectSkill(e.target.value);
-						setTrigger("daily");
-					}}
-				>
-					{view.catalog.map((s) => (
-						<option key={s.digest} value={`${s.name}-${s.version}`}>
-							{names[s.name]} · v{s.version}
-						</option>
-					))}
-				</select>
-			</label>
-			{skill && (
-				<>
-					<p>
-						{skill.instructions} Requires{" "}
-						{skill.permissions.map((p) => names[p] ?? p).join(", ")}.
-					</p>
+		<section aria-label="Connections and routines" className="connections-hub">
+			<nav className="hub-switcher" aria-label="Automation views">
+				{(
+					[
+						["apps", "Apps", Plug, apps.length],
+						["routines", "Routines", Workflow, view.routines.length],
+						["receipts", "Receipts", ListChecks, view.history.length],
+					] as const
+				).map(([id, label, Icon, count]) => (
 					<button
+						key={id}
 						type="button"
-						disabled={busy || installed}
-						onClick={() => void act(() => install(false))}
+						aria-pressed={pane === id}
+						aria-controls={"connections-" + id}
+						onClick={() => setPane(id)}
 					>
-						{installed ? "Installed" : "Approve permissions and install"}
+						<Icon size={15} />
+						{label}
+						<small>{count}</small>
 					</button>
-					{installed && (
-						<button
-							type="button"
-							disabled={busy}
-							onClick={() => void act(() => install(true))}
-						>
-							Uninstall skill
-						</button>
-					)}
-				</>
-			)}
-			{skill && installed && (
-				<form
-					key={skill.digest}
-					onSubmit={(e) => {
-						e.preventDefault();
-						const d = new FormData(e.currentTarget);
-						const dash = view.dashboards.find(
-							(x) => x.id === d.get("dashboard"),
-						);
-						void act(async () => {
-							const r = await client.POST(`${base}/routines`, {
-								params,
-								headers,
-								body: {
-									name: String(d.get("name")),
-									skill: skill.name,
-									version: skill.version,
-									trigger,
-									zone: String(d.get("zone") ?? "UTC"),
-									time: String(d.get("time") ?? "08:00"),
-									feeds: d.getAll("feeds").map(String),
-									document: dash?.document_id ?? null,
-									dashboard: dash?.id ?? null,
-								},
-							});
-							check(r.response);
-						});
-					}}
-				>
-					<h3>Create a routine</h3>
-					<label>
-						Routine name
-						<input name="name" required maxLength={80} />
-					</label>
-					{skill.name === "briefing" ? (
-						<fieldset>
-							<legend>Accounts this routine can read</legend>
-							{view.feeds
-								.filter(
-									(f) =>
-										f.state !== "revoked" &&
-										skill.permissions.includes(f.provider),
-								)
-								.map((f) => (
-									<label key={f.id}>
-										<input type="checkbox" name="feeds" value={f.id} />
-										{f.label}
-									</label>
-								))}
-						</fieldset>
-					) : (
-						<label>
-							Saved dashboard
-							<select required name="dashboard">
-								<option value="">Choose dashboard</option>
-								{view.dashboards.map((d) => (
-									<option key={d.id} value={d.id}>
-										{d.name}
-									</option>
-								))}
-							</select>
-						</label>
-					)}
-					<label>
-						Trigger
-						<select
-							value={trigger}
-							onChange={(e) => setTrigger(e.target.value)}
-						>
-							<option value="daily">Daily</option>
-							{skill.name === "briefing" && (
-								<option value="event">When a selected source changes</option>
-							)}
-						</select>
-					</label>
-					{trigger === "daily" && (
-						<>
-							<label>
-								Local time
-								<input type="time" name="time" required defaultValue="08:00" />
+				))}
+			</nav>
+			{error && <p role="alert">{error}</p>}
+			<div id="connections-apps" hidden={pane !== "apps"}>
+				<fieldset className="connector-picker" disabled={busy}>
+					<legend>Choose an app</legend>
+					<div className="connector-options">
+						{apps.map(({ id, name, action, Icon }) => (
+							<label key={id} data-app={id}>
+								<input
+									type="radio"
+									name="connector-app"
+									value={id}
+									checked={id === provider}
+									onChange={() => {
+										setProvider(id);
+										setSample(false);
+										setError("");
+									}}
+								/>
+								<Icon aria-hidden="true" size={20} />
+								<span>
+									<strong>{name}</strong>
+									<small>{action}</small>
+								</span>
 							</label>
+						))}
+					</div>
+				</fieldset>
+				{provider === "github" ? (
+					<GithubIssues workspace={workspace} session={session} manage />
+				) : (
+					<>
+						<h3>Connect {names[provider]}</h3>
+						<form
+							key={provider}
+							onSubmit={(e) => {
+								e.preventDefault();
+								const data = new FormData(e.currentTarget);
+								void act(async () => {
+									const r = await client.POST(`${base}/connections`, {
+										params,
+										headers,
+										body: {
+											provider,
+											label: String(data.get("label")),
+											channel: String(data.get("channel") ?? ""),
+											fixture: sample,
+										},
+									});
+									check(r.response);
+									if (r.data?.url) window.location.assign(r.data.url);
+								});
+							}}
+						>
 							<label>
-								Time zone
+								Account label
 								<input
 									required
-									name="zone"
-									defaultValue={
-										Intl.DateTimeFormat().resolvedOptions().timeZone
+									name="label"
+									maxLength={80}
+									placeholder={
+										provider === "gmail"
+											? "Work inbox"
+											: provider === "slack"
+												? "Project channel"
+												: "Work calendar"
 									}
 								/>
 							</label>
-						</>
-					)}
-					<button type="submit" disabled={busy}>
-						Create routine
-					</button>
-				</form>
-			)}
-			<h3>Your routines</h3>
-			<ul>
-				{view.routines.map((r) => (
-					<li key={r.id}>
-						<strong>{r.name}</strong> · {r.package} v{r.version} ·{" "}
-						{r.paused
-							? "Paused"
-							: r.trigger_kind === "event"
-								? "On source change"
-								: `${r.time} ${r.zone}`}
-						{r.next_time && !r.paused && (
-							<p>Next run {new Date(r.next_time).toLocaleString()}</p>
-						)}
-						{["run", r.paused ? "resume" : "pause"].map((action) => (
+							{provider === "slack" && (
+								<label>
+									Public channel ID
+									<input
+										name="channel"
+										required
+										pattern="C[A-Z0-9]{2,20}"
+										defaultValue={sample ? "CDEMO" : ""}
+									/>
+								</label>
+							)}
+							<label>
+								<input
+									type="checkbox"
+									checked={sample}
+									onChange={(e) => setSample(e.target.checked)}
+								/>
+								Use sample account
+							</label>
+							{!sample && !view.available.includes(provider) && (
+								<p>
+									Configure the provider’s OAuth app to connect this account.
+								</p>
+							)}
 							<button
-								type="button"
-								key={action}
-								disabled={busy || (action === "run" && r.paused)}
-								onClick={() =>
-									void act(async () => {
-										const reply = await client.POST(`${base}/routines/{id}`, {
-											params: { path: { ...params.path, id: r.id } },
-											headers,
-											body: { action, attempt: crypto.randomUUID() },
-										});
-										check(reply.response);
-									})
+								disabled={
+									busy || (!sample && !view.available.includes(provider))
 								}
+								type="submit"
 							>
-								{action === "run"
-									? "Run now"
-									: action === "resume"
-										? "Resume"
-										: "Pause"}
+								{sample ? "Add sample account" : "Authorize account"}
 							</button>
-						))}
-					</li>
+						</form>
+					</>
+				)}
+				<h3>Connected accounts</h3>
+				{view.taskGrants.map((g) => (
+					<p key={g.reference}>
+						{g.reference} · {g.resource} · {g.active ? "Active" : "Revoked"} ·
+						managed in Agents and runs
+					</p>
 				))}
-			</ul>
-			<h3>Run receipts</h3>
-			{view.history.length === 0 ? (
-				<p>No runs yet.</p>
-			) : (
 				<ul>
-					{view.history.map((h) => (
-						<li key={h.id}>
-							<strong>{h.name}</strong> · {h.state} ·{" "}
-							{new Date(h.created_at).toLocaleString()}
-							<pre className="routine-receipt">{h.receipt}</pre>
+					{view.feeds.map((f) => (
+						<li key={f.id}>
+							<strong>{f.label}</strong> · {names[f.provider]} ·{" "}
+							{f.fixture ? "Sample" : "Connected account"} · {f.resource} ·{" "}
+							{f.state}
+							<details>
+								<summary>Grant and sync</summary>
+								<p>{f.grantScope}</p>
+								<p>
+									{f.syncedAt
+										? `Last synchronized ${new Date(f.syncedAt).toLocaleString()}`
+										: f.state === "syncing"
+											? `First sync in progress · ${f.itemCount} items saved. Updates automatically.`
+											: "First sync pending"}
+								</p>
+								{(f.fixture
+									? ["sync", "sample", "revoke"]
+									: ["sync", "revoke"]
+								).map((action) => (
+									<button
+										key={action}
+										type="button"
+										disabled={busy || f.state === "revoked"}
+										onClick={() =>
+											void act(async () => {
+												const r = await client.POST(
+													`${base}/connections/{id}`,
+													{
+														params: { path: { ...params.path, id: f.id } },
+														headers,
+														body: { action, attempt: crypto.randomUUID() },
+													},
+												);
+												check(r.response);
+											})
+										}
+									>
+										{action === "sync"
+											? "Sync now"
+											: action === "sample"
+												? "Simulate incoming item"
+												: "Revoke access"}
+									</button>
+								))}
+							</details>
 						</li>
 					))}
 				</ul>
-			)}
+				{view.feeds.length === 0 && view.taskGrants.length === 0 && (
+					<p>
+						No feed accounts connected yet. Choose an app above to get started.
+					</p>
+				)}
+			</div>
+			<div id="connections-routines" hidden={pane !== "routines"}>
+				<h3>Skills and permissions</h3>
+				<label>
+					Skill version
+					<select
+						value={skillKey}
+						onChange={(e) => {
+							selectSkill(e.target.value);
+							setTrigger("daily");
+						}}
+					>
+						{view.catalog.map((s) => (
+							<option key={s.digest} value={`${s.name}-${s.version}`}>
+								{names[s.name]} · v{s.version}
+							</option>
+						))}
+					</select>
+				</label>
+				{skill && (
+					<>
+						<p>
+							{skill.instructions} Requires{" "}
+							{skill.permissions.map((p) => names[p] ?? p).join(", ")}.
+						</p>
+						<button
+							type="button"
+							disabled={busy || installed}
+							onClick={() => void act(() => install(false))}
+						>
+							{installed ? "Installed" : "Approve permissions and install"}
+						</button>
+						{installed && (
+							<button
+								type="button"
+								disabled={busy}
+								onClick={() => void act(() => install(true))}
+							>
+								Uninstall skill
+							</button>
+						)}
+					</>
+				)}
+				{skill && installed && (
+					<form
+						key={skill.digest}
+						onSubmit={(e) => {
+							e.preventDefault();
+							const d = new FormData(e.currentTarget);
+							const dash = view.dashboards.find(
+								(x) => x.id === d.get("dashboard"),
+							);
+							void act(async () => {
+								const r = await client.POST(`${base}/routines`, {
+									params,
+									headers,
+									body: {
+										name: String(d.get("name")),
+										skill: skill.name,
+										version: skill.version,
+										trigger,
+										zone: String(d.get("zone") ?? "UTC"),
+										time: String(d.get("time") ?? "08:00"),
+										feeds: d.getAll("feeds").map(String),
+										document: dash?.document_id ?? null,
+										dashboard: dash?.id ?? null,
+									},
+								});
+								check(r.response);
+							});
+						}}
+					>
+						<h3>Create a routine</h3>
+						<label>
+							Routine name
+							<input name="name" required maxLength={80} />
+						</label>
+						{skill.name === "briefing" ? (
+							<fieldset>
+								<legend>Accounts this routine can read</legend>
+								{view.feeds
+									.filter(
+										(f) =>
+											f.state !== "revoked" &&
+											skill.permissions.includes(f.provider),
+									)
+									.map((f) => (
+										<label key={f.id}>
+											<input type="checkbox" name="feeds" value={f.id} />
+											{f.label}
+										</label>
+									))}
+							</fieldset>
+						) : (
+							<label>
+								Saved dashboard
+								<select required name="dashboard">
+									<option value="">Choose dashboard</option>
+									{view.dashboards.map((d) => (
+										<option key={d.id} value={d.id}>
+											{d.name}
+										</option>
+									))}
+								</select>
+							</label>
+						)}
+						<label>
+							Trigger
+							<select
+								value={trigger}
+								onChange={(e) => setTrigger(e.target.value)}
+							>
+								<option value="daily">Daily</option>
+								{skill.name === "briefing" && (
+									<option value="event">When a selected source changes</option>
+								)}
+							</select>
+						</label>
+						{trigger === "daily" && (
+							<>
+								<label>
+									Local time
+									<input
+										type="time"
+										name="time"
+										required
+										defaultValue="08:00"
+									/>
+								</label>
+								<label>
+									Time zone
+									<input
+										required
+										name="zone"
+										defaultValue={
+											Intl.DateTimeFormat().resolvedOptions().timeZone
+										}
+									/>
+								</label>
+							</>
+						)}
+						<button type="submit" disabled={busy}>
+							Create routine
+						</button>
+					</form>
+				)}
+				<h3>Your routines</h3>
+				<ul>
+					{view.routines.map((r) => (
+						<li key={r.id}>
+							<strong>{r.name}</strong> · {r.package} v{r.version} ·{" "}
+							{r.paused
+								? "Paused"
+								: r.trigger_kind === "event"
+									? "On source change"
+									: `${r.time} ${r.zone}`}
+							{r.next_time && !r.paused && (
+								<p>Next run {new Date(r.next_time).toLocaleString()}</p>
+							)}
+							{["run", r.paused ? "resume" : "pause"].map((action) => (
+								<button
+									type="button"
+									key={action}
+									disabled={busy || (action === "run" && r.paused)}
+									onClick={() =>
+										void act(async () => {
+											const reply = await client.POST(`${base}/routines/{id}`, {
+												params: { path: { ...params.path, id: r.id } },
+												headers,
+												body: { action, attempt: crypto.randomUUID() },
+											});
+											check(reply.response);
+										})
+									}
+								>
+									{action === "run"
+										? "Run now"
+										: action === "resume"
+											? "Resume"
+											: "Pause"}
+								</button>
+							))}
+						</li>
+					))}
+				</ul>
+				{view.routines.length === 0 && (
+					<p>Routines you create will appear here.</p>
+				)}
+			</div>
+			<div id="connections-receipts" hidden={pane !== "receipts"}>
+				<h3>Run receipts</h3>
+				{view.history.length === 0 ? (
+					<p>No runs yet.</p>
+				) : (
+					<ul>
+						{view.history.map((h) => (
+							<li key={h.id}>
+								<strong>{h.name}</strong> · {h.state} ·{" "}
+								{new Date(h.created_at).toLocaleString()}
+								<pre className="routine-receipt">{h.receipt}</pre>
+							</li>
+						))}
+					</ul>
+				)}
+			</div>
 		</section>
 	);
 }

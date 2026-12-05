@@ -1,5 +1,7 @@
 # Zincc
 
+Open **New conversation** for the redesigned workspace. Start with a message or choose an available agent, research or document tool. **Connections and routines** has separate Apps, Routines and Receipts views. [Desktop and phone walkthrough](docs/learning-notes/071-workbench-redesign.md)
+
 In chat, code examples appear in labeled blocks as the reply arrives. In **Workflow packs → Draft fields from a brief**, check how many values reached the form and review them before saving. [How Zincc handles model replies](docs/learning-notes/070-model-output.md)
 
 Open **Workflow packs** in the [local workbench](http://127.0.0.1:8080/workbench/) to reconcile an expense, reserve a workspace slot, prepare a sourced reply or try a paper-order scenario. [Supported actions, receipts and provider setup](docs/phases/p15-workflow-packs.md)

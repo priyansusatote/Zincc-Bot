@@ -1,5 +1,7 @@
 # Zincc architecture
 
+The workbench keeps the explicit model selection in the mounted workspace and the draft in its thread. Switching workspaces resets both. The connector view reuses one authorized snapshot across Apps, Routines and Receipts. [Workbench state and interaction](docs/learning-notes/071-workbench-redesign.md)
+
 The model gateway decodes a proposal once and passes a JSON tree to its consumer. Workflow extraction, GitHub intent and Studio share the object reader and retain their own field and action checks. Native and framework agent steps pass through the same reader before dispatch decisions. [Output contracts and recovery](docs/modules/model-gateway.md#model-output-contracts)
 
 Dashboard chat binds a question to a saved private report revision in the current tab. The selected model classifies the question. Spring authorizes the report, calculates its figures and returns a source page. [Dashboard question decision](docs/architecture-decisions/0025-dashboard-questions.md)

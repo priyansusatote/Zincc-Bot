@@ -9,7 +9,6 @@ import {
 	type DashboardAttachment,
 	type DashboardPointer,
 } from "./DashboardChat";
-import { ZinccEmblem } from "./ZinccEmblem";
 import { AnswerText } from "./AnswerText";
 import { ChatApps } from "./ChatApps";
 import { useDiscoveredApps } from "./DiscoveredApps";
@@ -25,6 +24,7 @@ import { WorkspaceSearch } from "./WorkspaceSearch";
 import { ToolBoundary } from "./ToolBoundary";
 import {
 	ArrowUp,
+	ArrowDown,
 	ArrowUpRight,
 	Bot,
 	BookOpen,
@@ -36,6 +36,8 @@ import {
 	MessageSquare,
 	Monitor,
 	Plus,
+	Plug,
+	Clock3,
 	Workflow,
 	X,
 } from "lucide-react";
@@ -108,8 +110,8 @@ const destinations = [
 	{
 		id: "integrations",
 		label: "Connections and routines",
-		title: "Automation",
-		icon: Workflow,
+		title: "Connections and routines",
+		icon: Plug,
 	},
 	{ id: "runners", label: "Customer runners", title: "Devices", icon: Monitor },
 	{
@@ -126,6 +128,16 @@ const destinations = [
 	},
 ] as const;
 type Destination = (typeof destinations)[number]["id"];
+const guidance: Record<Exclude<Destination, "chat">, string> = {
+	agents: "Choose an agent, review a decision, or follow a run.",
+	integrations:
+		"Connect accounts, schedule routines, and inspect their results.",
+	workflows: "Choose a workflow and prepare a case for review.",
+	research: "Search public sources and inspect the evidence.",
+	knowledge: "Open a document to explore its sources and dashboards.",
+	studio: "Create, preview, and revise a design.",
+	runners: "Pair a device and manage the work it can perform.",
+};
 export function Conversations({
 	canPublishOffers,
 	dashboardPointer,
@@ -139,6 +151,7 @@ export function Conversations({
 	const { workspace, refresh } = props;
 	const [index, setIndex] = useState<Directory>();
 	const [id, setId] = useState("");
+	const [route, setRoute] = useState("");
 	const [active, setActive] = useState<Destination>("chat");
 	const [attachment, setAttachment] = useState<DashboardAttachment>();
 	useEffect(() => {
@@ -261,8 +274,20 @@ export function Conversations({
 				ref={menuButton}
 				onClick={() => setMenu(!menu)}
 			>
-				{menu ? <X /> : <Menu />} Workspace menu
+				{menu ? <X /> : <Menu />}{" "}
+				<span className="sr-only">Workspace menu</span>
 			</button>
+			{menu && (
+				<button
+					className="menu-backdrop"
+					type="button"
+					aria-label="Close workspace menu"
+					onClick={() => {
+						setMenu(false);
+						menuButton.current?.focus();
+					}}
+				/>
+			)}
 			<aside
 				id="workspace-sidebar"
 				className={menu ? "rail expanded" : "rail"}
@@ -299,8 +324,12 @@ export function Conversations({
 							</button>
 						))}
 				</nav>
-				<div className="history">
-					<h2>Recent conversations</h2>
+				<details className="history" open>
+					<summary>
+						<Clock3 size={13} /> Recent conversations{" "}
+						<span>{index.threads.length}</span>
+						<ChevronDown size={13} />
+					</summary>
 					{index.threads.length === 0 && (
 						<small>Your conversations will appear here.</small>
 					)}
@@ -320,7 +349,7 @@ export function Conversations({
 							<span>{t.title}</span>
 						</button>
 					))}
-				</div>
+				</details>
 			</aside>
 			<section
 				className="stage"
@@ -364,6 +393,8 @@ export function Conversations({
 						{...props}
 						id={id}
 						routes={index.routes}
+						route={route}
+						setRoute={setRoute}
 						presets={index.presets ?? {}}
 						saved={saved}
 						existing={!!thread}
@@ -375,21 +406,30 @@ export function Conversations({
 								{enabled.agents && (
 									<button type="button" onClick={() => navigate("agents")}>
 										<Bot />
-										Run an agent
+										<span>
+											<strong>Run an agent</strong>
+											<small>Delegate a task</small>
+										</span>
 										<ArrowUpRight />
 									</button>
 								)}
 								{enabled.research && (
 									<button type="button" onClick={() => navigate("research")}>
 										<Compass />
-										Research a topic
+										<span>
+											<strong>Research a topic</strong>
+											<small>Find public sources</small>
+										</span>
 										<ArrowUpRight />
 									</button>
 								)}
 								{enabled.knowledge && (
 									<button type="button" onClick={() => navigate("knowledge")}>
 										<FileText />
-										Explore a PDF
+										<span>
+											<strong>Explore a PDF</strong>
+											<small>Open your document library</small>
+										</span>
 										<ArrowUpRight />
 									</button>
 								)}
@@ -408,7 +448,15 @@ export function Conversations({
 				)}
 				{active !== "chat" && (
 					<div className="tool-view" key={active}>
-						<h2>{current.title}</h2>
+						<header className="tool-intro" data-destination={active}>
+							<div className="tool-symbol">
+								<current.icon size={23} />
+							</div>
+							<div>
+								<h2>{current.title}</h2>
+								<p>{guidance[active]}</p>
+							</div>
+						</header>
 						<ToolBoundary>
 							<Suspense
 								fallback={<p role="status">Opening {current.title}…</p>}
@@ -474,6 +522,8 @@ function Thread({
 	refresh,
 	id,
 	routes,
+	route,
+	setRoute,
 	presets,
 	saved,
 	existing,
@@ -484,6 +534,8 @@ function Thread({
 }: Props & {
 	id: string;
 	routes: string[];
+	route: string;
+	setRoute: (route: string) => void;
 	presets: Record<string, string>;
 	saved: (id: string, title: string) => void;
 	existing: boolean;
@@ -498,7 +550,6 @@ function Thread({
 	const [view, setView] = useState<Snapshot>(empty);
 	const [ready, setReady] = useState(!existing);
 	const [question, setQuestion] = useState("");
-	const [route, setRoute] = useState("");
 	const [sending, setSending] = useState(false);
 	const [retry, setRetry] = useState<Command>();
 	const [error, setError] = useState("");
@@ -614,6 +665,7 @@ function Thread({
 	const fresh = !existing && !view.turns.length;
 	const transcript = useRef<HTMLDivElement>(null);
 	const followEnd = useRef(true);
+	const [awayFromLatest, setAwayFromLatest] = useState(false);
 	useEffect(() => {
 		const el = transcript.current;
 		if (el && followEnd.current && view.revision > 0)
@@ -623,7 +675,14 @@ function Thread({
 		<div className={fresh ? "thread empty" : "thread"}>
 			{fresh && (usingApps || discovery.visible) ? null : fresh ? (
 				<div className="welcome">
-					<ZinccEmblem />
+					<time dateTime={new Date().toLocaleDateString("en-CA")}>
+						<span aria-hidden="true" />
+						{new Intl.DateTimeFormat(undefined, {
+							weekday: "long",
+							month: "long",
+							day: "numeric",
+						}).format(new Date())}
+					</time>
 					<h2>What are we working on?</h2>
 				</div>
 			) : (
@@ -634,6 +693,7 @@ function Thread({
 						const el = e.currentTarget;
 						followEnd.current =
 							el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+						setAwayFromLatest(!followEnd.current);
 					}}
 				>
 					{view.turns.map((t) => (
@@ -659,6 +719,20 @@ function Thread({
 				</div>
 			)}
 			<div className="compose-area">
+				{awayFromLatest && !fresh && (
+					<button
+						className="latest-reply"
+						type="button"
+						onClick={() => {
+							const el = transcript.current;
+							if (el) el.scrollTop = el.scrollHeight;
+							followEnd.current = true;
+							setAwayFromLatest(false);
+						}}
+					>
+						<ArrowDown size={14} /> Latest reply
+					</button>
+				)}
 				{!usingApps && appsEnabled && autoApps && discovery.output}
 				{active && !usingApps && view.turns.at(-1)?.state === "completed" && (
 					<ReadAloud text={view.turns.at(-1)?.answer ?? ""} />
@@ -694,7 +768,7 @@ function Thread({
 						</label>
 						<textarea
 							id="chat-message"
-							placeholder="Message Zincc…"
+							placeholder="Ask a question or describe a task…"
 							value={question}
 							maxLength={8000}
 							rows={3}
@@ -743,7 +817,7 @@ function Thread({
 									disabled={sending || discovery.busy || !!retry}
 									onClick={() => setUsingApps(true)}
 								>
-									Connected apps
+									<Plug size={15} aria-hidden="true" /> Connected apps
 								</button>
 							)}
 							{appsEnabled && (

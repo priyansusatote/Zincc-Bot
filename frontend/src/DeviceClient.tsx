@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Mic, Square } from "lucide-react";
 import type { Session } from "./client";
 
 let registration: Promise<ServiceWorkerRegistration | undefined> | undefined;
@@ -265,12 +266,16 @@ export function Dictation({
 		<>
 			<button
 				type="button"
-				className="apps-toggle"
+				className="apps-toggle dictation"
+				title={state === "listening" ? "Stop dictation" : "Dictate"}
 				disabled={disabled || state === "starting"}
 				aria-pressed={state === "listening"}
 				onClick={() => void toggle()}
 			>
-				{state === "listening" ? "Stop dictation" : "Dictate"}
+				{state === "listening" ? <Square size={15} /> : <Mic size={15} />}
+				<span className="sr-only">
+					{state === "listening" ? "Stop dictation" : "Dictate"}
+				</span>
 			</button>
 			{message && <span role="status">{message}</span>}
 		</>

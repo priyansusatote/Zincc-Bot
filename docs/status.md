@@ -1,5 +1,9 @@
 # Zincc status
 
+## Workbench redesign, 4 December 2026
+
+The sign-in, chat, agent workspace and connector journeys share updated light and dark surfaces. New conversations expose available tools, long chats support jumping to the latest reply, and connector views preserve an unfinished account form. [Screenshots and learning report](learning-notes/071-workbench-redesign.md)
+
 ## Model output handling, 4 December 2026
 
 Workflow drafts, GitHub intent, Studio and agent steps share strict object decoding. The workbench renders fenced code and recovers a damaged chat event from the saved conversation. [Implementation, verification and limits](learning-notes/070-model-output.md)
