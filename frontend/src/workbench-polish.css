@@ -187,6 +187,9 @@ button.action-primary:hover:not(:disabled),
 .rail button {
 	border-radius: var(--radius-control);
 }
+.nav-group + .nav-group {
+	margin-top: 18px;
+}
 .stage-bar {
 	min-height: 54px;
 	padding-inline: var(--gutter);
@@ -1016,6 +1019,231 @@ kbd {
 	border: 1px solid var(--line);
 	background: var(--soft);
 	overflow-wrap: anywhere;
+}
+
+.thread.empty {
+	justify-content: flex-start;
+	padding-block: clamp(18px, 4vh, 38px);
+}
+.welcome {
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	justify-content: center;
+	min-height: 116px;
+	padding: 0 25% 0 0;
+	gap: 8px;
+	margin-bottom: 16px;
+	color: var(--ink);
+	background: none;
+	border-radius: 0;
+}
+.welcome::after {
+	content: "";
+	position: absolute;
+	inset: 0 0 0 auto;
+	width: 22%;
+	z-index: -1;
+	border-radius: 14px;
+	background: url("./assets/zincc-landscape.webp") 76% 60% / cover;
+}
+.welcome h2 {
+	font-size: clamp(28px, 3.4vw, 46px);
+	letter-spacing: -0.045em;
+	max-width: none;
+}
+.welcome time {
+	color: var(--muted);
+}
+.welcome time span {
+	background: var(--mint);
+}
+.work-desk {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: clamp(14px, 2vw, 28px);
+	margin: 24px 0 8px;
+}
+.work-desk section {
+	min-width: 0;
+	border-top: 1px solid var(--line);
+	padding-top: 14px;
+}
+.work-desk header,
+.work-desk section > button,
+.sample-toggle {
+	display: flex;
+	align-items: center;
+	gap: 9px;
+}
+.work-desk h3 {
+	font-size: 15px;
+	margin: 0;
+	color: var(--ink);
+}
+.work-desk header {
+	color: var(--muted);
+	min-height: 32px;
+}
+.work-desk p,
+.desk-status {
+	font-size: 13px;
+	color: var(--muted);
+	margin: 10px 0;
+}
+.work-desk button {
+	color: var(--ink);
+	background: transparent;
+	border: 0;
+}
+.work-desk section > button {
+	width: 100%;
+	text-align: left;
+	min-height: 40px;
+	border-bottom: 1px solid var(--line);
+	border-radius: 0;
+	padding: 9px 2px;
+	overflow-wrap: anywhere;
+}
+.work-desk section > button > svg:last-child,
+.work-desk .desk-all {
+	margin-left: auto;
+	flex: none;
+}
+.work-desk button:hover {
+	background: var(--soft);
+}
+.work-desk strong {
+	font-weight: 550;
+}
+.work-desk small {
+	display: block;
+	color: var(--muted);
+	margin-top: 3px;
+}
+.desk-monogram {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 25px;
+	height: 25px;
+	border-radius: 8px;
+	background: var(--soft);
+	color: var(--mint);
+	font-weight: 600;
+}
+.desk-all {
+	font-size: 12px;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+.workflow-library {
+	display: grid;
+	gap: 16px;
+}
+.workflow-library h3 {
+	margin: 0;
+}
+.workflow-library .library-search {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 8px 14px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--surface);
+}
+.library-search input[type="search"] {
+	flex: 1;
+	min-width: 0;
+	border: none;
+	background: transparent;
+	color: var(--ink);
+}
+.workflow-choices {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+	gap: 12px;
+}
+.workflow-choices button {
+	position: relative;
+	display: grid;
+	align-content: start;
+	gap: 8px;
+	text-align: left;
+	min-height: 90px;
+	padding: 16px 30px 16px 16px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--surface);
+	color: var(--ink);
+}
+.workflow-choices button svg {
+	position: absolute;
+	top: 16px;
+	right: 12px;
+	color: var(--muted);
+}
+.workflow-choices button span,
+.recent-work small {
+	color: var(--muted);
+	font-size: 13px;
+}
+.recent-work button,
+.library-back {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.recent-work button {
+	width: 100%;
+	justify-content: space-between;
+	text-align: left;
+	margin-top: 5px;
+	padding: 10px 0;
+	border: 0;
+	border-bottom: 1px solid var(--line);
+	background: transparent;
+	color: var(--ink);
+}
+.recent-work span {
+	display: grid;
+	gap: 4px;
+}
+.library-back {
+	margin-bottom: 14px;
+}
+.sample-directory {
+	margin-top: 14px;
+}
+.sample-directory summary {
+	cursor: pointer;
+	color: var(--muted);
+}
+.account-directory {
+	list-style: none;
+	padding-left: 0;
+}
+.account-directory li {
+	border-block-end: 1px solid var(--line);
+	padding: 12px 0;
+}
+#model-help {
+	margin: 8px 0 0;
+	color: var(--ink);
+	font-size: 13px;
+}
+@media (max-width: 650px) {
+	.work-desk {
+		grid-template-columns: 1fr;
+		gap: 16px;
+	}
+	.welcome {
+		min-height: 90px;
+	}
+	.welcome::after {
+		width: 19%;
+	}
 }
 .briefing-results ul {
 	padding-inline-start: 1.25rem;

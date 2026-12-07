@@ -50,9 +50,9 @@ try {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.getByRole("button", { name: "Workspace menu" }).click();
 	await page
-		.getByRole("button", { name: "Customer runners", exact: true })
+		.getByRole("button", { name: "My devices", exact: true })
 		.click();
-	await page.getByRole("region", { name: "Customer runners" }).waitFor();
+	await page.getByRole("region", { name: "Device activity" }).waitFor();
 	assert.ok(
 		await page.evaluate(
 			() => document.documentElement.scrollWidth <= innerWidth,

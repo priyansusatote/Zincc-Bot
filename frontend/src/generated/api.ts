@@ -337,6 +337,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/agents/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["workspaceHome"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/agents": {
         parameters: {
             query?: never;
@@ -2323,6 +2339,21 @@ export interface components {
             receipt: string | null;
             resource: string | null;
         };
+        WorkspaceHome: {
+            agents: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                version: number;
+            }[];
+            reviews: {
+                /** Format: uuid */
+                id: string;
+                label: string;
+                /** @enum {string} */
+                state: "waiting" | "unknown";
+            }[];
+        };
         AgentView: {
             agents: components["schemas"]["AgentVersion"][];
             runs: components["schemas"]["AgentRun"][];
@@ -3163,6 +3194,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    workspaceHome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceHome"];
+                };
             };
         };
     };

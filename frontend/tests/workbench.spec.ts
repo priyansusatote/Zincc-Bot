@@ -27,6 +27,10 @@ async function ready(page: Page, workspaces: Membership[] = [first, second]) {
 	);
 	for (const workspace of workspaces) {
 		await page.route(
+			`**/api/workspaces/${workspace.workspaceId}/agents/home`,
+			(r) => r.fulfill({ json: { agents: [], reviews: [] } }),
+		);
+		await page.route(
 			`**/api/workspaces/${workspace.workspaceId}/conversations`,
 			(route) => route.fulfill({ json: { threads: [], routes: [] } }),
 		);
@@ -35,6 +39,100 @@ async function ready(page: Page, workspaces: Membership[] = [first, second]) {
 		);
 	}
 }
+
+test("workspace starts with current work and opens the exact agent or review", async ({
+	page,
+}, info) => {
+	await ready(page, [first]);
+	const root = `**/api/workspaces/${first.workspaceId}`;
+	const agent = {
+		id: "10000000-0000-4000-8000-000000000001",
+		name: "Inbox assistant",
+		version: 3,
+		route: "desk",
+		mine: true,
+	};
+	const run = {
+		id: "20000000-0000-4000-8000-000000000001",
+		agentId: agent.id,
+		version: 3,
+		goal: "Review the event invitation",
+		mode: "create",
+		state: "waiting",
+		steps: 1,
+		title: "Event invitation",
+		digest: "synthetic",
+	};
+	await page.route(root + "/conversations", (r) =>
+		r.fulfill({
+			json: {
+				threads: [{ id: "past", title: "Previous conversation" }],
+				routes: ["desk"],
+				agentsEnabled: true,
+				knowledgeEnabled: true,
+				publicResearch: true,
+				researchSource: "English Wikipedia",
+			},
+		}),
+	);
+	await page.route(root + "/agents/home", (r) =>
+		r.fulfill({
+			json: {
+				agents: [agent],
+				reviews: [{ id: run.id, label: run.title, state: "waiting" }],
+			},
+		}),
+	);
+	await page.route(root + "/agents", (r) =>
+		r.fulfill({
+			json: {
+				agents: [agent],
+				runs: [run],
+				routes: ["desk"],
+				connection: { active: true },
+				provider: "sandbox-tasks",
+			},
+		}),
+	);
+	let sent = 0;
+	await page.route(root + "/integrations/chat-discovery", (r) => {
+		sent++;
+		return r.fulfill({ json: { kind: "chat", targets: [] } });
+	});
+	await page.goto("/workbench/");
+	const saved = page.getByRole("region", { name: "Saved agents" });
+	await expect(
+		saved.getByRole("button", { name: /Inbox assistant/ }),
+	).toBeVisible();
+	await expect(page.locator(".history button[aria-current=true]")).toHaveCount(
+		0,
+	);
+	await page.screenshot({
+		path: info.outputPath("workspace-home.png"),
+		animations: "disabled",
+	});
+	const draft = page.getByRole("textbox", { name: "Message", exact: true });
+	await draft.fill("Prepare a launch outline");
+	await draft.press("Shift+Enter");
+	await draft.press("b");
+	await draft.press("Enter");
+	await expect(page.getByLabel("Model route")).toBeFocused();
+	await expect(draft).toHaveValue("Prepare a launch outline\nb");
+	expect(sent).toBe(0);
+	await saved.getByRole("button", { name: /Inbox assistant/ }).click();
+	await expect(
+		page.getByRole("textbox", { name: "Goal", exact: true }),
+	).toHaveValue("Prepare a launch outline\nb");
+	await page
+		.getByRole("navigation", { name: "Workspace tools" })
+		.getByRole("button", { name: "Chat", exact: true })
+		.click();
+	await page
+		.getByRole("region", { name: "Needs your review" })
+		.getByRole("button", { name: /Event invitation/ })
+		.click();
+	await expect(page.locator('[id="run-' + run.id + '"]')).toBeFocused();
+});
 
 test("ordinary chat finds issues and asks which inbox before reading", async ({
 	page,
@@ -592,6 +690,9 @@ test("workspace navigation keeps the chat draft and fits a phone", async ({
 		.fill("Compare both reports");
 	await page.getByRole("button", { name: "Research a topic" }).click();
 	await expect(page.getByLabel("Search English Wikipedia")).toBeVisible();
+	await expect(page.getByLabel("Search English Wikipedia")).toHaveValue(
+		"Compare both reports",
+	);
 	await page.getByRole("button", { name: "Chat", exact: true }).click();
 	await expect(page.getByLabel("Message", { exact: true })).toHaveValue(
 		"Compare both reports",
@@ -847,7 +948,7 @@ test("engine run uses the displayed override and runner recovery explains the de
 		return r.fulfill({ status: 409 });
 	});
 	await page.goto("/workbench/");
-	await page.getByText("Customer runners", { exact: true }).click();
+	await page.getByText("My devices", { exact: true }).click();
 	await expect(page.getByText(/No recent heartbeat/)).toBeVisible();
 	await expect(page.getByText(/The granted folder moved/)).toBeVisible();
 	await expect(
@@ -976,6 +1077,7 @@ test("replay resumes from the snapshot, ignores duplicate deltas and recovers an
 		await r.fulfill({ status: 410 });
 	});
 	await page.goto("/workbench/");
+	await page.locator(".history button").first().click();
 	await expect(page.getByText("Café", { exact: true })).toBeVisible();
 	release();
 	await expect(page.getByText("Response interrupted")).toBeVisible();
@@ -1038,6 +1140,7 @@ test("a partial code example stays inert and malformed replay recovers the saved
 		});
 	});
 	await page.goto("/workbench/");
+	await page.locator(".history button").first().click();
 	await expect(page.locator("pre code")).toHaveText(example);
 	await expect(
 		page.getByRole("button", { name: "example", exact: true }),
@@ -1082,6 +1185,12 @@ test("workflow extraction preserves a date the model cannot fill and explains a 
 	await page
 		.getByRole("button", { name: "Workflow packs", exact: true })
 		.click();
+	await page
+		.getByRole("searchbox", { name: "Find a workflow" })
+		.fill("unavailable workflow");
+	await expect(page.getByText("No matching workflows.")).toBeVisible();
+	await page.getByRole("searchbox", { name: "Find a workflow" }).fill("Sales");
+	await page.getByRole("button", { name: "Sales", exact: true }).click();
 	await page.getByLabel("Follow-up date").fill("2027-01-01");
 	await page.getByText("Draft fields from a brief", { exact: true }).click();
 	await page
@@ -1175,6 +1284,7 @@ test("reading older replies reveals a way back to the latest and routes stay wor
 		r.fulfill({ contentType: "text/event-stream", body: "retry: 1500\n\n" }),
 	);
 	await page.goto("/workbench/");
+	await page.locator(".history button").first().click();
 	await expect(page.getByText("Saved answer 19")).toBeInViewport();
 	await page.getByLabel("Model route").selectOption("desk");
 	await page.locator(".transcript").evaluate((el) => {
@@ -1499,7 +1609,22 @@ test("connector picker scopes setup and approval copy to the selected app", asyn
 				catalog: [],
 				installed: [],
 				taskGrants: [],
-				feeds: [],
+				feeds: [
+					{
+						id: "one",
+						label: "Design inbox",
+						provider: "gmail",
+						fixture: false,
+						state: "ready",
+					},
+					{
+						id: "two",
+						label: "Practice inbox",
+						provider: "gmail",
+						fixture: true,
+						state: "ready",
+					},
+				],
 				dashboards: [],
 				routines: [],
 				history: [],
@@ -1521,6 +1646,10 @@ test("connector picker scopes setup and approval copy to the selected app", asyn
 		.getByText("Connections and routines", { exact: true })
 		.first()
 		.click();
+	await expect(page.getByText("Design inbox", { exact: true })).toBeVisible();
+	await expect(page.getByText("Practice inbox", { exact: true })).toBeHidden();
+	await page.getByText("Sample accounts · 1", { exact: true }).click();
+	await expect(page.getByText("Practice inbox", { exact: true })).toBeVisible();
 	await page.getByRole("radio", { name: /Slack/ }).check();
 	await expect(page.getByLabel("Public channel ID")).toBeVisible();
 	await expect(
@@ -1658,9 +1787,11 @@ test("dictation requires an installed local language and never submits the draft
 	await expect(
 		page.getByRole("textbox", { name: "Message", exact: true }),
 	).toHaveValue("Synthetic spoken draft");
+	await page.getByRole("button", { name: "Send message", exact: true }).click();
+	await expect(page.getByLabel("Model route")).toBeFocused();
 	await expect(
-		page.getByRole("button", { name: "Send message", exact: true }),
-	).toBeDisabled();
+		page.getByRole("textbox", { name: "Message", exact: true }),
+	).toHaveValue("Synthetic spoken draft");
 });
 
 test("a new approval in a background tab produces a private notification", async ({

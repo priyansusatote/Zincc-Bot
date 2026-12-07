@@ -2,7 +2,7 @@
 
 ## Try a local runner
 
-1. Open the signed-in workbench and expand **Customer runners**. Click **Create pairing code**. The code expires in ten minutes and works once.
+1. Open the signed-in workbench and expand **My devices**. Click **Create pairing code**. The code expires in ten minutes and works once.
 2. With the repository's Node and frontend dependencies installed, run `node frontend/runner/local.mjs --browser` from the project root. On Windows it launches Edge. Add `--folder "C:\path\to\test-folder"` to grant a shallow file count. Use a directory you control. On another machine specify `--server https://your-zincc-host`. Plain HTTP is limited to loopback.
 3. Paste the code at the prompt. The device opens outbound connections only. Its bearer credential lives in process memory. Pair again after exiting. The database stores only a digest.
 4. Choose **Count files** or **Review in browser**. The browser opens a private, offline draft. Choose the priority, then **Return control to Zincc**. The workbench receipt shows the confirmed choice. Folder inventory returns a count of direct regular files, skips symlink entries and nested directories, and fails above 10,000 directory entries. Filenames, file data and local paths stay on the device.

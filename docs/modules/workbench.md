@@ -1,5 +1,9 @@
 # Web workbench
 
+Sign-in opens a fresh draft. **Recent conversations** reopens saved threads. **Saved agents** carries the draft to the selected agent, and **Needs your review** opens the corresponding run. Sending with no model selected focuses the model picker and keeps the draft. Enter sends a ready message and Shift+Enter adds a line. Choosing **Research a topic** copies the draft to a public search form. Review the terms and choose **Search sources** to submit it.
+
+In **Workflow packs**, search by task or choose a recent case to reopen its details. **Connections and routines** shows your connected accounts first. Expand **Sample accounts** there, or enable **Show sample accounts** inside a manual source briefing to try sample data. Paired runners are under **My devices**. [Home screen preview](../design/workspace-home.png)
+
 Press **Ctrl K** or **Command K** to find a tool or a conversation in the current workspace. **Ctrl Enter** or **Command Enter** sends a ready chat message. In Studio, **Jump to preview** moves keyboard focus to the artifact. In **Agents and runs**, the **Needs review** filter limits the activity list to runs with a pending decision. [P11 guide and screenshots](../phases/p11-workbench.md)
 
 Select **Creative Studio** to generate or edit a document, slide, social graphic or scene. The [Studio guide](creative-studio.md) covers revision history, exports and workspace publication.

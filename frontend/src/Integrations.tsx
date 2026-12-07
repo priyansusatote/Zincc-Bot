@@ -52,6 +52,7 @@ export function Integrations({ workspace, session }: Props) {
 	const [pane, setPane] = useState<"apps" | "routines" | "receipts">("apps");
 	const [provider, setProvider] = useState("gmail");
 	const [sample, setSample] = useState(false);
+	const [showSamples, setShowSamples] = useState(false);
 	const [skillKey, selectSkill] = useState("briefing-1");
 	const [trigger, setTrigger] = useState("daily");
 	const [error, setError] = useState("");
@@ -125,6 +126,50 @@ export function Integrations({ workspace, session }: Props) {
 		});
 		check(r.response);
 	}
+	const connected = view.feeds.filter((f) => !f.fixture);
+	const samples = view.feeds.filter((f) => f.fixture);
+	const accountRow = (f: View["feeds"][number]) => (
+		<li key={f.id}>
+			<strong>{f.label}</strong> · {names[f.provider]} ·{" "}
+			{f.fixture ? "Sample" : "Connected account"} · {f.resource} · {f.state}
+			<details>
+				<summary>Grant and sync</summary>
+				<p>{f.grantScope}</p>
+				<p>
+					{f.syncedAt
+						? `Last synchronized ${new Date(f.syncedAt).toLocaleString()}`
+						: f.state === "syncing"
+							? `First sync in progress · ${f.itemCount} items saved. Updates automatically.`
+							: "First sync pending"}
+				</p>
+				{(f.fixture ? ["sync", "sample", "revoke"] : ["sync", "revoke"]).map(
+					(action) => (
+						<button
+							key={action}
+							type="button"
+							disabled={busy || f.state === "revoked"}
+							onClick={() =>
+								void act(async () => {
+									const r = await client.POST(`${base}/connections/{id}`, {
+										params: { path: { ...params.path, id: f.id } },
+										headers,
+										body: { action, attempt: crypto.randomUUID() },
+									});
+									check(r.response);
+								})
+							}
+						>
+							{action === "sync"
+								? "Sync now"
+								: action === "sample"
+									? "Simulate incoming item"
+									: "Revoke access"}
+						</button>
+					),
+				)}
+			</details>
+		</li>
+	);
 	return (
 		<section aria-label="Connections and routines" className="connections-hub">
 			<nav className="hub-switcher" aria-label="Automation views">
@@ -197,6 +242,7 @@ export function Integrations({ workspace, session }: Props) {
 										},
 									});
 									check(r.response);
+									if (sample) setShowSamples(true);
 									if (r.data?.url) window.location.assign(r.data.url);
 								});
 							}}
@@ -258,59 +304,19 @@ export function Integrations({ workspace, session }: Props) {
 						managed in Agents and runs
 					</p>
 				))}
-				<ul>
-					{view.feeds.map((f) => (
-						<li key={f.id}>
-							<strong>{f.label}</strong> · {names[f.provider]} ·{" "}
-							{f.fixture ? "Sample" : "Connected account"} · {f.resource} ·{" "}
-							{f.state}
-							<details>
-								<summary>Grant and sync</summary>
-								<p>{f.grantScope}</p>
-								<p>
-									{f.syncedAt
-										? `Last synchronized ${new Date(f.syncedAt).toLocaleString()}`
-										: f.state === "syncing"
-											? `First sync in progress · ${f.itemCount} items saved. Updates automatically.`
-											: "First sync pending"}
-								</p>
-								{(f.fixture
-									? ["sync", "sample", "revoke"]
-									: ["sync", "revoke"]
-								).map((action) => (
-									<button
-										key={action}
-										type="button"
-										disabled={busy || f.state === "revoked"}
-										onClick={() =>
-											void act(async () => {
-												const r = await client.POST(
-													`${base}/connections/{id}`,
-													{
-														params: { path: { ...params.path, id: f.id } },
-														headers,
-														body: { action, attempt: crypto.randomUUID() },
-													},
-												);
-												check(r.response);
-											})
-										}
-									>
-										{action === "sync"
-											? "Sync now"
-											: action === "sample"
-												? "Simulate incoming item"
-												: "Revoke access"}
-									</button>
-								))}
-							</details>
-						</li>
-					))}
-				</ul>
-				{view.feeds.length === 0 && view.taskGrants.length === 0 && (
-					<p>
-						No feed accounts connected yet. Choose an app above to get started.
-					</p>
+				<ul className="account-directory">{connected.map(accountRow)}</ul>
+				{samples.length > 0 && (
+					<details
+						className="sample-directory"
+						open={showSamples}
+						onToggle={(e) => setShowSamples(e.currentTarget.open)}
+					>
+						<summary>Sample accounts · {samples.length}</summary>
+						<ul className="account-directory">{samples.map(accountRow)}</ul>
+					</details>
+				)}
+				{connected.length === 0 && view.taskGrants.length === 0 && (
+					<p>Choose an app above to connect your first account.</p>
 				)}
 			</div>
 			<div id="connections-routines" hidden={pane !== "routines"}>

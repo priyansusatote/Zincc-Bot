@@ -118,7 +118,7 @@ export function Runners({ workspace, session }: Props) {
 		}
 	}
 	return (
-		<section aria-label="Customer runners">
+		<section aria-label="Device activity">
 			<p>
 				On your computer run{" "}
 				<code>node frontend/runner/local.mjs --browser</code>. To share a

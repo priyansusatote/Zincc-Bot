@@ -1,5 +1,9 @@
 # Zincc status
 
+## Workspace home and workflow entry, 5 December 2026
+
+The signed-in home opens a fresh draft with saved agents and outstanding decisions. The workflow library supports task search and reopening recent cases. Connected accounts and manual source briefings distinguish the user's own accounts from opt-in samples. [Implementation and acceptance](learning-notes/073-workspace-home.md)
+
 ## Chat actions, 5 December 2026
 
 Added a multi-account briefing available from chat discovery or a direct shortcut, plus an editable handoff from chat to a saved agent with a linked run receipt. Scope covers synced Gmail, Google Calendar and Slack, and the existing agent and team run modes. [Verification and limits](learning-notes/072-chat-actions.md)

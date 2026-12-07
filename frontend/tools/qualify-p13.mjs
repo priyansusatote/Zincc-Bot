@@ -195,9 +195,9 @@ try {
 		);
 	} else {
 		await page
-			.getByRole("button", { name: "Customer runners", exact: true })
+			.getByRole("button", { name: "My devices", exact: true })
 			.click();
-		const area = page.getByRole("region", { name: "Customer runners" });
+		const area = page.getByRole("region", { name: "Device activity" });
 		await area.getByRole("button", { name: "Create pairing code" }).click();
 		const code = (
 			await area

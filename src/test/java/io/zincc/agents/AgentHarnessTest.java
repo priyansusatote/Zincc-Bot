@@ -213,6 +213,31 @@ class AgentHarnessTest {
 	}
 
 	@Test
+	void homeProjectsVisibleAgentsAndOnlyTheCallersOutstandingWork() throws Exception {
+		var desk = UUID.randomUUID();
+		var org = UUID.randomUUID();
+		admin.update("INSERT INTO zincc.organization VALUES(?)", org);
+		admin.update("INSERT INTO zincc.workspace VALUES(?,?,'Desk')", desk, org);
+		admin.update("INSERT INTO zincc.workspace_membership VALUES(?,?,'owner'),(?,?,'member')", desk, owner, desk,
+				other);
+		var actor = new Scope(desk, owner);
+		var bot = UUID.randomUUID();
+		when(tasks.configured(actor)).thenReturn(true);
+		store.save(actor, bot, definition(0, true, null));
+		store.connect(actor, true);
+		var id = store.start(actor, bot, new Start(UUID.randomUUID(), "Review order", "create"));
+		assertThat(store.home(actor).reviews()).isEmpty();
+		assertThat(engine.advance(desk.toString(), owner.toString(), id.toString(), false)).isEqualTo("waiting");
+		assertThat(store.home(actor).reviews()).extracting(ReviewLink::id).containsExactly(id);
+		assertThat(store.home(actor).agents()).extracting(AgentLink::id).containsExactly(bot);
+		var colleague = new Scope(desk, other);
+		assertThat(store.home(colleague).agents()).isEmpty();
+		assertThat(store.home(colleague).reviews()).isEmpty();
+		store.decision(actor, id, "cancel", null);
+		assertThat(store.home(actor).reviews()).isEmpty();
+	}
+
+	@Test
 	void versionsAndOutboxRemainScopedAndDuplicateStartsDoNotRerun() {
 		UUID id = start("create");
 		assertThat(store.start(s, agent, new Start(id, "Buy apples", "create"))).isEqualTo(id);

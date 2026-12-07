@@ -241,7 +241,7 @@ async function main() {
 		console.log(
 			engine
 				? "Paired. Select this account under Agents and runs. Type pause, resume or quit."
-				: "Paired. Queue a job in Customer runners. Type pause, resume or quit.",
+				: "Paired. Queue a job in My devices. Type pause, resume or quit.",
 		);
 		while (!shutdown.signal.aborted) {
 			if (paused) {

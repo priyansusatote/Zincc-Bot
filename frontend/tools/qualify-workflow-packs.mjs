@@ -69,6 +69,8 @@ try {
 		exact: true,
 	});
 	for (const [id, fields] of Object.entries(samples)) {
+		if (!(await chooser.count()))
+			await page.locator(`button[data-workflow="${id}"]`).click();
 		await chooser.selectOption(id);
 		const form = page.locator("form").filter({
 			has: page.getByRole("button", { name: "Prepare for review" }),

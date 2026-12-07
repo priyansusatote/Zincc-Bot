@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BookingOffers } from "./BookingOffers";
 import { Research } from "./Research";
+import { ArrowLeft, ArrowUpRight, Search } from "lucide-react";
 import { client, type Session } from "./client";
 import type { components } from "./generated/api";
 
@@ -54,7 +55,9 @@ export function Workflows({
 	}
 	const [assistantNote, setAssistantNote] = useState("");
 	const [offerRevision, bumpOffers] = useState(0);
-	const [selected, select] = useState("sales");
+	const [selected, select] = useState("");
+	const [filter, setFilter] = useState("");
+	const jump = useRef("");
 	const [error, setError] = useState("");
 	const [filing, setFiling] = useState<{
 		id: string;
@@ -110,6 +113,28 @@ export function Workflows({
 		return () => ctl.abort();
 	}, [workspace, retry]);
 	const pack = view?.catalog.find((p) => p.id === selected);
+	const matches =
+		view?.catalog.filter((p) =>
+			(p.name + " " + p.description)
+				.toLowerCase()
+				.includes(filter.trim().toLowerCase()),
+		) ?? [];
+	function choosePack(id: string, caseId = "") {
+		select(id);
+		setFocus(caseId);
+		jump.current = caseId;
+		setAssistantNote("");
+		setReceiptNote("");
+		setError("");
+		setFiling(undefined);
+		setPrice(undefined);
+		newAttempt(crypto.randomUUID());
+	}
+	useEffect(() => {
+		if (!selected || !jump.current) return;
+		document.getElementById("case-" + jump.current)?.focus();
+		jump.current = "";
+	}, [selected]);
 	function saved(item: Case) {
 		if (item.pack === "booking") bumpOffers((n) => n + 1);
 		setView(
@@ -188,21 +213,79 @@ export function Workflows({
 				</p>
 			)}
 			{!view && !error && <p role="status">Loading workflow packs…</p>}
+			{view && !pack && (
+				<div className="workflow-library">
+					<label className="library-search">
+						<Search size={16} />
+						<span className="sr-only">Find a workflow</span>
+						<input
+							type="search"
+							value={filter}
+							placeholder="Find a workflow…"
+							onChange={(e) => setFilter(e.target.value)}
+						/>
+					</label>
+					{view.cases.length > 0 && !filter.trim() && (
+						<section className="recent-work">
+							<h3>Continue your work</h3>
+							{view.cases.slice(0, 3).map((c) => (
+								<button
+									type="button"
+									key={c.id}
+									onClick={() => choosePack(c.pack, c.id)}
+								>
+									<span>
+										<strong>{c.fields.reference || c.summary}</strong>
+										<small>
+											{view.catalog.find((p) => p.id === c.pack)?.name} ·{" "}
+											{stateNames[c.state] ?? c.state}
+										</small>
+									</span>
+									<ArrowUpRight size={16} />
+								</button>
+							))}
+						</section>
+					)}
+					<h3>Start a workflow</h3>
+					<div className="workflow-choices">
+						{matches.map((p) => (
+							<button
+								type="button"
+								data-workflow={p.id}
+								key={p.id}
+								onClick={() => choosePack(p.id)}
+							>
+								<strong>{p.name}</strong>
+								<span>{p.description}</span>
+								<ArrowUpRight size={15} />
+							</button>
+						))}
+					</div>
+					{!matches.length && (
+						<p role="status">
+							{view.catalog.length
+								? "No matching workflows."
+								: "No workflows available in this workspace."}
+						</p>
+					)}
+				</div>
+			)}
 			{view && pack && (
 				<>
+					<button
+						type="button"
+						className="library-back"
+						disabled={pending}
+						onClick={() => choosePack("")}
+					>
+						<ArrowLeft size={15} /> All workflows
+					</button>
 					<label>
 						Workflow pack
 						<select
 							value={selected}
 							disabled={pending}
-							onChange={(e) => {
-								select(e.target.value);
-								setAssistantNote("");
-								setReceiptNote("");
-								setFocus("");
-								setError("");
-								newAttempt(crypto.randomUUID());
-							}}
+							onChange={(e) => choosePack(e.target.value)}
 						>
 							{view.catalog.map((p) => (
 								<option key={p.id} value={p.id}>
@@ -495,7 +578,12 @@ export function Workflows({
 					<h3>Recent cases</h3>
 					{cases.length === 0 && <p>No cases for this pack yet.</p>}
 					{cases.map((c) => (
-						<details key={c.id} open={focus === c.id || undefined}>
+						<details
+							key={c.id}
+							id={"case-" + c.id}
+							tabIndex={-1}
+							open={focus === c.id || undefined}
+						>
 							<summary>
 								{c.fields.reference} · {stateNames[c.state]}
 							</summary>

@@ -124,6 +124,7 @@ class SessionSecurity {
 				.requestMatchers(HttpMethod.DELETE, "/api/workspaces/{workspaceId}/knowledge/{id}")
 				.authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/workspaces/{workspaceId}/agents",
+						"/api/workspaces/{workspaceId}/agents/home",
 						"/api/workspaces/{workspaceId}/agents/{id}/versions",
 						"/api/workspaces/{workspaceId}/agents/{id}/engines",
 						"/api/workspaces/{workspaceId}/agents/memory")

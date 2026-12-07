@@ -2,6 +2,7 @@
 
 | Topic | Coverage |
 | --- | --- |
+| Read models for a task-oriented home, navigation identity and explicit data transfer | Implemented with caller-scoped SQL and evaluated with PostgreSQL, browser journeys and a signed-in local workspace. [Component note](learning-notes/073-workspace-home.md) |
 | Multi-account authorization, idempotent run admission and optimistic concurrency | Implemented and tested with caller-scoped PostgreSQL fixtures and an editable chat-to-run journey in Edge. [Component report](learning-notes/072-chat-actions.md) |
 | Concurrent reservation, external write uncertainty and independent receipts | Implemented and evaluated using real PostgreSQL and CalDAV plus provider contract tests. [Workflow note](learning-notes/069-workflow-packs.md) |
 | Grounding a chat action in an authorized, revisioned report | Implemented and evaluated with a live model, a synthetic invoice and privacy regression tests. [Component report](learning-notes/068-dashboard-questions.md) |

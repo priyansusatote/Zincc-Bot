@@ -38,6 +38,11 @@ class AgentApi {
 		return store.view(scope(user, workspace));
 	}
 
+	@GetMapping("/home")
+	Home home(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace) {
+		return store.home(scope(user, workspace));
+	}
+
 	@PostMapping("/{id}/versions")
 	Map<String, Integer> save(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace,
 			@PathVariable UUID id, @RequestBody Definition definition) {

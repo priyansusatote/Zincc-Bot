@@ -8,14 +8,16 @@ export function Research({
 	refresh,
 	source,
 	onSelectCitation,
+	initialQuery = "",
 }: {
 	workspace: string;
 	session: Session;
 	refresh: () => void;
 	source: string;
 	onSelectCitation?: (url: string, quote: string) => void;
+	initialQuery?: string;
 }) {
-	const [query, setQuery] = useState("");
+	const [query, setQuery] = useState(initialQuery);
 	const [fresh, setFresh] = useState(false);
 	const [result, setResult] =
 		useState<components["schemas"]["ResearchAnswer"]>();
@@ -24,7 +26,7 @@ export function Research({
 	const active = useRef<AbortController | null>(null);
 	useEffect(() => () => active.current?.abort(), []);
 	async function search() {
-		if (active.current || !query.trim()) return;
+		if (active.current || !query.trim() || query.trim().length > 300) return;
 		const controller = new AbortController();
 		active.current = controller;
 		setBusy(true);
@@ -107,7 +109,13 @@ export function Research({
 					/>{" "}
 					Fetch fresh pages
 				</label>
-				<button type="submit" disabled={busy || !query.trim()}>
+				{query.trim().length > 300 && (
+					<p role="alert">Shorten your search to 300 characters.</p>
+				)}
+				<button
+					type="submit"
+					disabled={busy || !query.trim() || query.trim().length > 300}
+				>
 					{busy ? "Searching…" : "Search sources"}
 				</button>
 			</form>

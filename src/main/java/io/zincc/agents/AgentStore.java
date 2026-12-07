@@ -187,6 +187,27 @@ class AgentStore {
 			.orElse(new Connection(false, null, "", ""));
 	}
 
+	record AgentLink(UUID id, String name, int version) {
+	}
+
+	record ReviewLink(UUID id, String label, String state) {
+	}
+
+	record Home(List<AgentLink> agents, List<ReviewLink> reviews) {
+	}
+
+	Home home(Scope s) {
+		return authorized(s, () -> new Home(db.query("""
+				SELECT a.id,v.name,v.version FROM zincc.agent a JOIN zincc.agent_version v
+				ON v.agent_id=a.id AND v.version=a.version ORDER BY lower(v.name),a.id LIMIT 4
+				""", (r, n) -> new AgentLink(r.getObject(1, UUID.class), r.getString(2), r.getInt(3))), db.query("""
+				SELECT r.id,left(coalesce(nullif(a.title,''),r.goal),120),r.state
+				FROM zincc.agent_run r LEFT JOIN zincc.agent_action a ON a.run_id=r.id
+				WHERE r.state='waiting' OR (r.state='unknown' AND a.digest IS NOT NULL)
+				ORDER BY r.created_at,r.id LIMIT 3
+				""", (r, n) -> new ReviewLink(r.getObject(1, UUID.class), r.getString(2), r.getString(3)))));
+	}
+
 	View view(Scope s) {
 		return authorized(s, () -> new View(agents(" WHERE a.version=v.version ORDER BY v.name,a.id"), runs("""
 				WHERE r.state='waiting' OR (r.state='unknown' AND a.digest IS NOT NULL)

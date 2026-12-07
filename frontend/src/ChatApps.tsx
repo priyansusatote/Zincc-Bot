@@ -142,6 +142,7 @@ export function ChatApps({
 			</div>
 			{view === "briefing" && catalog ? (
 				<SourceBriefing
+					browseSamples
 					workspace={workspace}
 					session={session}
 					targets={catalog.sources.map((s) => ({ ...s, sample: s.fixture }))}

@@ -4,6 +4,7 @@ import { notifyTurn } from "./DeviceClient";
 import { AgentMemory } from "./AgentMemory";
 import { VersionHistory } from "./VersionHistory";
 import { EnginePicker } from "./EnginePicker";
+import type { AgentDestination } from "./WorkspaceHome";
 import { client, check, type Session } from "./client";
 import type { components } from "./generated/api";
 const base = "/api/workspaces/{workspaceId}/agents" as const;
@@ -13,6 +14,7 @@ type Props = {
 	session: Session;
 	refresh: () => void;
 	initialGoal?: string;
+	destination?: AgentDestination;
 };
 type Run = View["runs"][number];
 function needsDecision(run: Run) {
@@ -33,10 +35,15 @@ export function Agents({
 	session,
 	refresh,
 	initialGoal = "",
+	destination,
 }: Props) {
 	const [view, setView] = useState<View>();
-	const [id, select] = useState("");
-	const [selectedVersion, setSelectedVersion] = useState(0);
+	const [id, select] = useState(
+		destination && "agent" in destination ? destination.agent.id : "",
+	);
+	const [selectedVersion, setSelectedVersion] = useState(
+		destination && "agent" in destination ? destination.agent.version : 0,
+	);
 	const [creating, setCreating] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
@@ -52,6 +59,21 @@ export function Agents({
 	const displayed = useRef(0);
 	const attempt = useRef("");
 	const alive = useRef(true);
+	const awaitingJump = useRef(
+		destination && "run" in destination ? destination.run : "",
+	);
+	useEffect(() => {
+		if (!view || !awaitingJump.current) return;
+		const row = document.getElementById("run-" + awaitingJump.current);
+		awaitingJump.current = "";
+		if (row) {
+			row.focus();
+			row.scrollIntoView({ block: "center" });
+		} else
+			setError(
+				"This request has moved out of recent activity. Check the current review list.",
+			);
+	}, [view]);
 	const load = useCallback(
 		async (signal?: AbortSignal) => {
 			const requestNumber = ++issued.current;

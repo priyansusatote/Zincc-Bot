@@ -13,12 +13,15 @@ export function SourceBriefing({
 	workspace,
 	session,
 	targets,
+	browseSamples = false,
 }: {
 	workspace: string;
 	session: Session;
 	targets: Schema["DiscoveryTarget"][];
+	browseSamples?: boolean;
 }) {
 	const [selected, select] = useState<string[]>([]);
+	const [includeSamples, setIncludeSamples] = useState(false);
 	const [entries, setEntries] = useState<Schema["BriefingEntry"][]>();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
@@ -69,39 +72,69 @@ export function SourceBriefing({
 			{!targets.length && (
 				<p>Connect Gmail, Google Calendar or Slack to build a briefing.</p>
 			)}
+			{browseSamples && targets.some((t) => t.sample) && (
+				<label className="sample-toggle">
+					<input
+						type="checkbox"
+						checked={includeSamples}
+						disabled={busy}
+						onChange={(e) => {
+							setIncludeSamples(e.target.checked);
+							select((old) =>
+								old.filter((id) =>
+									targets.some((t) => t.id === id && !t.sample),
+								),
+							);
+							setEntries(undefined);
+							setError("");
+						}}
+					/>
+					Show sample accounts
+				</label>
+			)}
+			{browseSamples &&
+				targets.length > 0 &&
+				targets.every((t) => t.sample) &&
+				!includeSamples && (
+					<p>Connect your own account or explore a sample briefing.</p>
+				)}
 			<div className="briefing-sources">
-				{targets.map((t) => {
-					const provider = providers[t.provider as keyof typeof providers];
-					const Icon = provider?.icon ?? Mail;
-					const checked = selected.includes(t.id);
-					return (
-						<label key={t.id} className="briefing-source">
-							<Icon size={18} aria-hidden="true" />
-							<span>
-								<strong>{t.label}</strong>
-								<small>
-									{provider?.name ?? t.provider}
-									{t.sample ? " · sample" : ""}
-									{!t.ready ? " · needs sync" : ""}
-								</small>
-							</span>
-							<input
-								type="checkbox"
-								checked={checked}
-								disabled={
-									busy || !t.ready || (!checked && selected.length >= 6)
-								}
-								onChange={() => {
-									setEntries(undefined);
-									setError("");
-									select((old) =>
-										checked ? old.filter((id) => id !== t.id) : [...old, t.id],
-									);
-								}}
-							/>
-						</label>
-					);
-				})}
+				{targets
+					.filter((t) => !browseSamples || includeSamples || !t.sample)
+					.map((t) => {
+						const provider = providers[t.provider as keyof typeof providers];
+						const Icon = provider?.icon ?? Mail;
+						const checked = selected.includes(t.id);
+						return (
+							<label key={t.id} className="briefing-source">
+								<Icon size={18} aria-hidden="true" />
+								<span>
+									<strong>{t.label}</strong>
+									<small>
+										{provider?.name ?? t.provider}
+										{t.sample ? " · sample" : ""}
+										{!t.ready ? " · needs sync" : ""}
+									</small>
+								</span>
+								<input
+									type="checkbox"
+									checked={checked}
+									disabled={
+										busy || !t.ready || (!checked && selected.length >= 6)
+									}
+									onChange={() => {
+										setEntries(undefined);
+										setError("");
+										select((old) =>
+											checked
+												? old.filter((id) => id !== t.id)
+												: [...old, t.id],
+										);
+									}}
+								/>
+							</label>
+						);
+					})}
 			</div>
 			<button
 				type="button"

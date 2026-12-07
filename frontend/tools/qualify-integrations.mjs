@@ -41,6 +41,8 @@ try {
 		await row(label).filter({ hasText: "ready" }).waitFor();
 	}
 	await panel.getByRole("heading", { name: "Connected accounts" }).waitFor();
+	const samples = panel.locator("details.sample-directory:not([open]) > summary");
+	if (await samples.count()) await samples.click();
 	await account("gmail", name("inbox"));
 	await account("slack", name("channel"));
 	await account("calendar", name("calendar"));

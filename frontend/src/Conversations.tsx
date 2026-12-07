@@ -21,6 +21,7 @@ import {
 	useState,
 } from "react";
 import { WorkspaceSearch } from "./WorkspaceSearch";
+import { WorkspaceHome, type AgentDestination } from "./WorkspaceHome";
 import { ToolBoundary } from "./ToolBoundary";
 import {
 	ArrowUp,
@@ -113,7 +114,7 @@ const destinations = [
 		title: "Connections and routines",
 		icon: Plug,
 	},
-	{ id: "runners", label: "Customer runners", title: "Devices", icon: Monitor },
+	{ id: "runners", label: "My devices", title: "Devices", icon: Monitor },
 	{
 		id: "workflows",
 		label: "Workflow packs",
@@ -197,6 +198,8 @@ export function Conversations({
 	}
 	const [menu, setMenu] = useState(false);
 	const [handoffGoal, setHandoffGoal] = useState("");
+	const [agentDestination, setAgentDestination] = useState<AgentDestination>();
+	const [searchDraft, setSearchDraft] = useState("");
 	const menuButton = useRef<HTMLButtonElement>(null);
 	const stageHeading = useRef<HTMLElement>(null);
 	function navigate(destination: Destination, threadId?: string) {
@@ -210,6 +213,8 @@ export function Conversations({
 		if (threadId || destination !== "chat") detach();
 		if (threadId) setId(threadId);
 		setHandoffGoal("");
+		setAgentDestination(undefined);
+		setSearchDraft("");
 		setActive(destination);
 		setMenu(false);
 		requestAnimationFrame(() => stageHeading.current?.focus());
@@ -224,11 +229,7 @@ export function Conversations({
 			.then((d) => {
 				if (controller.signal.aborted) return;
 				setIndex(d);
-				setId(
-					location.hash.startsWith("#selection=")
-						? crypto.randomUUID()
-						: (d.threads[0]?.id ?? crypto.randomUUID()),
-				);
+				setId(crypto.randomUUID());
 			})
 			.catch((e) => {
 				if (controller.signal.aborted) return;
@@ -310,21 +311,39 @@ export function Conversations({
 					<Plus size={17} /> New conversation
 				</button>
 				<nav aria-label="Workspace tools">
-					<h2>Workspace</h2>
-					{destinations
-						.filter((d) => enabled[d.id])
-						.map((d) => (
-							<button
-								type="button"
-								key={d.id}
-								data-destination={d.id}
-								aria-current={active === d.id ? "page" : undefined}
-								onClick={() => navigate(d.id)}
-							>
-								<d.icon size={17} />
-								{d.label}
-							</button>
-						))}
+					{[
+						{
+							label: "Workspace",
+							ids: ["chat", "agents", "integrations", "workflows"],
+						},
+						{
+							label: "Tools",
+							ids: ["research", "knowledge", "studio", "runners"],
+						},
+					].map((group) => {
+						const available = group.ids.flatMap((id) =>
+							destinations.filter((d) => d.id === id && enabled[d.id]),
+						);
+						return (
+							available.length > 0 && (
+								<div className="nav-group" key={group.label}>
+									<h2>{group.label}</h2>
+									{available.map((d) => (
+										<button
+											type="button"
+											key={d.id}
+											data-destination={d.id}
+											aria-current={active === d.id ? "page" : undefined}
+											onClick={() => navigate(d.id)}
+										>
+											<d.icon size={17} />
+											{d.label}
+										</button>
+									))}
+								</div>
+							)
+						);
+					})}
 				</nav>
 				<details className="history" open>
 					<summary>
@@ -411,49 +430,74 @@ export function Conversations({
 									}
 								: undefined
 						}
-						shortcuts={(openBriefing) => (
-							<div className="shortcuts">
-								{enabled.integrations && (
-									<button type="button" onClick={openBriefing}>
-										<Plug />
-										<span>
-											<strong>Brief my workspace</strong>
-											<small>Mail, calendar and Slack</small>
-										</span>
-										<ArrowUpRight />
-									</button>
-								)}
+						shortcuts={(openBriefing, draft) => (
+							<>
+								<div className="shortcuts">
+									{enabled.integrations && (
+										<button type="button" onClick={openBriefing}>
+											<Plug />
+											<span>
+												<strong>Brief my workspace</strong>
+												<small>Mail, calendar and Slack</small>
+											</span>
+											<ArrowUpRight />
+										</button>
+									)}
+									{enabled.agents && (
+										<button
+											type="button"
+											onClick={() => {
+												navigate("agents");
+												setHandoffGoal(draft);
+											}}
+										>
+											<Bot />
+											<span>
+												<strong>Run an agent</strong>
+												<small>Delegate a task</small>
+											</span>
+											<ArrowUpRight />
+										</button>
+									)}
+									{enabled.research && (
+										<button
+											type="button"
+											onClick={() => {
+												navigate("research");
+												setSearchDraft(draft);
+											}}
+										>
+											<Compass />
+											<span>
+												<strong>Research a topic</strong>
+												<small>Find public sources</small>
+											</span>
+											<ArrowUpRight />
+										</button>
+									)}
+									{enabled.knowledge && (
+										<button type="button" onClick={() => navigate("knowledge")}>
+											<FileText />
+											<span>
+												<strong>Explore a PDF</strong>
+												<small>Open your document library</small>
+											</span>
+											<ArrowUpRight />
+										</button>
+									)}
+								</div>
 								{enabled.agents && (
-									<button type="button" onClick={() => navigate("agents")}>
-										<Bot />
-										<span>
-											<strong>Run an agent</strong>
-											<small>Delegate a task</small>
-										</span>
-										<ArrowUpRight />
-									</button>
+									<WorkspaceHome
+										workspace={workspace}
+										all={() => navigate("agents")}
+										open={(target) => {
+											navigate("agents");
+											setAgentDestination(target);
+											if ("agent" in target) setHandoffGoal(draft);
+										}}
+									/>
 								)}
-								{enabled.research && (
-									<button type="button" onClick={() => navigate("research")}>
-										<Compass />
-										<span>
-											<strong>Research a topic</strong>
-											<small>Find public sources</small>
-										</span>
-										<ArrowUpRight />
-									</button>
-								)}
-								{enabled.knowledge && (
-									<button type="button" onClick={() => navigate("knowledge")}>
-										<FileText />
-										<span>
-											<strong>Explore a PDF</strong>
-											<small>Open your document library</small>
-										</span>
-										<ArrowUpRight />
-									</button>
-								)}
-							</div>
+							</>
 						)}
 					/>
 				</div>
@@ -482,7 +526,11 @@ export function Conversations({
 								fallback={<p role="status">Opening {current.title}…</p>}
 							>
 								{active === "agents" && (
-									<Agents {...props} initialGoal={handoffGoal} />
+									<Agents
+										{...props}
+										destination={agentDestination}
+										initialGoal={handoffGoal}
+									/>
 								)}
 								{active === "runners" && <Runners {...props} />}
 								{active === "knowledge" && (
@@ -523,6 +571,7 @@ export function Conversations({
 								)}
 								{active === "research" && (
 									<Research
+										initialQuery={searchDraft}
 										{...props}
 										source={index.researchSource ?? "English Wikipedia"}
 									/>
@@ -562,7 +611,7 @@ function Thread({
 	presets: Record<string, string>;
 	saved: (id: string, title: string) => void;
 	existing: boolean;
-	shortcuts: (openBriefing: () => void) => React.ReactNode;
+	shortcuts: (openBriefing: () => void, draft: string) => React.ReactNode;
 	assignGoal?: (goal: string) => void;
 	appsEnabled: boolean;
 	active: boolean;
@@ -576,6 +625,8 @@ function Thread({
 	const [view, setView] = useState<Snapshot>(empty);
 	const [ready, setReady] = useState(!existing);
 	const [question, setQuestion] = useState("");
+	const modelControl = useRef<HTMLSelectElement>(null);
+	const [needsModel, setNeedsModel] = useState(false);
 	const [sending, setSending] = useState(false);
 	const [retry, setRetry] = useState<Command>();
 	const [error, setError] = useState("");
@@ -642,6 +693,11 @@ function Thread({
 	}, [workspace, id, existing, follow, reload, refresh, saved, session]);
 	async function send() {
 		if (sending || discovery.busy) return;
+		if (!retry && !route) {
+			setNeedsModel(true);
+			modelControl.current?.focus();
+			return;
+		}
 		const cmd = retry ?? {
 			turnId: crypto.randomUUID(),
 			revision: view.revision,
@@ -780,8 +836,6 @@ function Thread({
 							connect={manageApps}
 						/>
 					)
-				) : routes.length === 0 ? (
-					<p className="no-route">Configure a model route to send a message.</p>
 				) : (
 					<form
 						className="composer"
@@ -804,7 +858,7 @@ function Thread({
 							onKeyDown={(e) => {
 								if (
 									e.key === "Enter" &&
-									(e.ctrlKey || e.metaKey) &&
+									!e.shiftKey &&
 									!e.nativeEvent.isComposing
 								) {
 									e.preventDefault();
@@ -857,7 +911,7 @@ function Thread({
 									<Plug size={15} aria-hidden="true" /> Connected apps
 								</button>
 							)}
-							{appsEnabled && (
+							{appsEnabled && routes.length > 0 && (
 								<label className="discovery-mode">
 									<input
 										type="checkbox"
@@ -871,29 +925,38 @@ function Thread({
 									Find apps automatically
 								</label>
 							)}
-							<label className="model-control">
-								<Layers size={15} />
-								<span className="sr-only">Model route</span>
-								<select
-									value={route}
-									disabled={sending || discovery.busy || !!retry}
-									onChange={(e) => setRoute(e.target.value)}
-								>
-									<option value="">Choose a model</option>
-									{Object.entries(presets).map(([name, model]) => (
-										<option key={name} value={`@${name}`}>
-											{name} · {model}
-										</option>
-									))}
-									{routes.map((r) => (
-										<option key={r}>{r}</option>
-									))}
-								</select>
-								<ChevronDown size={13} />
-							</label>
+							{routes.length > 0 && (
+								<label className="model-control">
+									<Layers size={15} />
+									<span className="sr-only">Model route</span>
+									<select
+										ref={modelControl}
+										aria-describedby={
+											needsModel && !route ? "model-help" : undefined
+										}
+										value={route}
+										disabled={sending || discovery.busy || !!retry}
+										onChange={(e) => {
+											setRoute(e.target.value);
+											setNeedsModel(false);
+										}}
+									>
+										<option value="">Choose a model</option>
+										{Object.entries(presets).map(([name, model]) => (
+											<option key={name} value={`@${name}`}>
+												{name} · {model}
+											</option>
+										))}
+										{routes.map((r) => (
+											<option key={r}>{r}</option>
+										))}
+									</select>
+									<ChevronDown size={13} />
+								</label>
+							)}
 							<button
 								className="send"
-								title="Send message (Ctrl or Command + Enter)"
+								title="Send message (Enter). Shift + Enter adds a line."
 								type="submit"
 								aria-label={
 									sending
@@ -903,18 +966,29 @@ function Thread({
 											: "Send message"
 								}
 								disabled={
+									!routes.length ||
 									!ready ||
 									sending ||
 									discovery.busy ||
 									(!retry &&
 										(view.turns.at(-1)?.state === "running" ||
-											!question.trim() ||
-											!route))
+											!question.trim()))
 								}
 							>
 								{retry ? "Retry" : <ArrowUp size={19} />}
 							</button>
 						</div>
+						{needsModel && !route && (
+							<p role="status" id="model-help">
+								Choose which model may receive this conversation, then send your
+								message.
+							</p>
+						)}
+						{!routes.length && (
+							<p className="no-route">
+								Chat needs a configured model. You can still draft a task here.
+							</p>
+						)}
 					</form>
 				)}
 				{!fresh && routes.length === 0 && appsEnabled && !usingApps && (
@@ -922,10 +996,11 @@ function Thread({
 						Open source briefing
 					</button>
 				)}
-				{fresh &&
+				{active &&
+					fresh &&
 					!usingApps &&
 					!discovery.visible &&
-					shortcuts(() => setUsingApps("briefing"))}
+					shortcuts(() => setUsingApps("briefing"), question)}
 				{route && !usingApps && (
 					<small className="route-note">
 						The selected model receives your message and recent completed turns.

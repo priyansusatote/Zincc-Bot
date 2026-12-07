@@ -1,5 +1,7 @@
 # Zincc architecture
 
+The workspace home makes a bounded, read-only query under the same PostgreSQL membership and row-security rules as the agent workspace. Its response contains navigation data for four saved agents and three outstanding decisions. Selecting a row opens the existing run or definition and rechecks access there. [Design and verification](docs/learning-notes/073-workspace-home.md)
+
 Source briefings validate up to six selected feeds inside one caller-scoped PostgreSQL transaction. Chat delegation carries a draft into the existing agent harness. Run admission checks the selected agent version and commits the run and its outbox entry together. [Decision and concurrency semantics](docs/architecture-decisions/0028-chat-action-handoff.md)
 
 The workbench keeps the explicit model selection in the mounted workspace and the draft in its thread. Switching workspaces resets both. The connector view reuses one authorized snapshot across Apps, Routines and Receipts. [Workbench state and interaction](docs/learning-notes/071-workbench-redesign.md)
