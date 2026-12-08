@@ -32,5 +32,6 @@ The table tracks adoption by component. Initial research was completed on 14 Nov
 | [0026](0026-workflow-receipts.md) | Keep case review, transactional reservations and provider read-back distinct | Adopted for P15 |
 | [0027](0027-model-output-contracts.md) | Decode bounded model proposals before feature-specific validation | Adopted in the local workbench |
 | [0028](0028-chat-action-handoff.md) | Read selected accounts together and bind a chat handoff to the selected agent version | Adopted in the local workbench |
+| [0029](0029-daily-briefing-schedules.md) | Schedule the reviewed briefing and reuse its private worker and receipt rules | Adopted in the local workbench |
 
 Future ADRs must state context/problem, decision, alternatives, trade-offs, consequences, and verification. A library name alone is not a design decision.

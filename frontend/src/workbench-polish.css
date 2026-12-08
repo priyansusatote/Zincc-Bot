@@ -1064,6 +1064,158 @@ kbd {
 	gap: clamp(14px, 2vw, 28px);
 	margin: 24px 0 8px;
 }
+.shortcuts .briefing-shortcut {
+	border-color: color-mix(in srgb, var(--mint) 55%, var(--line));
+	background: linear-gradient(110deg, var(--soft), var(--surface));
+}
+.briefing-title,
+.daily-brief header {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+.briefing-title > button,
+.daily-schedule header > small {
+	margin-inline-start: auto;
+}
+.compose-area .chat-apps:has(.daily-brief) {
+	max-height: min(74dvh, 740px);
+}
+.daily-brief {
+	display: grid;
+	gap: 16px;
+	min-width: 0;
+	padding: 8px 0;
+}
+.daily-brief h3,
+.daily-brief h4,
+.daily-brief p {
+	margin: 0;
+}
+.daily-brief form,
+.daily-schedule,
+.daily-brief fieldset,
+.daily-brief label:not(.sample-toggle) {
+	display: grid;
+	gap: 8px;
+}
+.daily-brief form {
+	gap: 16px;
+}
+.daily-brief fieldset {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+.daily-fields {
+	display: grid;
+	grid-template-columns: minmax(100px, 1fr) minmax(140px, 2fr);
+	gap: 12px;
+}
+.daily-brief input:not([type="checkbox"]) {
+	width: 100%;
+	min-width: 0;
+	padding: 9px 12px;
+	background: var(--surface);
+	color: var(--ink);
+	border: 1px solid var(--control-border);
+	border-radius: 8px;
+}
+.daily-brief > button,
+.daily-brief form > button,
+.briefing-results > button {
+	justify-self: start;
+}
+.daily-schedule {
+	border: 1px solid var(--line);
+	background: var(--surface);
+	border-radius: 16px;
+	padding: clamp(14px, 3vw, 24px);
+	gap: 16px;
+	overflow-wrap: anywhere;
+}
+.daily-schedule h4 {
+	font-size: clamp(18px, 2vw, 24px);
+	letter-spacing: -0.03em;
+}
+.daily-clock {
+	display: grid;
+	place-items: center;
+	background: var(--soft);
+	color: var(--mint);
+	width: 34px;
+	height: 34px;
+	border-radius: 10px;
+}
+.daily-schedule .schedule-status {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 9px;
+	border: 1px solid var(--line);
+	border-radius: 18px;
+}
+.schedule-status::before {
+	content: "";
+	background: var(--muted);
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+}
+.schedule-status[data-active="true"]::before {
+	background: var(--mint);
+}
+.schedule-facts {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px 32px;
+	margin: 0;
+}
+.schedule-facts dt,
+.daily-edition small {
+	color: var(--muted);
+	font-size: 12px;
+}
+.schedule-facts dd {
+	margin: 2px 0 0;
+	font-weight: 530;
+}
+.daily-edition {
+	order: 1;
+	background: var(--soft);
+	border-radius: 10px;
+	padding: 14px 16px;
+}
+.daily-edition h5 {
+	margin: 0 0 2px;
+	font-size: 15px;
+}
+.daily-edition .daily-receipt {
+	margin-top: 9px;
+}
+.daily-schedule > .app-actions {
+	order: 2;
+	justify-content: flex-start;
+	gap: 10px;
+}
+.daily-permissions,
+.daily-schedule small {
+	font-size: 13px;
+	color: var(--muted);
+}
+.daily-receipt {
+	white-space: pre-wrap;
+	line-height: 1.55;
+}
+@media (max-width: 500px) {
+	.daily-fields {
+		grid-template-columns: 1fr;
+	}
+	.briefing-title > button {
+		margin-inline-start: 0;
+	}
+}
 .work-desk section {
 	min-width: 0;
 	border-top: 1px solid var(--line);
@@ -1251,6 +1403,26 @@ kbd {
 }
 .briefing-results li + li {
 	margin-top: 6px;
+}
+.briefing-results li:has(.brief-follow) {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 6px 12px;
+	justify-content: space-between;
+	border-bottom: 1px solid var(--line);
+	padding: 6px 0;
+}
+.briefing-results ul:has(.brief-follow) {
+	padding-inline-start: 0;
+}
+.briefing-results .brief-follow {
+	color: var(--mint);
+	background: transparent;
+	border: 0;
+	font-size: 12px;
+	text-decoration: underline;
+	text-underline-offset: 3px;
 }
 .handoff blockquote {
 	white-space: pre-wrap;

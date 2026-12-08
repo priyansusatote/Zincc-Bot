@@ -2360,6 +2360,169 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/integrations/briefing-schedules": {
+      "get": {
+        "operationId": "dailyBriefings",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefingScheduleDirectory"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Workspace unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "saveBriefingSchedule",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid schedule"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Workspace unavailable"
+          },
+          "409": {
+            "description": "Selection or permissions changed"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BriefingScheduleDraft"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{workspaceId}/integrations/briefing-schedules/{id}/latest": {
+      "get": {
+        "operationId": "latestDailyBriefing",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "state": {
+                        "type": "string"
+                      },
+                      "receipt": {
+                        "type": "string"
+                      },
+                      "created_at": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "name",
+                      "state",
+                      "receipt",
+                      "created_at"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Workspace unavailable"
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/integrations/chat-briefing": {
       "post": {
         "operationId": "readSourceBriefing",
@@ -5554,6 +5717,111 @@
             }
           }
         }
+      },
+      "BriefingSchedule": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "paused": {
+            "type": "boolean"
+          },
+          "nextTime": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "sample": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "time",
+          "zone",
+          "paused",
+          "nextTime",
+          "sample"
+        ]
+      },
+      "BriefingScheduleDirectory": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "$ref": "#/components/schemas/Skill"
+          },
+          "installed": {
+            "type": "boolean"
+          },
+          "schedules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BriefingSchedule"
+            }
+          }
+        },
+        "required": [
+          "skill",
+          "installed",
+          "schedules"
+        ]
+      },
+      "BriefingScheduleDraft": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "time": {
+            "type": "string"
+          },
+          "zone": {
+            "type": "string"
+          },
+          "feeds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "minItems": 1,
+            "maxItems": 4,
+            "uniqueItems": true
+          },
+          "version": {
+            "type": "integer"
+          },
+          "digest": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "time",
+          "zone",
+          "feeds",
+          "version",
+          "digest"
+        ]
       },
       "BriefingEntry": {
         "type": "object",

@@ -26,10 +26,13 @@ class IntegrationApi {
 
 	private final Routines routines;
 
+	private final BriefingSchedules schedules;
+
 	IntegrationApi(SessionPrincipal principals, IntegrationStore store, Routines routines) {
 		this.principals = principals;
 		this.store = store;
 		this.routines = routines;
+		this.schedules = new BriefingSchedules(store, routines);
 	}
 
 	private Scope scope(OidcUser user, UUID workspace) {
@@ -143,6 +146,24 @@ class IntegrationApi {
 	Map<String, UUID> create(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace,
 			@RequestBody Routines.Create c) {
 		return Map.of("id", routines.create(scope(user, workspace), c));
+	}
+
+	@GetMapping(BASE + "/briefing-schedules")
+	BriefingSchedules.Directory briefingSchedules(@AuthenticationPrincipal OidcUser user,
+			@PathVariable UUID workspace) {
+		return schedules.directory(scope(user, workspace));
+	}
+
+	@PostMapping(BASE + "/briefing-schedules")
+	Map<String, UUID> scheduleBriefing(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace,
+			@RequestBody BriefingSchedules.Draft draft) {
+		return Map.of("id", schedules.save(scope(user, workspace), draft));
+	}
+
+	@GetMapping(BASE + "/briefing-schedules/{id}/latest")
+	List<Map<String, Object>> latestBriefing(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace,
+			@PathVariable UUID id) {
+		return store.scoped(scope(user, workspace), () -> routines.history(id));
 	}
 
 	record Action(String action, UUID attempt) {

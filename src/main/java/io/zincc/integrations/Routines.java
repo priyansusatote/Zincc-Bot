@@ -65,6 +65,10 @@ class Routines {
 	}
 
 	UUID create(Scope s, Create c) {
+		return create(s, c, UUID.randomUUID());
+	}
+
+	UUID create(Scope s, Create c, UUID id) {
 		return store.scoped(s, () -> {
 			store.lock(s);
 			var skill = installed(c.skill, c.version);
@@ -96,19 +100,20 @@ class Routines {
 				if (c.feeds.isEmpty() || c.document != null || c.dashboard != null)
 					throw bad("Select connections for this briefing");
 				var available = store.feeds();
-				for (UUID id : c.feeds)
+				for (UUID feedId : c.feeds)
 					if (available.stream()
-						.noneMatch(f -> f.id().equals(id) && !f.state().equals("revoked")
+						.noneMatch(f -> f.id().equals(feedId) && !f.state().equals("revoked")
 								&& skill.permissions().contains(f.provider())))
 						throw bad("Connection outside grant");
 			}
-			UUID id = UUID.randomUUID();
-			store.db.update(
-					"INSERT INTO zincc.routine(id,workspace_id,owner_id,name,package,version,digest,trigger_kind,zone,local_time,feeds,document_id,dashboard_id,next_time) VALUES(?,?,?,?,?,?,?,?,?,CAST(? AS time),CAST(? AS uuid[]),?,?,?)",
+			int inserted = store.db.update(
+					"INSERT INTO zincc.routine(id,workspace_id,owner_id,name,package,version,digest,trigger_kind,zone,local_time,feeds,document_id,dashboard_id,next_time) VALUES(?,?,?,?,?,?,?,?,?,CAST(? AS time),CAST(? AS uuid[]),?,?,?) ON CONFLICT(id) DO NOTHING",
 					id, s.workspace(), s.owner(), c.name.strip(), c.skill, c.version, skill.digest(), c.trigger,
 					zone.getId(), time.toString(),
 					"{" + String.join(",", c.feeds.stream().map(UUID::toString).toList()) + "}", c.document,
 					c.dashboard, c.trigger.equals("daily") ? Timestamp.from(next(Instant.now(), zone, time)) : null);
+			if (inserted != 1)
+				throw conflict("Schedule identity changed");
 			return id;
 		});
 	}
@@ -238,6 +243,10 @@ class Routines {
 	}
 
 	List<Map<String, Object>> history() {
+		return history(null);
+	}
+
+	List<Map<String, Object>> history(UUID dailyBriefing) {
 		return store.db.queryForList(
 				"""
 						SELECT j.id,r.name,j.cause,j.state,j.created_at,
@@ -245,8 +254,11 @@ class Routines {
 						 THEN 'Dashboard removed'
 						 WHEN EXISTS(SELECT 1 FROM zincc.feed f WHERE f.id=ANY(j.used_feeds) AND (f.state<>'ready' OR f.synced_at IS NULL OR f.synced_at<now()-interval '10 minutes')) THEN 'Source access pending or withdrawn'
 						 ELSE j.receipt END receipt
-						FROM zincc.routine_run j JOIN zincc.routine r ON r.id=j.routine_id ORDER BY j.created_at DESC LIMIT 50
-						""");
+						FROM zincc.routine_run j JOIN zincc.routine r ON r.id=j.routine_id
+						"""
+						+ (dailyBriefing == null ? " ORDER BY j.created_at DESC,j.id LIMIT 50"
+								: " WHERE r.id=? AND r.package='briefing' AND r.trigger_kind='daily' ORDER BY j.created_at DESC,j.id LIMIT 1"),
+				dailyBriefing == null ? new Object[0] : new Object[] { dailyBriefing });
 	}
 
 	@Scheduled(fixedDelayString = "${zincc.integrations.poll-ms:3000}")

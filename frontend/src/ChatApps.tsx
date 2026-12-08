@@ -27,6 +27,8 @@ type Props = {
 	setQuestion: (s: string) => void;
 	initialRoute: string;
 	initialView?: "account" | "briefing";
+	initialSchedules?: boolean;
+	assignGoal?: (goal: string) => void;
 	close: () => void;
 	connect: () => void;
 };
@@ -38,6 +40,8 @@ export function ChatApps({
 	setQuestion,
 	initialRoute,
 	initialView = "account",
+	initialSchedules = false,
+	assignGoal,
 	close,
 	connect,
 }: Props) {
@@ -115,34 +119,42 @@ export function ChatApps({
 	return (
 		<section className="chat-apps" aria-label="Connected apps">
 			<div className="app-actions">
-				<strong>Ask a connected app</strong>
+				<strong>
+					{initialView === "briefing"
+						? "Workspace briefing"
+						: "Ask a connected app"}
+				</strong>
 				<button type="button" onClick={close}>
 					Back to chat
 				</button>
 			</div>
-			<div className="app-actions">
-				{(["account", "briefing", "github"] as const).map((tool) => (
-					<button
-						key={tool}
-						type="button"
-						aria-pressed={view === tool}
-						disabled={busy}
-						onClick={() => {
-							setView(tool);
-							setResult(undefined);
-						}}
-					>
-						{tool === "github"
-							? "GitHub issues"
-							: tool === "briefing"
-								? "Source briefing"
-								: "Single account"}
-					</button>
-				))}
-			</div>
+			{initialView !== "briefing" && (
+				<div className="app-actions">
+					{(["account", "briefing", "github"] as const).map((tool) => (
+						<button
+							key={tool}
+							type="button"
+							aria-pressed={view === tool}
+							disabled={busy}
+							onClick={() => {
+								setView(tool);
+								setResult(undefined);
+							}}
+						>
+							{tool === "github"
+								? "GitHub issues"
+								: tool === "briefing"
+									? "Source briefing"
+									: "Single account"}
+						</button>
+					))}
+				</div>
+			)}
 			{view === "briefing" && catalog ? (
 				<SourceBriefing
+					assignGoal={assignGoal}
 					browseSamples
+					initialSchedules={initialSchedules}
 					workspace={workspace}
 					session={session}
 					targets={catalog.sources.map((s) => ({ ...s, sample: s.fixture }))}

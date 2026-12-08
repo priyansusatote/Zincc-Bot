@@ -26,6 +26,8 @@ In **Connections and routines**, the app picker names each supported action. Sel
 
 ## Chat to action
 
+**Make a morning briefing.** Open **Brief my workspace**, select your accounts and build the preview. Choose **Make this daily**, review the name, accounts, reader permissions, time and zone, then confirm. Up to four accounts can run daily. **My daily briefings** shows the next scheduled time, latest receipt and pause/resume controls. The home shortcut shows the next active personal schedule. Sample schedules have their own switch. **Back to briefing** returns to the one-time reader. To act on one preview item, choose **Delegate follow-up**, select an agent and review the goal before starting.
+
 In **Chat**, leave **Find apps automatically** on and ask “Catch me up on mail and Slack.” If discovery identifies both connected providers, select the accounts and choose **Build briefing**. For a direct read, open **New conversation → Brief my workspace** or **Connected apps → Source briefing**. The direct path needs a fresh sync and works without inference. Each group shows its source, sample status and last sync. To refresh a stale account, use **Connections and routines**, then reopen the briefing or choose **Refresh accounts**.
 
 “What’s in my inbox?” offers a single-account read. A linked GitHub repository can return open issues, or prepare an issue for explicit approval. Turn off **Find apps automatically** for ordinary chat.

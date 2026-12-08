@@ -2,6 +2,7 @@
 
 | Topic | Coverage |
 | --- | --- |
+| Turning a reviewed read into recurring work, retry identity, scheduled execution and protected result retrieval | Implemented and exercised with PostgreSQL, the local containerized MCP worker and browser tests. [Component report](learning-notes/074-daily-briefings.md) |
 | Read models for a task-oriented home, navigation identity and explicit data transfer | Implemented with caller-scoped SQL and evaluated with PostgreSQL, browser journeys and a signed-in local workspace. [Component note](learning-notes/073-workspace-home.md) |
 | Multi-account authorization, idempotent run admission and optimistic concurrency | Implemented and tested with caller-scoped PostgreSQL fixtures and an editable chat-to-run journey in Edge. [Component report](learning-notes/072-chat-actions.md) |
 | Concurrent reservation, external write uncertainty and independent receipts | Implemented and evaluated using real PostgreSQL and CalDAV plus provider contract tests. [Workflow note](learning-notes/069-workflow-packs.md) |

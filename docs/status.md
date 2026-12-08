@@ -1,5 +1,9 @@
 # Zincc status
 
+## Daily briefing, 7 December 2026
+
+A user can schedule a reviewed account selection, reopen the next active personal briefing from home, inspect its latest result and pause or resume it. Individual preview items can become editable follow-up tasks. [Use case, verification and limits](learning-notes/074-daily-briefings.md)
+
 ## Workspace home and workflow entry, 5 December 2026
 
 The signed-in home opens a fresh draft with saved agents and outstanding decisions. The workflow library supports task search and reopening recent cases. Connected accounts and manual source briefings distinguish the user's own accounts from opt-in samples. [Implementation and acceptance](learning-notes/073-workspace-home.md)

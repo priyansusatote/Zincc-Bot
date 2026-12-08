@@ -11,6 +11,7 @@ import {
 } from "./DashboardChat";
 import { AnswerText } from "./AnswerText";
 import { ChatApps } from "./ChatApps";
+import { BriefingShortcut } from "./BriefingShortcut";
 import { useDiscoveredApps } from "./DiscoveredApps";
 import {
 	lazy,
@@ -434,14 +435,10 @@ export function Conversations({
 							<>
 								<div className="shortcuts">
 									{enabled.integrations && (
-										<button type="button" onClick={openBriefing}>
-											<Plug />
-											<span>
-												<strong>Brief my workspace</strong>
-												<small>Mail, calendar and Slack</small>
-											</span>
-											<ArrowUpRight />
-										</button>
+										<BriefingShortcut
+											workspace={workspace}
+											open={openBriefing}
+										/>
 									)}
 									{enabled.agents && (
 										<button
@@ -611,17 +608,25 @@ function Thread({
 	presets: Record<string, string>;
 	saved: (id: string, title: string) => void;
 	existing: boolean;
-	shortcuts: (openBriefing: () => void, draft: string) => React.ReactNode;
+	shortcuts: (
+		openBriefing: (scheduled?: boolean) => void,
+		draft: string,
+	) => React.ReactNode;
 	assignGoal?: (goal: string) => void;
 	appsEnabled: boolean;
 	active: boolean;
 	manageApps: () => void;
 }) {
-	const [usingApps, setUsingApps] = useState<false | "account" | "briefing">(
-		false,
-	);
+	const [usingApps, setUsingApps] = useState<
+		false | "account" | "briefing" | "schedules"
+	>(false);
 	const [autoApps, setAutoApps] = useState(true);
-	const discovery = useDiscoveredApps(workspace, session, active && !usingApps);
+	const discovery = useDiscoveredApps(
+		workspace,
+		session,
+		active && !usingApps,
+		assignGoal,
+	);
 	const [view, setView] = useState<Snapshot>(empty);
 	const [ready, setReady] = useState(!existing);
 	const [question, setQuestion] = useState("");
@@ -824,7 +829,9 @@ function Thread({
 				{usingApps && appsEnabled ? (
 					active && (
 						<ChatApps
-							initialView={usingApps}
+							assignGoal={assignGoal}
+							initialView={usingApps === "schedules" ? "briefing" : usingApps}
+							initialSchedules={usingApps === "schedules"}
 							workspace={workspace}
 							session={session}
 							initialRoute={
@@ -1000,7 +1007,10 @@ function Thread({
 					fresh &&
 					!usingApps &&
 					!discovery.visible &&
-					shortcuts(() => setUsingApps("briefing"), question)}
+					shortcuts(
+						(scheduled) => setUsingApps(scheduled ? "schedules" : "briefing"),
+						question,
+					)}
 				{route && !usingApps && (
 					<small className="route-note">
 						The selected model receives your message and recent completed turns.

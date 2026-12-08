@@ -66,6 +66,36 @@ class IntegrationStoreTest {
 			var jobs = new Routines(store, tool, null);
 			var v1 = store.skill("briefing", 1);
 			var v2 = store.skill("briefing", 2);
+			var schedules = new BriefingSchedules(store, jobs);
+			var draft = new BriefingSchedules.Draft(UUID.randomUUID(), "Morning", "08:30", "Asia/Kolkata",
+					List.of(mail), 2, v2.digest());
+			assertThat(schedules.directory(alice).installed()).isFalse();
+			assertThatThrownBy(() -> schedules.save(bob, draft)).hasMessageContaining("409");
+			assertThat(schedules.directory(bob).installed()).isFalse();
+			assertThat(schedules.save(alice, draft)).isEqualTo(draft.id());
+			assertThat(schedules.save(alice, draft)).isEqualTo(draft.id());
+			assertThatThrownBy(() -> schedules.save(alice, new BriefingSchedules.Draft(draft.id(), "Different", "08:30",
+					"Asia/Kolkata", List.of(mail), 2, v2.digest())))
+				.hasMessageContaining("409");
+			assertThat(schedules.directory(alice).schedules()).singleElement().satisfies(scheduled -> {
+				assertThat(scheduled.nextTime()).isAfter(Instant.now());
+				assertThat(scheduled.sample()).isTrue();
+			});
+			assertThat(schedules.directory(bob).schedules()).isEmpty();
+			admin.update("UPDATE zincc.routine SET next_time=now()-interval '1 minute' WHERE id=?", draft.id());
+			jobs.daily(alice, draft.id());
+			jobs.daily(alice, draft.id());
+			var dueJob = admin.queryForObject("SELECT id FROM zincc.routine_run WHERE routine_id=?", UUID.class,
+					draft.id());
+			String workerImage = System.getenv("ZINCC_TEST_BRIEFING_IMAGE");
+			var dueWorker = workerImage == null ? jobs : new Routines(restarted,
+					new BriefingTool(new MockEnvironment().withProperty("zincc.knowledge.image", workerImage), json),
+					null);
+			dueWorker.execute(alice, dueJob);
+			assertThat(store.scoped(alice, () -> jobs.history(draft.id()))).singleElement().satisfies(result -> {
+				assertThat(result.get("state")).isEqualTo("complete");
+				assertThat(result.get("receipt").toString()).contains("Invoice ready");
+			});
 			store.install(alice, v1.name(), 1, v1.digest(), Set.of("gmail"));
 			assertThatThrownBy(() -> store.install(alice, v2.name(), 2, v2.digest(), Set.of("gmail")))
 				.hasMessageContaining("409");
@@ -74,11 +104,14 @@ class IntegrationStoreTest {
 			var attempt = UUID.randomUUID();
 			jobs.command(alice, routine, "run", attempt);
 			jobs.command(alice, routine, "run", attempt);
-			var job = admin.queryForObject("SELECT id FROM zincc.routine_run", UUID.class);
+			var job = admin.queryForObject("SELECT id FROM zincc.routine_run WHERE routine_id=?", UUID.class, routine);
 			new Routines(restarted, tool, null).execute(alice, job);
 			jobs.execute(alice, job);
 			assertThat(store.scoped(alice, jobs::history).getFirst().get("receipt").toString())
 				.contains("Invoice ready");
+			assertThat(store.scoped(alice, () -> jobs.history(routine))).singleElement()
+				.satisfies(r -> assertThat(r.get("receipt").toString()).contains("Invoice ready"));
+			assertThat(store.scoped(bob, () -> jobs.history(routine))).isEmpty();
 			store.install(alice, v2.name(), 2, v2.digest(), Set.copyOf(v2.permissions()));
 			assertThatThrownBy(() -> jobs.command(alice, routine, "resume", null)).hasMessageContaining("409");
 			store.install(alice, v1.name(), 1, v1.digest(), Set.of("gmail"));
@@ -86,7 +119,9 @@ class IntegrationStoreTest {
 			admin.update("UPDATE zincc.routine SET next_time=now()-interval '3 days' WHERE id=?", routine);
 			jobs.daily(alice, routine);
 			jobs.daily(alice, routine);
-			assertThat(admin.queryForObject("SELECT count(*) FROM zincc.routine_run", Integer.class)).isEqualTo(2);
+			assertThat(admin.queryForObject("SELECT count(*) FROM zincc.routine_run WHERE routine_id=?", Integer.class,
+					routine))
+				.isEqualTo(2);
 			jobs.command(alice, routine, "pause", null);
 			assertThat(
 					admin.queryForObject("SELECT count(*) FROM zincc.routine_run WHERE state='queued'", Integer.class))
@@ -155,6 +190,7 @@ class IntegrationStoreTest {
 				.containsExactly("Current subject");
 			assertThat(store.scoped(alice, jobs::history).toString()).doesNotContain("Previously permitted");
 			store.revoke(alice, mail);
+			assertThat(store.scoped(alice, () -> jobs.history(routine)).toString()).doesNotContain("Invoice ready");
 			assertThat(store.scoped(alice, jobs::history).toString()).doesNotContain("Invoice ready");
 			assertThat(store.scoped(alice, () -> store.summaries(mail))).isEmpty();
 			admin.update("DELETE FROM zincc.workspace_membership WHERE principal_id=?", who);

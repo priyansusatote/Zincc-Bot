@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarDays, Mail, MessagesSquare } from "lucide-react";
 import { client, type Session } from "./client";
 import type { components } from "./generated/api";
+import { DailyBriefings } from "./DailyBriefings";
 
 type Schema = components["schemas"];
 const providers = {
@@ -14,14 +15,21 @@ export function SourceBriefing({
 	session,
 	targets,
 	browseSamples = false,
+	initialSchedules = false,
+	assignGoal,
 }: {
 	workspace: string;
 	session: Session;
 	targets: Schema["DiscoveryTarget"][];
 	browseSamples?: boolean;
+	initialSchedules?: boolean;
+	assignGoal?: (goal: string) => void;
 }) {
 	const [selected, select] = useState<string[]>([]);
 	const [includeSamples, setIncludeSamples] = useState(false);
+	const [screen, setScreen] = useState<"read" | "schedules" | "create">(
+		initialSchedules ? "schedules" : "read",
+	);
 	const [entries, setEntries] = useState<Schema["BriefingEntry"][]>();
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
@@ -62,9 +70,27 @@ export function SourceBriefing({
 			if (!ctl.signal.aborted) setBusy(false);
 		}
 	}
+	if (screen !== "read")
+		return (
+			<DailyBriefings
+				workspace={workspace}
+				session={session}
+				sources={screen === "create" ? entries : undefined}
+				back={() => setScreen("read")}
+			/>
+		);
 	return (
 		<section className="source-briefing" aria-label="Source briefing">
-			<h3>Source briefing</h3>
+			<div className="briefing-title">
+				<h3>Source briefing</h3>
+				<button
+					type="button"
+					disabled={busy}
+					onClick={() => setScreen("schedules")}
+				>
+					My daily briefings
+				</button>
+			</div>
 			<p>
 				Choose up to six accounts. Read the three most recent synced items from
 				each, privately in Zincc.
@@ -146,6 +172,20 @@ export function SourceBriefing({
 			{error && <p role="alert">{error}</p>}
 			{entries && (
 				<section className="briefing-results" aria-label="Briefing results">
+					{entries.length <= 4 ? (
+						<button
+							type="button"
+							className="action-primary"
+							onClick={() => setScreen("create")}
+						>
+							Make this daily
+						</button>
+					) : (
+						<p>
+							Daily briefings support four accounts. Select up to four and
+							rebuild to schedule this result.
+						</p>
+					)}
 					<p role="status">
 						{entries.reduce((n, e) => n + e.read.items.length, 0)} items across{" "}
 						{entries.length} {entries.length === 1 ? "account" : "accounts"}
@@ -163,7 +203,27 @@ export function SourceBriefing({
 								<ul>
 									{read.items.map((item, i) => (
 										// biome-ignore lint/suspicious/noArrayIndexKey: source snapshots can contain identical stamps and titles.
-										<li key={i}>{item.summary}</li>
+										<li key={i}>
+											<span>{item.summary}</span>
+											{assignGoal && (
+												<button
+													type="button"
+													className="brief-follow"
+													aria-label={"Delegate follow-up: " + item.summary}
+													onClick={() =>
+														assignGoal(
+															"Follow up on this item from " +
+																read.label +
+																(read.fixture ? " (sample)" : "") +
+																".\n\n" +
+																item.summary,
+														)
+													}
+												>
+													Delegate follow-up
+												</button>
+											)}
+										</li>
 									))}
 								</ul>
 							) : (

@@ -25,6 +25,7 @@ export function useDiscoveredApps(
 	workspaceId: string,
 	session: Session,
 	active: boolean,
+	assignGoal?: (goal: string) => void,
 ) {
 	const [card, setCard] = useState<Outcome>();
 	const [progress, setProgress] = useState("");
@@ -164,6 +165,7 @@ export function useDiscoveredApps(
 							<>
 								<p>{card.request.question}</p>
 								<SourceBriefing
+									assignGoal={assignGoal}
 									workspace={workspaceId}
 									session={session}
 									targets={card.targets}

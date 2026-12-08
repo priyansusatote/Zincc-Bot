@@ -27,6 +27,22 @@ async function ready(page: Page, workspaces: Membership[] = [first, second]) {
 	);
 	for (const workspace of workspaces) {
 		await page.route(
+			`**/api/workspaces/${workspace.workspaceId}/integrations/briefing-schedules`,
+			(r) =>
+				r.fulfill({
+					json: {
+						skill: {
+							name: "briefing",
+							version: 2,
+							digest: "test",
+							permissions: ["gmail", "calendar", "slack"],
+						},
+						installed: false,
+						schedules: [],
+					},
+				}),
+		);
+		await page.route(
 			`**/api/workspaces/${workspace.workspaceId}/agents/home`,
 			(r) => r.fulfill({ json: { agents: [], reviews: [] } }),
 		);
@@ -296,6 +312,164 @@ test("chat discovers two sources and reads only the selected accounts", async ({
 	await page.getByRole("checkbox", { name: /Team inbox/ }).uncheck();
 	await expect(page.getByText("Item from Product channel")).toHaveCount(0);
 	expect(reads).toBe(1);
+});
+
+test("a user previews the sources, schedules the same accounts, and returns to a real result", async ({
+	page,
+}, info) => {
+	await ready(page, [first]);
+	const root = `**/api/workspaces/${first.workspaceId}`;
+	const feed = {
+		id: "10000000-0000-4000-8000-000000000201",
+		provider: "gmail",
+		label: "Design inbox",
+		fixture: false,
+		ready: true,
+	};
+	let id = "",
+		paused = false,
+		posts = 0;
+	await page.route(root + "/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: [], agentsEnabled: true } }),
+	);
+	await page.route(root + "/integrations/chat-sources", (r) =>
+		r.fulfill({ json: { sources: [feed], routes: [] } }),
+	);
+	await page.route(root + "/integrations/chat-briefing", (r) =>
+		r.fulfill({
+			json: [
+				{
+					feed: feed.id,
+					read: {
+						...feed,
+						syncedAt: "2026-12-07T10:00:00Z",
+						action: "read_recent",
+						items: [{ stamp: "1", summary: "Design review moved to Tuesday" }],
+					},
+				},
+			],
+		}),
+	);
+	await page.route(root + "/integrations/briefing-schedules", (r) => {
+		if (r.request().method() === "POST") {
+			const d = r.request().postDataJSON();
+			expect(d).toMatchObject({
+				feeds: [feed.id],
+				time: "09:15",
+				name: "Design morning",
+				zone: "Asia/Kolkata",
+				digest: "test",
+				version: 2,
+			});
+			if (posts === 0) {
+				id = d.id;
+				posts++;
+				return r.abort("failed");
+			}
+			expect(d.id).toBe(id);
+			posts++;
+			return r.fulfill({ json: { id } });
+		}
+		return r.fulfill({
+			json: {
+				skill: {
+					name: "briefing",
+					version: 2,
+					digest: "test",
+					permissions: ["gmail", "calendar", "slack"],
+				},
+				installed: !!id,
+				schedules: id
+					? [
+							{
+								id,
+								name: "Design morning",
+								zone: "Asia/Kolkata",
+								time: "09:15",
+								nextTime: "2026-12-08T03:45:00Z",
+								paused,
+								sample: false,
+							},
+						]
+					: [],
+			},
+		});
+	});
+	await page.route(root + "/integrations/briefing-schedules/*/latest", (r) =>
+		r.fulfill({
+			json: [
+				{
+					id: "job",
+					name: "Design morning",
+					state: "complete",
+					created_at: "2026-12-08T03:45:00Z",
+					receipt: "Design inbox · Tuesday design review",
+				},
+			],
+		}),
+	);
+	await page.route(root + "/integrations/routines/*", (r) => {
+		expect(r.request().postDataJSON().action).toBe("pause");
+		paused = true;
+		return r.fulfill({ status: 200 });
+	});
+	await page.goto("/workbench/");
+	await page.getByRole("button", { name: /Brief my workspace/ }).click();
+	await page.getByRole("checkbox", { name: /Design inbox/ }).check();
+	await page.getByRole("button", { name: "Build briefing" }).click();
+	await page.getByRole("button", { name: "Make this daily" }).click();
+	await page.getByLabel("Briefing name").fill("Design morning");
+	await page.getByLabel("Daily at").fill("09:15");
+	await page.getByLabel("Time zone").fill("Asia/Kolkata");
+	expect(posts).toBe(0);
+	await page.getByRole("button", { name: "Confirm daily schedule" }).click();
+	await page.getByRole("button", { name: "Retry same schedule" }).click();
+	await expect(page.getByText("Daily briefing scheduled.")).toBeVisible();
+	await page.getByRole("button", { name: "Back to chat" }).click();
+	await page.getByRole("button", { name: /Design morning/ }).click();
+	await page.getByRole("button", { name: "Open latest result" }).click();
+	await expect(
+		page.getByRole("region", { name: "Latest briefing" }),
+	).toContainText("Tuesday design review");
+	await page
+		.getByRole("region", { name: "Daily briefings", exact: true })
+		.screenshot({
+			path: info.outputPath("daily-briefing.png"),
+			animations: "disabled",
+		});
+	await page.getByRole("button", { name: "Pause schedule" }).click();
+	await expect(
+		page.getByRole("button", { name: "Resume schedule" }),
+	).toBeVisible();
+	expect(posts).toBe(2);
+	await page.route(root + "/agents", (r) =>
+		r.fulfill({
+			json: {
+				agents: [],
+				runs: [],
+				routes: [],
+				connection: { active: false },
+				provider: "sandbox-tasks",
+			},
+		}),
+	);
+	await page
+		.getByRole("button", { name: "Back to briefing", exact: true })
+		.click();
+	await page.getByRole("checkbox", { name: /Design inbox/ }).check();
+	await page.getByRole("button", { name: "Build briefing" }).click();
+	await page
+		.getByRole("button", {
+			name: "Delegate follow-up: Design review moved to Tuesday",
+			exact: true,
+		})
+		.click();
+	await expect(
+		page.getByRole("region", { name: "Task from chat" }),
+	).toContainText("Follow up on this item from Design inbox.");
+	await expect(
+		page.getByRole("region", { name: "Task from chat" }),
+	).toContainText("Design review moved to Tuesday");
 });
 
 test("manual briefing opens without a model and explains an empty directory", async ({
