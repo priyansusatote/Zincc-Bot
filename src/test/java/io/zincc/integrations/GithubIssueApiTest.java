@@ -55,10 +55,20 @@ class GithubIssueApiTest {
 				.hasMessageContaining("409");
 			verifyNoInteractions(planner);
 			var issue = new GithubBroker.Issue("Bug", "https://github.com/" + repo + "/issues/1");
-			when(broker.list(sid, acct, repo)).thenReturn(List.of(issue));
+			when(broker.list(sid, acct, repo, "")).thenReturn(List.of(issue));
 			assertThat(api.ask(null, w, new GithubIssueApi.Request(UUID.randomUUID(), "issuess", "route", target.id()))
 				.issues()).containsExactly(issue);
 			var id = UUID.randomUUID();
+			when(planner.interpret("route", "only mine?"))
+				.thenReturn(new GithubIntentPlanner.Intent("assigned", "", ""));
+			assertThat(api.ask(null, w, new GithubIssueApi.Request(UUID.randomUUID(), "only mine?", "route"))
+				.needsAssignee()).isTrue();
+			String filtered = "open issues assigned to @dev-user";
+			when(planner.interpret("route", filtered)).thenReturn(new GithubIntentPlanner.Intent("assigned", "", ""));
+			when(broker.list(sid, acct, repo, "dev-user")).thenReturn(List.of(issue));
+			var assigned = api.ask(null, w, new GithubIssueApi.Request(UUID.randomUUID(), filtered, "route"));
+			assertThat(assigned.assignee()).isEqualTo("dev-user");
+			assertThat(assigned.issues()).containsExactly(issue);
 			var request = new GithubIssueApi.Request(id, "login is broken, log it", "route");
 			assertThat(api.ask(null, w, request).proposal().state()).isEqualTo("preview");
 			assertThat(api.ask(null, w, request).proposal().id()).isEqualTo(id);

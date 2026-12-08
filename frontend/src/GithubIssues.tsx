@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { CircleDot, ArrowUpRight } from "lucide-react";
 import { client, type Session } from "./client";
 import type { components } from "./generated/api";
 const root = "/api/workspaces/{workspaceId}/integrations/github";
@@ -28,6 +29,8 @@ export function GithubIssues({
 		[busy, setBusy] = useState(false);
 	const [route, setRoute] = useState(initialRoute);
 	const [message, setMessage] = useState("");
+	const [needsAssignee, setNeedsAssignee] = useState(false);
+	const [assignee, setAssignee] = useState("");
 	const attempt = useRef(crypto.randomUUID()),
 		lock = useRef(false);
 	const params = { path: { workspaceId: workspace } },
@@ -82,6 +85,21 @@ export function GithubIssues({
 							? "The planner is busy or timed out. Retry or choose another model."
 							: "Could not confirm the result. Review the issue activity before retrying.",
 			);
+	}
+	function ask(request: string, id: string) {
+		return run(async () => {
+			const r = await client.POST(`${root}/ask`, {
+				params,
+				headers,
+				body: { attempt: id, request, route },
+			});
+			checked(r.response);
+			if (!r.data) throw Error("GitHub returned no result.");
+			setNeedsAssignee(!!r.data.needsAssignee);
+			setAssignee(r.data.assignee ?? "");
+			if (r.data.message) setMessage(r.data.message);
+			else if (!r.data.proposal) setIssues(r.data.issues);
+		});
 	}
 	return (
 		<section aria-label="GitHub issues">
@@ -143,17 +161,7 @@ export function GithubIssues({
 							<form
 								onSubmit={(e) => {
 									e.preventDefault();
-									void run(async () => {
-										const r = await client.POST(`${root}/ask`, {
-											params,
-											headers,
-											body: { attempt: attempt.current, request: text, route },
-										});
-										checked(r.response);
-										if (r.data?.message) setMessage(r.data.message);
-										else if (r.data && !r.data.proposal)
-											setIssues(r.data.issues);
-									});
+									void ask(text, attempt.current);
 								}}
 							>
 								<label>
@@ -164,6 +172,7 @@ export function GithubIssues({
 										value={text}
 										onChange={(e) => {
 											setText(e.target.value);
+											setNeedsAssignee(false);
 											setMessage("");
 											attempt.current = crypto.randomUUID();
 											setIssues(undefined);
@@ -172,8 +181,8 @@ export function GithubIssues({
 									/>
 								</label>
 								<small>
-									The planner receives your request. Issue creation requires
-									your approval.
+									The selected model interprets free-form requests. Creating
+									an issue requires your approval.
 								</small>
 								<label>
 									Planner model
@@ -196,8 +205,21 @@ export function GithubIssues({
 								</button>
 							</form>
 						))}
-					{message && <p role="status">{message}</p>}
-					{issues && <IssueList repository={view.repository} issues={issues} />}
+					{needsAssignee ? (
+						<AssigneePrompt
+							busy={busy}
+							submit={(q) => void ask(q, crypto.randomUUID())}
+						/>
+					) : (
+						message && <p role="status">{message}</p>
+					)}
+					{issues && (
+						<IssueList
+							repository={view.repository}
+							issues={issues}
+							assignee={assignee}
+						/>
+					)}
 					{!manage &&
 						view.proposals.map((p) => (
 							<IssuePreview
@@ -224,27 +246,80 @@ export function GithubIssues({
 export function IssueList({
 	repository,
 	issues,
+	assignee,
 }: {
 	repository: string;
 	issues: Issue[];
+	assignee?: string;
 }) {
 	return (
-		<>
-			<h4>Open issues in {repository}</h4>
+		<section className="issue-results" aria-label="GitHub issue results">
+			<header>
+				<CircleDot size={18} aria-hidden="true" />
+				<div>
+					<small>GitHub · {repository}</small>
+					<h4>
+						{assignee ? `Open issues assigned to @${assignee}` : "Open issues"}
+					</h4>
+				</div>
+			</header>
 			{issues.length ? (
 				<ul>
 					{issues.map((i) => (
 						<li key={i.url}>
 							<a href={i.url} target="_blank" rel="noreferrer">
-								{i.title}
+								<small aria-hidden="true">#{i.url.split("/").at(-1)}</small>
+								<span>{i.title}</span>
+								<ArrowUpRight size={15} aria-hidden="true" />
 							</a>
 						</li>
 					))}
 				</ul>
 			) : (
-				<p>No open issues on the retrieved page.</p>
+				<p>
+					{assignee
+						? `No open issues for @${assignee} on this page.`
+						: "No open issues on the retrieved page."}
+				</p>
 			)}
-		</>
+		</section>
+	);
+}
+
+export function AssigneePrompt({
+	busy,
+	submit,
+}: {
+	busy: boolean;
+	submit: (request: string) => void;
+}) {
+	const [login, setLogin] = useState("");
+	const handle = login.trim().replace(/^@/, "");
+	const valid =
+		/^[a-z0-9](?:[a-z0-9-]{0,37}[a-z0-9])?$/i.test(handle) &&
+		handle.toLowerCase() !== "none";
+	return (
+		<form
+			className="assignee-form"
+			onSubmit={(e) => {
+				e.preventDefault();
+				if (valid && !busy) submit("open issues assigned to @" + handle);
+			}}
+		>
+			<label>
+				Which GitHub username should I look up?
+				<input
+					autoComplete="off"
+					value={login}
+					placeholder="@username"
+					maxLength={40}
+					onChange={(e) => setLogin(e.target.value)}
+				/>
+			</label>
+			<button type="submit" disabled={!valid || busy}>
+				Find assigned issues
+			</button>
+		</form>
 	);
 }
 

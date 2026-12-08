@@ -4079,6 +4079,12 @@
                 "$ref": "#/components/schemas/GithubProposal"
               }
             ]
+          },
+          "needsAssignee": {
+            "type": "boolean"
+          },
+          "assignee": {
+            "type": "string"
           }
         }
       },
@@ -6220,6 +6226,10 @@
           },
           "route": {
             "type": "string"
+          },
+          "previousTarget": {
+            "type": "string",
+            "description": "Prior connected repository target in this chat, for contextual follow-ups."
           }
         }
       },

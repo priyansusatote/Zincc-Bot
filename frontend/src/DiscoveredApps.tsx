@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, check, client, type Session } from "./client";
 import { FeedResult } from "./ChatApps";
 import { SourceBriefing } from "./SourceBriefing";
-import { IssueList, IssuePreview } from "./GithubIssues";
+import { AssigneePrompt, IssueList, IssuePreview } from "./GithubIssues";
 import type { components } from "./generated/api";
 
 type Schema = components["schemas"];
@@ -10,7 +10,12 @@ type Target = Schema["DiscoveryTarget"];
 type Request = { question: string; route: string; attempt: string };
 type Outcome =
 	| { kind: "choose"; targets: Target[]; request: Request }
-	| { kind: "github"; target: Target; answer: Schema["GithubAnswer"] }
+	| {
+			kind: "github";
+			target: Target;
+			request: Request;
+			answer: Schema["GithubAnswer"];
+	  }
 	| { kind: "feed"; result: Schema["ChatRead"] }
 	| { kind: "notice"; text: string };
 const base = "/api/workspaces/{workspaceId}/integrations";
@@ -92,7 +97,8 @@ export function useDiscoveredApps(
 			});
 			check(r.response);
 			if (!r.data) throw Error();
-			if (!signal.aborted) setCard({ kind: "github", target, answer: r.data });
+			if (!signal.aborted)
+				setCard({ kind: "github", target, request: req, answer: r.data });
 		} else {
 			const r = await client.POST(`${base}/chat-read`, {
 				params,
@@ -110,17 +116,38 @@ export function useDiscoveredApps(
 		let handled = true;
 		let delivered = false;
 		await work("Finding the right app…", async (signal) => {
-			setCard(undefined);
+			if (
+				card?.kind === "github" &&
+				card.answer.needsAssignee &&
+				/^@[a-z0-9-]{1,39}$/i.test(question.trim())
+			) {
+				await execute(
+					card.target,
+					{
+						question: "open issues assigned to " + question.trim(),
+						route,
+						attempt: crypto.randomUUID(),
+					},
+					signal,
+				);
+				delivered = !signal.aborted;
+				return;
+			}
 			const r = await client.POST(`${base}/chat-discovery`, {
 				params,
 				headers,
 				signal,
-				body: { question, route },
+				body: {
+					question,
+					route,
+					previousTarget: card?.kind === "github" ? card.target.id : undefined,
+				},
 			});
 			check(r.response);
 			if (signal.aborted) return;
 			if (!r.data) throw Error();
 			if (r.data.kind === "chat") {
+				setCard(undefined);
 				handled = false;
 				return;
 			}
@@ -194,8 +221,28 @@ export function useDiscoveredApps(
 							</>
 						))}
 					{card.kind === "feed" && <FeedResult result={card.result} />}
+					{card.kind === "github" && (
+						<p className="app-question">{card.request.question}</p>
+					)}
 					{card.kind === "github" &&
-						(card.answer.message ? (
+						(card.answer.needsAssignee ? (
+							<AssigneePrompt
+								busy={!!progress}
+								submit={(question) =>
+									void work("Reading assigned issues…", (signal) =>
+										execute(
+											card.target,
+											{
+												question,
+												route: card.request.route,
+												attempt: crypto.randomUUID(),
+											},
+											signal,
+										),
+									)
+								}
+							/>
+						) : card.answer.message ? (
 							<p>{card.answer.message}</p>
 						) : proposal ? (
 							<IssuePreview
@@ -221,6 +268,7 @@ export function useDiscoveredApps(
 						) : (
 							<IssueList
 								repository={card.target.label}
+								assignee={card.answer.assignee}
 								issues={card.answer.issues}
 							/>
 						))}
@@ -231,7 +279,7 @@ export function useDiscoveredApps(
 	return {
 		discover,
 		output,
-		visible: !!card || !!progress,
+		visible: !!card || !!progress || !!error,
 		busy: !!progress,
 		reset: () => {
 			setCard(undefined);

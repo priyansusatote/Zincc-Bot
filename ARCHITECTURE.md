@@ -1,5 +1,7 @@
 # Zincc architecture
 
+Chat discovery and the GitHub planner share a read-only intent recognizer. The current caller’s catalog resolves a prior target, and GitHub rechecks the member grant at execution. Other requests use model interpretation. The browser renders model text through an on-demand Markdown lexer and a fixed set of React elements. [Execution path and trade-offs](docs/learning-notes/075-github-reads-and-replies.md)
+
 Daily briefing scheduling promotes a reviewed set of feed IDs to an existing pinned routine. Admission checks scope, freshness and reader permissions in the same PostgreSQL transaction as installation and schedule creation. Latest-result reads use the existing receipt withdrawal rules. [Decision](docs/architecture-decisions/0029-daily-briefing-schedules.md)
 
 The workspace home makes a bounded, read-only query under the same PostgreSQL membership and row-security rules as the agent workspace. Its response contains navigation data for four saved agents and three outstanding decisions. Selecting a row opens the existing run or definition and rechecks access there. [Design and verification](docs/learning-notes/073-workspace-home.md)

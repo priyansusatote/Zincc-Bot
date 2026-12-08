@@ -185,6 +185,20 @@ test("ordinary chat finds issues and asks which inbox before reading", async ({
 	});
 	let reads = 0;
 	await page.route(root + "/integrations/github/ask", (r) => {
+		const request = r.request().postDataJSON().request;
+		if (request === "only mine?")
+			return r.fulfill({
+				json: {
+					needsAssignee: true,
+					message: "Which GitHub username should I look up?",
+					issues: [],
+					proposal: null,
+				},
+			});
+		if (request === "open issues assigned to @alex")
+			return r.fulfill({
+				json: { assignee: "alex", message: "", issues: [], proposal: null },
+			});
 		expect(r.request().postDataJSON()).toMatchObject({
 			target: github.id,
 			request: "show my open issuess",
@@ -225,6 +239,16 @@ test("ordinary chat finds issues and asks which inbox before reading", async ({
 	await send.click();
 	await expect(page.getByRole("link", { name: "Login broken" })).toBeVisible();
 	await expect(input).toHaveValue("");
+	await input.fill("only mine?");
+	await send.click();
+	await page.getByLabel("Which GitHub username should I look up?").fill("alex");
+	await page.getByRole("button", { name: "Find assigned issues" }).click();
+	await expect(
+		page.getByRole("heading", { name: "Open issues assigned to @alex" }),
+	).toBeVisible();
+	await expect(
+		page.getByText("No open issues for @alex on this page."),
+	).toBeVisible();
 	await input.fill("my latest inbox subjects?");
 	await send.click();
 	await expect(
@@ -1322,6 +1346,104 @@ test("a partial code example stays inert and malformed replay recovers the saved
 	release();
 	await expect(page.getByText("Recovered reply")).toBeVisible();
 	await expect(page.locator("pre code")).toHaveCount(1);
+});
+
+test("assistant replies present structured content safely on desktop and mobile", async ({
+	page,
+	context,
+}, info) => {
+	await ready(page, [first]);
+	const base = `**/api/workspaces/${first.workspaceId}/conversations`;
+	const id = "10000000-0000-4000-8000-000000000007";
+	const answer = [
+		"# Release review",
+		"Two changes need **review** before the next release.",
+		"",
+		"| Area | Next step |",
+		"| --- | --- |",
+		"| Inbox | Verify reply formatting |",
+		"| Calendar | Confirm time zone |",
+		"",
+		"1. Open the [release notes](https://example.org/notes).",
+		"2. Run the smoke check.",
+		"",
+		"```sh",
+		"pnpm build",
+		"```",
+		"",
+		"[invalid](javascript:noop) ![Diagram](https://example.org/tracker.png) <button>literal</button>",
+	].join("\n");
+	await page.route(base, (r) =>
+		r.fulfill({
+			json: {
+				threads: [{ id, title: "Review this release" }],
+				routes: ["demo"],
+			},
+		}),
+	);
+	await page.route(base + "/" + id, (r) =>
+		r.fulfill({
+			json: {
+				revision: 2,
+				turns: [
+					{
+						id: "t-1",
+						route: "demo",
+						question: "Review this release",
+						state: "completed",
+						answer,
+					},
+				],
+			},
+		}),
+	);
+	let external = 0;
+	await page.route("https://example.org/**", (r) => {
+		external++;
+		return r.abort();
+	});
+	await page.goto("/workbench/");
+	await page.locator(".history button").first().click();
+	const body = page.locator(".answer-prose");
+	await expect(
+		body.getByRole("heading", { name: "Release review" }),
+	).toBeVisible();
+	await expect(body.getByRole("columnheader")).toHaveCount(2);
+	await expect(body.getByRole("listitem")).toHaveCount(2);
+	await expect(body.locator("strong")).toHaveText("review");
+	await expect(body.getByRole("link")).toHaveCount(1);
+	await expect(body.getByRole("img")).toHaveCount(0);
+	await expect(body.getByRole("button", { name: "literal" })).toHaveCount(0);
+	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await body.getByRole("button", { name: "Copy code" }).click();
+	await expect(body.getByRole("button", { name: "Copied" })).toBeVisible();
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+		"pnpm build",
+	);
+	const top = await body
+		.getByRole("heading", { name: "Release review" })
+		.boundingBox();
+	const bottom = await body.locator("figure").boundingBox();
+	if (!top || !bottom) throw Error("Reply missing from the viewport");
+	await page.screenshot({
+		path: info.outputPath("assistant-reply.png"),
+		clip: {
+			x: top.x - 12,
+			y: top.y - 12,
+			width: bottom.width + 24,
+			height: bottom.y + bottom.height - top.y + 24,
+		},
+	});
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(
+		body.getByRole("cell", { name: "Confirm time zone" }),
+	).toBeVisible();
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	).toBe(true);
+	expect(external).toBe(0);
 });
 
 test("workflow extraction preserves a date the model cannot fill and explains a timeout", async ({

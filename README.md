@@ -1,5 +1,7 @@
 # Zincc
 
+In chat, select a model, leave **Find apps automatically** enabled and ask **show my open issues**. Follow up with **only mine?** to filter the connected repository by a GitHub username. Assistant replies display headings, tables, lists and copyable code as they arrive. [Chat guide](docs/modules/workbench.md)
+
 Use Zincc to keep up with work across accounts. Open **Brief my workspace**, read recent inbox subjects, calendar titles and Slack updates, then choose **Make this daily**. The schedule keeps the accounts you reviewed. Open its latest result from home, or use **Delegate follow-up** on an individual preview item to prepare an agent task. [Daily briefing walkthrough](docs/learning-notes/074-daily-briefings.md)
 
 The [local workspace](http://127.0.0.1:8080/workbench/) opens with a fresh draft, saved agents and pending decisions. Type a request, open an agent to review it, or choose **Research a topic** to edit the public search terms. **Workflow packs** lets you find a workflow or continue a recent case. [Workspace guide and preview](docs/learning-notes/073-workspace-home.md)

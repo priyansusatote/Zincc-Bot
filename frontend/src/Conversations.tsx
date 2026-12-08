@@ -9,12 +9,12 @@ import {
 	type DashboardAttachment,
 	type DashboardPointer,
 } from "./DashboardChat";
-import { AnswerText } from "./AnswerText";
 import { ChatApps } from "./ChatApps";
 import { BriefingShortcut } from "./BriefingShortcut";
 import { useDiscoveredApps } from "./DiscoveredApps";
 import {
 	lazy,
+	type ComponentType,
 	Suspense,
 	useCallback,
 	useEffect,
@@ -44,6 +44,13 @@ import {
 	X,
 } from "lucide-react";
 import { ApiError, client, type Session } from "./client";
+const AnswerText = lazy<ComponentType<{ text: string }>>(() =>
+	import("./AnswerText")
+		.then((m) => ({ default: m.AnswerText }))
+		.catch(() => ({
+			default: ({ text }: { text: string }) => <p>{text}</p>,
+		})),
+);
 const Research = lazy(() =>
 	import("./Research").then((m) => ({ default: m.Research })),
 );
@@ -793,7 +800,11 @@ function Thread({
 								<span className="mini-mark">Z</span> Zincc{" "}
 								<small>{t.route}</small>
 							</h3>
-							{t.answer && <AnswerText text={t.answer} />}
+							{t.answer && (
+								<Suspense fallback={<p>{t.answer}</p>}>
+									<AnswerText text={t.answer} />
+								</Suspense>
+							)}
 							{t.state !== "completed" && (
 								<small>
 									{t.state === "running"

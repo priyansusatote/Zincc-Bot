@@ -181,6 +181,9 @@ importers:
       lucide-react:
         specifier: 1.75.0
         version: 1.75.0(@types/react@19.3.0)(react@19.3.1)
+      marked:
+        specifier: 18.4.0
+        version: 18.4.0
       mediabunny:
         specifier: 1.66.5
         version: 1.66.5
@@ -759,6 +762,11 @@ packages:
       '@types/react':
         optional: true
 
+  marked@18.4.0:
+    resolution: {integrity: sha512-evbvoaiBPFO2lk2kSkIbrwjPMuX/HjKyefPdZbtwccsJWY91xlLF/SzB5hRsAOwStztmKC09i+IGsUcTYMt//A==}
+    engines: {node: '>= 20'}
+    hasBin: true
+
   mediabunny@1.66.5:
     resolution: {integrity: sha512-g2H+TdA0cKszM4ZKae9JszxWKLUpmte1Je/F9TY5Et0uO9a6k82V7HGrI3X9RT6ILFOK3Vi2nB9SjifWn5yyPw==}
 
@@ -1271,6 +1279,8 @@ snapshots:
       react: 19.3.1
     optionalDependencies:
       '@types/react': 19.3.0
+
+  marked@18.4.0: {}
 
   mediabunny@1.66.5:
     dependencies:

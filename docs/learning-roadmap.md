@@ -269,3 +269,5 @@ P11 implemented and locally evaluated [design tokens and keyboard navigation](le
 Require an execution trace, relevant tests, failure exercise, trade-off/ADR, small exercise, and interview questions. For stochastic AI evaluations, record model/version, prompts, data split, sampling settings, repeat count and uncertainty; seeds do not guarantee identical provider behavior. Validate judge quality on human-labeled examples. Agent outcome evaluation must not insist that every valid solution has one exact tool sequence.
 
 This roadmap creates opportunities to develop expertise through implementation, measurement, explanation and exercises. Merely including a technology name—or observing generated code—does not establish mastery.
+
+Intent routing, assignee clarification and safe incremental answer presentation were implemented and locally evaluated in [GitHub reads and replies](learning-notes/075-github-reads-and-replies.md).

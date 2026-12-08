@@ -90,8 +90,11 @@ class GithubBroker {
 		return false;
 	}
 
-	List<Issue> list(String session, String account, String repo) {
-		var data = execute(session, account, repo, LIST, Map.of("state", "open", "per_page", 30));
+	List<Issue> list(String session, String account, String repo, String assignee) {
+		Map<String, Object> fields = new HashMap<>(Map.of("state", "open", "per_page", 30));
+		if (!assignee.isEmpty())
+			fields.put("assignee", assignee);
+		var data = execute(session, account, repo, LIST, fields);
 		var rows = data.isArray() ? data : data.path("issues");
 		if (!rows.isArray())
 			rows = data.path("details");

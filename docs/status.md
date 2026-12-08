@@ -1,5 +1,9 @@
 # Zincc status
 
+## GitHub follow-ups and assistant replies, 8 December 2026
+
+Completed the chat-to-issue lookup, contextual assignee clarification, filtered issue cards and structured rendering of streamed and saved replies. [Verification and limits](learning-notes/075-github-reads-and-replies.md)
+
 ## Daily briefing, 7 December 2026
 
 A user can schedule a reviewed account selection, reopen the next active personal briefing from home, inspect its latest result and pause or resume it. Individual preview items can become editable follow-up tasks. [Use case, verification and limits](learning-notes/074-daily-briefings.md)

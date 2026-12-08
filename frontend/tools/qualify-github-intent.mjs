@@ -32,7 +32,45 @@ try {
 		.getByRole("navigation", { name: "Workspace tools" })
 		.getByRole("button", { name: "Chat", exact: true })
 		.click();
-	if (process.argv.includes("--discovery")) {
+	if (process.argv.includes("--assigned")) {
+		await page
+			.getByRole("button", { name: "New conversation", exact: true })
+			.click();
+		await page.getByLabel("Model route").selectOption(route);
+		const input = page.getByRole("textbox", { name: "Message", exact: true });
+		async function sendRead(question) {
+			await input.fill(question);
+			const pending = page.waitForResponse((r) =>
+				r.url().endsWith("/github/ask"),
+			);
+			await page.getByRole("button", { name: "Send message" }).click();
+			const r = await pending;
+			assert.equal(r.status(), 200, "GitHub read status");
+			return r.json();
+		}
+		for (const question of ["issuess", "show my open issue"]) {
+			const answer = await sendRead(question);
+			assert.ok(answer.issues.some((i) => i.url === issueUrl));
+			await page
+				.getByRole("region", { name: "GitHub issue results" })
+				.locator(`a[href="${issueUrl}"]`)
+				.waitFor();
+		}
+		assert.equal((await sendRead("only mine?")).needsAssignee, true);
+		const login = process.env.ZINCC_TEST_GITHUB_LOGIN;
+		assert.ok(login, "Set the GitHub username for the assignment check.");
+		const result = await sendRead("@" + login);
+		assert.equal(result.assignee, login);
+		assert.ok(
+			!result.needsAssignee && !result.proposal && Array.isArray(result.issues),
+		);
+		await page
+			.getByRole("heading", { name: "Open issues assigned to @" + login })
+			.waitFor();
+		console.log(
+			"Verified two open-issue requests, contextual clarification and a provider-backed assignee filter.",
+		);
+	} else if (process.argv.includes("--discovery")) {
 		await page
 			.getByRole("button", { name: "New conversation", exact: true })
 			.click();

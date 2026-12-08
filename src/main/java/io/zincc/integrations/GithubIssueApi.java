@@ -45,7 +45,11 @@ class GithubIssueApi {
 		}
 	}
 
-	record Answer(List<GithubBroker.Issue> issues, Proposal proposal, String message) {
+	record Answer(List<GithubBroker.Issue> issues, Proposal proposal, String message, boolean needsAssignee,
+			String assignee) {
+		Answer(List<GithubBroker.Issue> issues, Proposal proposal, String message) {
+			this(issues, proposal, message, false, "");
+		}
 	}
 
 	private static final RowMapper<Proposal> ROW = (rs, n) -> new Proposal(rs.getObject("id", UUID.class),
@@ -150,15 +154,18 @@ class GithubIssueApi {
 		if (intent.action().equals("unsupported"))
 			return new Answer(List.of(), null,
 					"This GitHub connection can list open issues and draft a new issue for approval.");
-		if (intent.action().equals("list")) {
+		if (intent.action().equals("list") || intent.action().equals("assigned")) {
+			String login = intent.action().equals("assigned") ? GithubReads.handle(cmd.request()) : "";
+			if (intent.action().equals("assigned") && login.isEmpty())
+				return new Answer(List.of(), null, "Which GitHub username should I look up?", true, "");
 			store.scoped(s, () -> {
 				verify(c);
 				return true;
 			});
-			var items = broker.list(c.session(), c.account(), repo);
+			var items = broker.list(c.session(), c.account(), repo, login);
 			return store.scoped(s, () -> {
 				verify(c);
-				return new Answer(items, null, "");
+				return new Answer(items, null, "", false, login);
 			});
 		}
 		String title = intent.title(), body = intent.body();

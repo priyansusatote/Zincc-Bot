@@ -2238,6 +2238,8 @@ export interface components {
             message: string;
             issues: components["schemas"]["GithubIssue"][];
             proposal: components["schemas"]["GithubProposal"] | null;
+            needsAssignee?: boolean;
+            assignee?: string;
         };
         GithubConnect: {
             url: string;
@@ -2789,6 +2791,8 @@ export interface components {
         DiscoveryRequest: {
             question: string;
             route: string;
+            /** @description Prior connected repository target in this chat, for contextual follow-ups. */
+            previousTarget?: string;
         };
         DiscoveryTarget: {
             id: string;

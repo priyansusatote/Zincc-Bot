@@ -19,14 +19,17 @@ class ChatDiscovery {
 	record Target(String provider, String id, String label, boolean sample, boolean ready) {
 	}
 
-	record Request(String question, String route) {
+	record Request(String question, String route, String previousTarget) {
+		Request(String question, String route) {
+			this(question, route, null);
+		}
 	}
 
 	record Decision(String kind, List<Target> targets) {
 	}
 
 	private static final Map<String, String> OPERATIONS = Map.of("github",
-			"List open repository issues (bugs, tickets, issues shorthand) or draft an issue for approval.", "gmail",
+			"List open repository issues, including assigned issues, or draft an issue for approval.", "gmail",
 			"List recent synchronized inbox subjects.", "calendar",
 			"List recent synchronized Google Calendar event titles.", "slack",
 			"List recent synchronized Slack channel messages.");
@@ -73,6 +76,10 @@ class ChatDiscovery {
 		var scope = new IntegrationStore.Scope(workspace,
 				principals.resolve(user).orElseThrow(IntegrationStore::missing));
 		var targets = catalog(scope);
+		var repos = targets.stream().filter(t -> t.provider().equals("github")).toList();
+		boolean previousRepo = repos.stream().anyMatch(t -> t.id().equals(cmd.previousTarget()));
+		if (!GithubReads.action(cmd.question(), previousRepo).isEmpty())
+			return repos.isEmpty() ? new Decision("unavailable", List.of()) : new Decision("tools", repos);
 		if (targets.isEmpty())
 			return new Decision("chat", List.of());
 		var available = targets.stream().map(Target::provider).collect(Collectors.toCollection(TreeSet::new));

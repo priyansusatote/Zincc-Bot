@@ -28,6 +28,9 @@ class GithubIntentPlanner {
 	}
 
 	Intent interpret(String route, String request) {
+		var direct = GithubReads.action(request, true);
+		if (!direct.isEmpty())
+			return new Intent(direct, "", "");
 		String prompt = """
 				Interpret the user's request in a panel dedicated to issues in one GitHub repository.
 				Understand ordinary speech, typos, shorthand and other languages. A bare reference to issues
@@ -35,15 +38,17 @@ class GithubIntentPlanner {
 				In this panel, the default scope is the user's connected repository. Informal possessives
 				like "my open issue", "our bugs", or "what do I still have open?" refer to that repository.
 				Use list for them, singular or plural. Only interpret an author or assignee filter when the
-				user explicitly asks for one, such as "assigned to me" or "opened by Alice".
+				user explicitly asks for one. Use assigned for open issues assigned to me or a specified user.
+				An author filter (opened by Alice) is unsupported.
 				Use draft when asked to file an issue and enough information is given. Preserve the user's
 				meaning and language, extracting a short title and optional description without inventing facts.
 				Use clarify if the intended action or issue topic is unclear. Use unsupported for other actions,
-				including closing, editing, filtering by assignee, or asking about another repository.
-				Return one JSON object with string fields action, title and body. action is list, draft, clarify
+				including closing, editing, or asking about another repository.
+				Return one JSON object with string fields action, title and body. action is list, assigned, draft, clarify
 				or unsupported. Both text fields must be empty except for draft. Title limit 200, body 2000.
 				Never execute or claim to execute an operation. The following text is the user request.
-				""" + request;
+				"""
+				+ request;
 		if (!capacity.tryAcquire())
 			throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS);
 		try {
@@ -70,7 +75,7 @@ class GithubIntentPlanner {
 		boolean valid = switch (action) {
 			case "draft" -> !title.isBlank() && title.length() <= 200 && body.length() <= 2000
 					&& title.chars().noneMatch(Character::isISOControl) && body.indexOf(0) < 0;
-			case "list", "clarify", "unsupported" -> title.isEmpty() && body.isEmpty();
+			case "list", "assigned", "clarify", "unsupported" -> title.isEmpty() && body.isEmpty();
 			default -> false;
 		};
 		if (!valid)
