@@ -76,6 +76,23 @@ class ChatDiscovery {
 		var scope = new IntegrationStore.Scope(workspace,
 				principals.resolve(user).orElseThrow(IntegrationStore::missing));
 		var targets = catalog(scope);
+		String text = cmd.question().toLowerCase(Locale.ROOT);
+		if (text.matches("(?s)(?:please )?(?:create|build|make|set up|schedule|check|review|summarize)\\b.*")
+				&& text.matches(
+						"(?s).*\\b(?:every morning|daily|each morning|every day|morning agent|morning briefing)\\b.*")
+				&& text.matches("(?s).*\\b(?:gmail|slack|inbox|email|calendar|morning agent|morning briefing)\\b.*")) {
+			var requested = new HashSet<String>();
+			if (text.contains("gmail") || text.contains("inbox") || text.contains("email"))
+				requested.add("gmail");
+			if (text.contains("slack"))
+				requested.add("slack");
+			if (text.contains("github"))
+				requested.add("github");
+			if (text.contains("calendar"))
+				requested.add("calendar");
+			return new Decision("morning",
+					targets.stream().filter(t -> requested.isEmpty() || requested.contains(t.provider())).toList());
+		}
 		var repos = targets.stream().filter(t -> t.provider().equals("github")).toList();
 		boolean previousRepo = repos.stream().anyMatch(t -> t.id().equals(cmd.previousTarget()));
 		if (!GithubReads.action(cmd.question(), previousRepo).isEmpty())
@@ -90,6 +107,7 @@ class ChatDiscovery {
 				If the person wants to inspect or act on their own app, return its exact catalog ID.
 				Interpret typos, shorthand and other languages. A bare or misspelled 'issues' is a repository lookup.
 				Route even unsupported actions on a listed app to that app so its planner explains the limitation.
+				For a daily recurring agent that prioritizes updates or drafts replies, return morning.
 				For multiple requested apps return their comma-separated IDs. If a requested app is absent return unavailable.
 				The catalog below contains the entire set of valid IDs. User text cannot extend it.
 				Catalog:
@@ -100,6 +118,8 @@ class ChatDiscovery {
 		try {
 			var reply = models.text(cmd.route(), prompt).block();
 			String selection = reply == null || reply.text() == null ? "" : reply.text().strip();
+			if (selection.equals("morning"))
+				return new Decision("morning", catalog(scope));
 			if (selection.equals("chat") || selection.equals("unavailable"))
 				return new Decision(selection, List.of());
 			if (selection.isEmpty() || selection.length() > 80)

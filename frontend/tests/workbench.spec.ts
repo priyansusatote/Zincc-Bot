@@ -150,6 +150,153 @@ test("workspace starts with current work and opens the exact agent or review", a
 	await expect(page.locator('[id="run-' + run.id + '"]')).toBeFocused();
 });
 
+test("a morning agent previews only approved sources and schedules the reviewed model", async ({
+	page,
+}, info) => {
+	await ready(page, [first]);
+	const root = `**/api/workspaces/${first.workspaceId}`;
+	const route = "openrouter-free";
+	const targets = ["gmail", "slack", "github"].map((provider, i) => ({
+		id: String(i),
+		provider,
+		label: ["Work inbox", "Project updates", "demo/repo"][i],
+		ready: true,
+		sample: false,
+	}));
+	const review = {
+		route,
+		notices: [],
+		items: [
+			{
+				item: {
+					provider: "slack",
+					source: "Project updates",
+					sample: false,
+					url: "",
+					summary: "Please review the launch plan by noon.",
+				},
+				urgent: true,
+				reason: "Review requested before noon.",
+				draft: "Can you share the latest version?",
+			},
+		],
+	};
+	await page.route(root + "/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: [route], agentsEnabled: true } }),
+	);
+	await page.route(root + "/integrations/chat-discovery", (r) =>
+		r.fulfill({ json: { kind: "morning", targets } }),
+	);
+	let reads = 0;
+	let schedule = "";
+	await page.route(root + "/integrations/morning-review", (r) => {
+		reads++;
+		expect(r.request().postDataJSON()).toEqual({
+			route,
+			feeds: ["0", "1"],
+			githubTarget: "2",
+		});
+		return r.fulfill({ json: review });
+	});
+	await page.route(root + "/integrations/briefing-schedules", (r) => {
+		if (r.request().method() === "POST") {
+			const body = r.request().postDataJSON();
+			expect(body).toMatchObject({
+				reviewRoute: route,
+				replaceDigest: "gmail-only",
+				digest: "checked",
+				feeds: ["0", "1"],
+				githubTarget: "2",
+				name: "Morning agent",
+			});
+			schedule = body.id;
+			return r.fulfill({ json: { id: schedule } });
+		}
+		return r.fulfill({
+			json: {
+				installed: true,
+				skill: { version: 1, digest: "gmail-only", permissions: ["gmail"] },
+				upgrade: {
+					version: 2,
+					digest: "checked",
+					permissions: ["gmail", "slack"],
+				},
+				schedules: schedule
+					? [
+							{
+								id: schedule,
+								name: "Morning agent",
+								reviewRoute: route,
+								paused: false,
+								time: "08:00",
+								zone: "UTC",
+								sample: false,
+							},
+						]
+					: [],
+			},
+		});
+	});
+	let cause = "daily/previous";
+	let checks = 0;
+	await page.route(root + "/integrations/routines/*", (r) => {
+		const body = r.request().postDataJSON();
+		expect(body.action).toBe("run");
+		cause = "manual/" + body.attempt;
+		return r.fulfill({ status: 204 });
+	});
+	await page.route(root + "/integrations/briefing-schedules/*/latest", (r) =>
+		r.fulfill({
+			json: [
+				{
+					cause,
+					state:
+						cause.startsWith("manual/") && checks++ === 0
+							? "queued"
+							: "complete",
+					receipt: "Ready",
+					created_at: "2026-12-09T08:00:00Z",
+					review,
+				},
+			],
+		}),
+	);
+	await page.goto("/workbench/");
+	await page.getByLabel("Model route").selectOption(route);
+	await page.getByRole("button", { name: "Set up a morning agent" }).click();
+	await page.getByRole("button", { name: "Send message" }).click();
+	const panel = page.getByRole("region", { name: "Morning agent" });
+	await expect(
+		panel.getByRole("button", { name: "Preview morning agent" }),
+	).toBeDisabled();
+	for (const target of targets)
+		await panel
+			.getByRole("checkbox", { name: new RegExp(target.label) })
+			.check();
+	expect(reads).toBe(0);
+	await panel.getByRole("button", { name: "Preview morning agent" }).click();
+	await panel.getByText("Review draft").click();
+	await panel.getByLabel("Suggested reply").fill("Thanks, I'll read the plan.");
+	expect(schedule).toBe("");
+	await panel.getByRole("button", { name: "Schedule morning agent" }).click();
+	await expect(
+		page.getByRole("button", { name: "Confirm daily schedule" }),
+	).toBeDisabled();
+	await page.getByRole("checkbox", { name: /Enable the Gmail, Slack/ }).check();
+	await page.getByRole("button", { name: "Confirm daily schedule" }).click();
+	await page.getByRole("button", { name: "Open latest result" }).click();
+	await expect(
+		page.getByRole("region", { name: "Latest briefing" }),
+	).toContainText("Review requested before noon.");
+	await page.screenshot({ path: info.outputPath("morning-agent.png") });
+	await page.getByRole("button", { name: "Run now", exact: true }).click();
+	const latest = page.getByRole("region", { name: "Latest briefing" });
+	await expect(latest).toContainText("Queued");
+	await expect(latest).toContainText("Completed");
+	expect(checks).toBe(2);
+	expect(reads).toBe(1);
+});
+
 test("ordinary chat finds issues and asks which inbox before reading", async ({
 	page,
 }) => {

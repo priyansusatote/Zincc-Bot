@@ -913,6 +913,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/integrations/morning-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewMorningAgent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/integrations/chat-briefing": {
         parameters: {
             query?: never;
@@ -2658,6 +2674,22 @@ export interface components {
             sources: components["schemas"]["ChatSource"][];
             routes: string[];
         };
+        MorningReview: {
+            items: {
+                item: {
+                    provider: string;
+                    source: string;
+                    summary: string;
+                    url: string;
+                    sample: boolean;
+                };
+                urgent: boolean;
+                reason: string;
+                draft: string;
+            }[];
+            notices: string[];
+            route: string;
+        };
         BriefingSchedule: {
             /** Format: uuid */
             id: string;
@@ -2668,8 +2700,10 @@ export interface components {
             /** Format: date-time */
             nextTime: string | null;
             sample: boolean;
+            reviewRoute?: string | null;
         };
         BriefingScheduleDirectory: {
+            upgrade?: components["schemas"]["Skill"] | null;
             skill: components["schemas"]["Skill"];
             installed: boolean;
             schedules: components["schemas"]["BriefingSchedule"][];
@@ -2683,6 +2717,9 @@ export interface components {
             feeds: string[];
             version: number;
             digest: string;
+            reviewRoute?: string;
+            replaceDigest?: string;
+            githubTarget?: string;
         };
         BriefingEntry: {
             /** Format: uuid */
@@ -2803,7 +2840,7 @@ export interface components {
         };
         DiscoveryDecision: {
             /** @enum {string} */
-            kind: "chat" | "tools" | "unavailable";
+            kind: "chat" | "tools" | "unavailable" | "morning";
             targets: components["schemas"]["DiscoveryTarget"][];
         };
         PermitFiling: {
@@ -4472,6 +4509,8 @@ export interface operations {
                         receipt: string;
                         /** Format: date-time */
                         created_at: string;
+                        cause?: string;
+                        review?: components["schemas"]["MorningReview"];
                     }[];
                 };
             };
@@ -4484,6 +4523,57 @@ export interface operations {
             };
             /** @description Workspace unavailable */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    previewMorningAgent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    feeds: string[];
+                    githubTarget?: string;
+                    route: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Source-linked suggestions for human review */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MorningReview"];
+                };
+            };
+            /** @description Invalid selection */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Workspace or source unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A selected source needs synchronization */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

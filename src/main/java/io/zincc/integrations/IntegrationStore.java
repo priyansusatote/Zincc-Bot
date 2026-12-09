@@ -172,7 +172,9 @@ class IntegrationStore {
 	}
 
 	private void withdrawReceipts(UUID id) {
-		db.update("UPDATE zincc.routine_run SET receipt='Source access withdrawn' WHERE ?=ANY(used_feeds)", id);
+		db.update(
+				"UPDATE zincc.routine_run SET receipt='Source access withdrawn',review_result=NULL WHERE ?=ANY(used_feeds)",
+				id);
 	}
 
 	List<Summary> summaries(UUID id) {

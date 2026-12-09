@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ApiError, check, client, type Session } from "./client";
 import { FeedResult } from "./ChatApps";
 import { SourceBriefing } from "./SourceBriefing";
@@ -6,9 +6,11 @@ import { AssigneePrompt, IssueList, IssuePreview } from "./GithubIssues";
 import type { components } from "./generated/api";
 
 type Schema = components["schemas"];
+const MorningSetup = lazy(() => import("./MorningSetup"));
 type Target = Schema["DiscoveryTarget"];
 type Request = { question: string; route: string; attempt: string };
 type Outcome =
+	| { kind: "morning"; targets: Target[]; request: Request }
 	| { kind: "choose"; targets: Target[]; request: Request }
 	| {
 			kind: "github";
@@ -30,6 +32,7 @@ export function useDiscoveredApps(
 	workspaceId: string,
 	session: Session,
 	active: boolean,
+	connect: () => void,
 	assignGoal?: (goal: string) => void,
 ) {
 	const [card, setCard] = useState<Outcome>();
@@ -160,6 +163,15 @@ export function useDiscoveredApps(
 				return;
 			}
 			const targets = r.data.targets;
+			if (r.data.kind === "morning") {
+				setCard({
+					kind: "morning",
+					targets,
+					request: { question, route, attempt: crypto.randomUUID() },
+				});
+				delivered = true;
+				return;
+			}
 			if (!targets.length) throw Error();
 			const req =
 				last.current?.question === question && last.current.route === route
@@ -184,6 +196,19 @@ export function useDiscoveredApps(
 			{card && (
 				<section className="chat-apps" aria-label="Connected app response">
 					{card.kind === "notice" && <p>{card.text}</p>}
+					{card.kind === "morning" && (
+						<Suspense fallback={<p role="status">Opening morning agent…</p>}>
+							<MorningSetup
+								key={card.request.attempt}
+								workspace={workspaceId}
+								session={session}
+								route={card.request.route}
+								targets={card.targets}
+								question={card.request.question}
+								connect={connect}
+							/>
+						</Suspense>
+					)}
 					{card.kind === "choose" &&
 						(new Set(card.targets.map((t) => t.provider)).size > 1 &&
 						card.targets.every((t) =>

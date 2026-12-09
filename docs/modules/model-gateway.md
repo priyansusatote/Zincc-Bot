@@ -10,7 +10,9 @@ GitHub checks the permitted operation and its arguments. Workflow extraction kee
 
 ## Provider follow-up for the local workbench
 
-The current free profile exposes `lightning-free` and `gemma-free`. The following candidates come from the workspace owner's available accounts and credits. Recheck free availability and run synthetic chat and agent-step checks before making any of them a default.
+The OpenRouter free profile exposes `lightning-free`, `gemma-free` and `openrouter-free`. The last route appears as **OpenRouter · Auto (free)** in chat. It requests [openrouter/free](https://openrouter.ai/openrouter/free) with a 4,096 output token cap and streaming support. OpenRouter filters for compatible free models and randomly selects among them. This does not predict response quality. The selected downstream model may change between runs. Avoid this route when data must stay with a specific processor. Existing presets and disconnected routing are unchanged.
+
+The following candidates come from the workspace owner's available accounts and credits. Recheck free availability and run synthetic chat and agent-step checks before making any of them a default.
 
 | Source | Qualification to carry forward |
 | --- | --- |

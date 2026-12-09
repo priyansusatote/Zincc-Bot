@@ -76,6 +76,11 @@ class ChatSourceApiTest {
 			verify(models, never()).jsonObject(any(), any(), any());
 			store.revoke(alice, channel);
 			var query = new ChatDiscovery.Request("What's in my inbox?", "plain");
+			var recurring = discovery.discover(null, workspace, new ChatDiscovery.Request(
+					"Create an agent to check Gmail, Slack and GitHub every morning and draft replies", "plain"));
+			assertThat(recurring.kind()).isEqualTo("morning");
+			assertThat(recurring.targets()).extracting(ChatDiscovery.Target::provider).containsOnly("gmail");
+			verify(models, never()).text(any(), any());
 			when(models.text(eq("plain"), anyString())).thenAnswer(inv -> {
 				String prompt = inv.getArgument(1);
 				assertThat(prompt).contains("gmail:", query.question())

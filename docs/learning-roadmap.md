@@ -2,6 +2,8 @@
 
 | Topic | Coverage |
 | --- | --- |
+| Scheduling model-assisted work, fencing claims, scoped grants and output validation | Implemented and evaluated with PostgreSQL and Edge. [Morning agent](learning-notes/077-morning-agent.md) |
+| Dynamic model routing and task-specific reliability | Studied and experimentally evaluated through a free provider alias. [Free router](learning-notes/078-openrouter-free.md) |
 | Turning a reviewed read into recurring work, retry identity, scheduled execution and protected result retrieval | Implemented and exercised with PostgreSQL, the local containerized MCP worker and browser tests. [Component report](learning-notes/074-daily-briefings.md) |
 | Read models for a task-oriented home, navigation identity and explicit data transfer | Implemented with caller-scoped SQL and evaluated with PostgreSQL, browser journeys and a signed-in local workspace. [Component note](learning-notes/073-workspace-home.md) |
 | Multi-account authorization, idempotent run admission and optimistic concurrency | Implemented and tested with caller-scoped PostgreSQL fixtures and an editable chat-to-run journey in Edge. [Component report](learning-notes/072-chat-actions.md) |

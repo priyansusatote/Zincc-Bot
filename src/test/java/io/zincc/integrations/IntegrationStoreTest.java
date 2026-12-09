@@ -11,6 +11,10 @@ import org.springframework.mock.env.MockEnvironment;
 import tools.jackson.databind.json.JsonMapper;
 import static io.zincc.integrations.IntegrationStore.*;
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import io.zincc.model.ModelGateway;
+import reactor.core.publisher.Mono;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 class IntegrationStoreTest {
 
@@ -96,6 +100,60 @@ class IntegrationStoreTest {
 				assertThat(result.get("state")).isEqualTo("complete");
 				assertThat(result.get("receipt").toString()).contains("Invoice ready");
 			});
+			var model = mock(ModelGateway.class);
+			var repo = mock(GithubIssueApi.class);
+			var route = new ModelGateway.Route("test-free", "OPENROUTER", "openrouter/free",
+					Set.of(ModelGateway.Capability.TEXT), 4096);
+			when(model.routes()).thenReturn(List.of(route));
+			when(repo.discover())
+				.thenReturn(Optional.of(new ChatDiscovery.Target("github", "pinned", "demo/repo", false, true)));
+			when(repo.openForBriefing(alice, "pinned")).thenReturn(
+					List.of(new GithubBroker.Issue("Release blocked", "https://github.com/demo/repo/issues/9")));
+			when(model.text(eq("test-free"), anyString())).thenAnswer(inv -> {
+				assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+				assertThat((String) inv.getArgument(1)).contains("Release blocked", "Invoice ready")
+					.doesNotContain("First account", "demo/repo");
+				return Mono.just(new ModelGateway.Result(route, """
+						{"items":[{"index":2,"urgent":true,"reason":"Release blocked","draft":"Which step failed?"}]}
+						""", null, "stop"));
+			});
+			var morning = new MorningAgent(store, repo, model, json, null);
+			jobs.morningAgent(morning);
+			store.install(alice, "briefing", 1, v1.digest(), Set.copyOf(v1.permissions()));
+			var old = jobs.create(alice,
+					new Routines.Create("Previous", "briefing", 1, "daily", "UTC", "07:00", List.of(mail), null, null));
+			assertThat(schedules.directory(alice).upgrade()).isEqualTo(v2);
+			var agent = new BriefingSchedules.Draft(UUID.randomUUID(), "Daily triage", "08:00", "UTC", List.of(mail), 2,
+					v2.digest(), "test-free", "pinned", v1.digest());
+			assertThatThrownBy(
+					() -> schedules
+						.save(alice,
+								new BriefingSchedules.Draft(agent.id(), agent.name(), agent.time(), agent.zone(),
+										agent.feeds(), 2, v2.digest(), "test-free", "pinned")))
+				.hasMessageContaining("409");
+			assertThat(admin.queryForObject("SELECT paused FROM zincc.routine WHERE id=?", Boolean.class, old))
+				.isFalse();
+			assertThat(schedules.save(alice, agent)).isEqualTo(agent.id());
+			assertThat(admin.queryForObject("SELECT paused FROM zincc.routine WHERE id=?", Boolean.class, old))
+				.isTrue();
+			admin.update("DELETE FROM zincc.routine WHERE id=?", old);
+			assertThat(schedules.save(alice, agent)).isEqualTo(agent.id());
+			assertThatThrownBy(() -> schedules.save(alice, new BriefingSchedules.Draft(agent.id(), agent.name(),
+					agent.time(), agent.zone(), agent.feeds(), 2, v2.digest(), "test-free", null)))
+				.hasMessageContaining("409");
+			admin.update("UPDATE zincc.routine SET next_time=now()-interval '1 minute' WHERE id=?", agent.id());
+			jobs.daily(alice, agent.id());
+			var reviewId = admin.queryForObject("SELECT id FROM zincc.routine_run WHERE routine_id=?", UUID.class,
+					agent.id());
+			jobs.execute(alice, reviewId);
+			jobs.execute(alice, reviewId);
+			verify(model, times(1)).text(anyString(), anyString());
+			assertThat(store.scoped(alice, () -> jobs.history(agent.id())).toString()).contains("Which step failed?",
+					"issues/9");
+			assertThat(store.scoped(bob, () -> jobs.history(agent.id()))).isEmpty();
+			when(repo.discover()).thenReturn(Optional.empty());
+			assertThatThrownBy(() -> store.scoped(alice, () -> jobs.history(agent.id()))).hasMessageContaining("409");
+			admin.update("DELETE FROM zincc.routine WHERE id=?", agent.id());
 			store.install(alice, v1.name(), 1, v1.digest(), Set.of("gmail"));
 			assertThatThrownBy(() -> store.install(alice, v2.name(), 2, v2.digest(), Set.of("gmail")))
 				.hasMessageContaining("409");

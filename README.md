@@ -1,5 +1,9 @@
 # Zincc
 
+Choose a chat model and **Set up a morning agent**. Send the suggested request, select synced accounts and optionally a GitHub repository, then preview recent work before confirming a daily schedule. Use **Run now** to see a fresh result. Replies are editable drafts for manual delivery. [Reader permissions and limits](docs/modules/workbench.md#morning-agent)
+
+**OpenRouter · Auto (free)** selects `openrouter/free` when the OpenRouter profile is enabled. Its compatible model can change on every request. [Model gateway](docs/modules/model-gateway.md)
+
 Reopen a saved conversation to continue on its last model route. The composer identifies the destination before you send. If the old route is missing, choose a replacement while keeping your draft. [How chat model selection works](docs/learning-notes/076-chat-route-continuity.md)
 
 In chat, select a model, leave **Find apps automatically** enabled and ask **show my open issues**. Follow up with **only mine?** to filter the connected repository by a GitHub username. Assistant replies display headings, tables, lists and copyable code as they arrive. [Chat guide](docs/modules/workbench.md)

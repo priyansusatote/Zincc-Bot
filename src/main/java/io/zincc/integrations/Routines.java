@@ -34,6 +34,21 @@ class Routines {
 
 	private final ObjectProvider<KnowledgeReports> reports;
 
+	private MorningAgent morning;
+
+	@org.springframework.beans.factory.annotation.Autowired(required = false)
+	void morningAgent(MorningAgent morning) {
+		this.morning = morning;
+	}
+
+	void bindMorning(UUID id, String route, String target) {
+		if (morning == null)
+			throw conflict("Morning agent unavailable");
+		morning.repository(target);
+		store.db.update("UPDATE zincc.routine SET review_route=?,review_binding=?,github_target=? WHERE id=?", route,
+				morning.binding(route), target, id);
+	}
+
 	Routines(IntegrationStore store, BriefingTool tool, ObjectProvider<KnowledgeReports> reports) {
 		this.store = store;
 		this.tool = tool;
@@ -174,6 +189,8 @@ class Routines {
 
 	void execute(Scope s, UUID job) {
 		try {
+			if (morning != null && morning.runScheduled(s, job))
+				return;
 			executeLocked(s, job);
 		}
 		catch (org.springframework.transaction.UnexpectedRollbackException rollback) {
@@ -197,6 +214,8 @@ class Routines {
 			try {
 				if ((boolean) r.get("paused"))
 					throw conflict("Paused");
+				if (r.get("review_route") != null)
+					throw conflict("Morning agent unavailable");
 				var skill = installed((String) r.get("package"), (int) r.get("version"));
 				if (skill.name().equals("report")) {
 					var reporter = reports.getIfAvailable();
@@ -247,7 +266,7 @@ class Routines {
 	}
 
 	List<Map<String, Object>> history(UUID dailyBriefing) {
-		return store.db.queryForList(
+		var results = store.db.queryForList(
 				"""
 						SELECT j.id,r.name,j.cause,j.state,j.created_at,
 						 CASE WHEN r.document_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM zincc.document_dashboard d WHERE d.id=r.dashboard_id AND d.document_id=r.document_id)
@@ -259,6 +278,13 @@ class Routines {
 						+ (dailyBriefing == null ? " ORDER BY j.created_at DESC,j.id LIMIT 50"
 								: " WHERE r.id=? AND r.package='briefing' AND r.trigger_kind='daily' ORDER BY j.created_at DESC,j.id LIMIT 1"),
 				dailyBriefing == null ? new Object[0] : new Object[] { dailyBriefing });
+		if (dailyBriefing != null && morning != null && !results.isEmpty()) {
+			var row = results.getFirst();
+			var review = morning.result((UUID) row.get("id"));
+			if (review != null)
+				row.put("review", review);
+		}
+		return results;
 	}
 
 	@Scheduled(fixedDelayString = "${zincc.integrations.poll-ms:3000}")

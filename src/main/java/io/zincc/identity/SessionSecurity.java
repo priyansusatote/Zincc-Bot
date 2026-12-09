@@ -68,6 +68,7 @@ class SessionSecurity {
 				.requestMatchers(HttpMethod.POST, "/api/workspaces/{workspaceId}/integrations/connections",
 						"/api/workspaces/{workspaceId}/integrations/chat-read",
 						"/api/workspaces/{workspaceId}/integrations/chat-briefing",
+						"/api/workspaces/{workspaceId}/integrations/morning-review",
 						"/api/workspaces/{workspaceId}/integrations/briefing-schedules",
 						"/api/workspaces/{workspaceId}/integrations/workflows",
 						"/api/workspaces/{workspaceId}/integrations/workflows/{id}",

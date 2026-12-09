@@ -1063,6 +1063,15 @@ kbd {
 .assignee-form label { display: grid; gap: .4rem; }
 .route-unavailable { margin: .5rem 0 0; padding: .55rem .75rem; border-inline-start: 2px solid var(--amber); color: var(--ink); background: var(--surface); font-size: .85rem; overflow-wrap: anywhere; }
 .route-note strong { color: var(--ink); overflow-wrap: anywhere; }
+.morning-review { display: grid; gap: .75rem; margin-top: .9rem; overflow-wrap: anywhere; }
+.morning-review article { padding: .9rem 1rem; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.morning-review article[data-urgent="true"] { border-inline-start: 3px solid var(--amber); }
+.morning-review article strong { color: var(--amber); }
+.morning-review h5 { margin: .3rem 0; font-size: 1rem; }
+.morning-review summary { cursor: pointer; color: var(--mint); font-weight: 550; }
+.morning-review details textarea { width: 100%; margin: .4rem 0; font: inherit; }
+.morning-review .review-reply small { display: block; margin-top: .35rem; }
+.morning-start { display: flex; align-items: center; gap: .4rem; margin: .7rem auto; font-size: .85rem; color: var(--mint); background: transparent; }
 
 .thread.empty {
 	justify-content: flex-start;

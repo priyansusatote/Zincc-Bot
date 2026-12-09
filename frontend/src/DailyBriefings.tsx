@@ -1,14 +1,26 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	lazy,
+	Suspense,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { CalendarClock, Clock3 } from "lucide-react";
 import { client, check, type Session } from "./client";
 import type { components } from "./generated/api";
 import { briefingTime } from "./briefing-time";
 
 type Schema = components["schemas"];
+const MorningReview = lazy(() => import("./MorningReview"));
 type Props = {
 	workspace: string;
 	session: Session;
-	sources?: Schema["BriefingEntry"][];
+	sources?: {
+		feed: string;
+		read: Pick<Schema["ChatRead"], "label" | "provider" | "fixture">;
+	}[];
+	morning?: { route: string; repo?: Schema["DiscoveryTarget"] };
 	back: () => void;
 };
 const base = "/api/workspaces/{workspaceId}/integrations";
@@ -18,11 +30,19 @@ const providerNames: Record<string, string> = {
 	calendar: "Google Calendar",
 };
 
-export function DailyBriefings({ workspace, session, sources, back }: Props) {
+export function DailyBriefings({
+	workspace,
+	session,
+	sources,
+	back,
+	morning,
+}: Props) {
 	const [directory, setDirectory] =
 		useState<Schema["BriefingScheduleDirectory"]>();
 	const [editing, setEditing] = useState(!!sources);
-	const [name, setName] = useState("Morning briefing");
+	const [name, setName] = useState(
+		morning ? "Morning agent" : "Morning briefing",
+	);
 	const [time, setTime] = useState("08:00");
 	const [zone, setZone] = useState(
 		() => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
@@ -31,16 +51,19 @@ export function DailyBriefings({ workspace, session, sources, back }: Props) {
 	const [confirmation, setConfirmation] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [uncertain, setUncertain] = useState(false);
+	const [upgradeApproved, setUpgradeApproved] = useState(false);
 	const [samples, setSamples] = useState(false);
 	const [opened, setOpened] = useState("");
 	const [receipt, setReceipt] = useState<{
 		state: string;
 		receipt: string;
 		created_at: string;
+		review?: Schema["MorningReview"];
 	} | null>();
 	const lifetime = useRef<AbortController | null>(null);
 	const working = useRef(false);
 	const id = useRef("");
+	const attempts = useRef(new Map<string, string>());
 	const params = { path: { workspaceId: workspace } };
 	const headers = { [session.csrfHeader]: session.csrfToken };
 	const load = useCallback(
@@ -63,7 +86,7 @@ export function DailyBriefings({ workspace, session, sources, back }: Props) {
 		});
 		return () => ctl.abort();
 	}, [load]);
-	async function work(fn: (signal: AbortSignal) => Promise<void>) {
+	async function work(fn: (signal: AbortSignal) => Promise<unknown>) {
 		const ctl = lifetime.current;
 		if (!ctl || ctl.signal.aborted || working.current) return;
 		working.current = true;
@@ -80,7 +103,7 @@ export function DailyBriefings({ workspace, session, sources, back }: Props) {
 		}
 	}
 	async function save(signal: AbortSignal) {
-		if (!directory || !sources) return;
+		if (!directory || !sources || !reader || !compatible) return;
 		id.current ||= crypto.randomUUID();
 		setUncertain(true);
 		const r = await client.POST(`${base}/briefing-schedules`, {
@@ -93,8 +116,11 @@ export function DailyBriefings({ workspace, session, sources, back }: Props) {
 				time,
 				zone,
 				feeds: sources.map((s) => s.feed),
-				version: directory.skill.version,
-				digest: directory.skill.digest,
+				version: reader.version,
+				digest: reader.digest,
+				replaceDigest: upgradeApproved ? directory.skill.digest : undefined,
+				reviewRoute: morning?.route,
+				githubTarget: morning?.repo?.id,
 			},
 		});
 		if (signal.aborted) return;
@@ -112,23 +138,75 @@ export function DailyBriefings({ workspace, session, sources, back }: Props) {
 		if (r.data?.id !== id.current) throw Error();
 		setEditing(false);
 		setSamples(sources.some((s) => s.read.fixture));
-		setConfirmation("Daily briefing scheduled.");
+		setConfirmation(
+			morning ? "Morning agent scheduled." : "Daily briefing scheduled.",
+		);
 		setUncertain(false);
 		await load(signal);
 	}
-	async function latest(schedule: string, signal: AbortSignal) {
+	async function latest(schedule: string, signal: AbortSignal, cause?: string) {
 		setOpened(schedule);
-		setReceipt(undefined);
+		if (!cause) setReceipt(undefined);
 		const r = await client.GET(`${base}/briefing-schedules/{id}/latest`, {
 			params: { path: { ...params.path, id: schedule } },
 			signal,
 		});
 		check(r.response);
 		if (!r.data) throw Error();
-		if (!signal.aborted) setReceipt(r.data[0] ?? null);
+		const row = r.data[0];
+		if (signal.aborted || (cause && row?.cause !== cause)) return false;
+		setReceipt(row ?? null);
+		return row && row.state !== "queued";
 	}
+	async function runNow(schedule: string, signal: AbortSignal) {
+		const attempt = attempts.current.get(schedule) ?? crypto.randomUUID();
+		attempts.current.set(schedule, attempt);
+		setOpened(schedule);
+		setReceipt(undefined);
+		setConfirmation("Requesting a new review…");
+		try {
+			const r = await client.POST(`${base}/routines/{id}`, {
+				params: { path: { ...params.path, id: schedule } },
+				headers,
+				signal,
+				body: { action: "run", attempt },
+			});
+			check(r.response);
+			if (signal.aborted) return;
+			setConfirmation("Review queued. Waiting for the result…");
+			for (let i = 0; i < 50 && !signal.aborted; i++) {
+				if (await latest(schedule, signal, "manual/" + attempt)) {
+					attempts.current.delete(schedule);
+					setConfirmation("");
+					return;
+				}
+				await new Promise((resolve) => setTimeout(resolve, 2000));
+			}
+			if (!signal.aborted) {
+				attempts.current.delete(schedule);
+				setConfirmation(
+					"Run requested. Check the latest result again shortly.",
+				);
+			}
+		} catch {
+			if (!signal.aborted) {
+				setConfirmation("");
+				setError(
+					"Couldn’t confirm this run. Retry Run now to check the same request.",
+				);
+			}
+		}
+	}
+	const upgrade =
+		morning &&
+		sources?.some(
+			(s) => !directory?.skill.permissions.includes(s.read.provider),
+		)
+			? directory?.upgrade
+			: undefined;
+	const reader = upgradeApproved ? upgrade : directory?.skill;
 	const compatible = sources?.every((s) =>
-		directory?.skill.permissions.includes(s.read.provider),
+		reader?.permissions.includes(s.read.provider),
 	);
 	const visible =
 		directory?.schedules.filter((s) => samples || !s.sample) ?? [];
@@ -159,9 +237,21 @@ export function DailyBriefings({ workspace, session, sources, back }: Props) {
 						Read{" "}
 						{sources
 							.map((s) => s.read.label + (s.read.fixture ? " (sample)" : ""))
-							.join(", ")}{" "}
-						each day. Results appear here while your Zincc server is running.
+							.join(", ")}
+						{morning?.repo ? " and GitHub · " + morning.repo.label : ""} each
+						day. Results appear here while your Zincc server is running.
 					</p>
+					{morning && (
+						<p>
+							Each day, send up to three recent subjects, titles or summaries
+							per selected source to <strong>{morning.route}</strong> for
+							prioritization and draft replies.{" "}
+							{morning.route === "openrouter-free"
+								? "The free provider can change on each run. "
+								: ""}
+							You control delivery in the source app.
+						</p>
+					)}
 					<fieldset disabled={busy || uncertain}>
 						<label>
 							Briefing name
@@ -203,11 +293,26 @@ export function DailyBriefings({ workspace, session, sources, back }: Props) {
 							.join(", ")}
 						. This schedule reads only the accounts above.
 					</p>
-					{!compatible && (
-						<p role="status">
-							The installed reader doesn’t cover all these apps. Review the
-							briefing version in Connections and routines.
-						</p>
+					{upgrade ? (
+						<label className="sample-toggle">
+							<input
+								type="checkbox"
+								disabled={busy || uncertain}
+								checked={upgradeApproved}
+								onChange={(e) => setUpgradeApproved(e.target.checked)}
+							/>
+							Enable the Gmail, Slack and Calendar reader for this workspace
+							account when I confirm. This pauses my older briefing routines,
+							including event triggers. Recreate them with the new reader to
+							continue.
+						</label>
+					) : (
+						!compatible && (
+							<p role="status">
+								The installed reader doesn’t cover all these apps. Review the
+								briefing version in Connections and routines.
+							</p>
+						)
 					)}
 					<button
 						className="action-primary"
@@ -250,6 +355,9 @@ export function DailyBriefings({ workspace, session, sources, back }: Props) {
 									<Clock3 size={18} />
 								</span>
 								<h4>{s.name}</h4>
+								{s.reviewRoute && (
+									<small>{s.reviewRoute} · Drafts for review</small>
+								)}
 								<small className="schedule-status" data-active={!s.paused}>
 									{s.paused ? "Paused" : "Active"}
 									{s.sample ? " · sample" : ""}
@@ -270,6 +378,15 @@ export function DailyBriefings({ workspace, session, sources, back }: Props) {
 								)}
 							</dl>
 							<div className="app-actions">
+								{s.reviewRoute && !s.paused && (
+									<button
+										type="button"
+										disabled={busy}
+										onClick={() => void work((signal) => runNow(s.id, signal))}
+									>
+										Run now
+									</button>
+								)}
 								<button
 									type="button"
 									disabled={busy}
@@ -318,7 +435,9 @@ export function DailyBriefings({ workspace, session, sources, back }: Props) {
 											{(
 												{
 													complete: "Completed",
-													partial: "Some sources unavailable",
+													partial: receipt.review
+														? "Review with notes"
+														: "Some sources unavailable",
 													failed: "Failed",
 													queued: "Queued",
 													skipped: "Skipped",
@@ -326,9 +445,15 @@ export function DailyBriefings({ workspace, session, sources, back }: Props) {
 											)[receipt.state] ?? receipt.state}{" "}
 											· {briefingTime(receipt.created_at, s.zone)}
 										</small>
-										<p className="daily-receipt">
-											{receipt.receipt || "Waiting for the worker."}
-										</p>
+										{receipt.review ? (
+											<Suspense fallback={<p>Opening review…</p>}>
+												<MorningReview review={receipt.review} />
+											</Suspense>
+										) : (
+											<p className="daily-receipt">
+												{receipt.receipt || "Waiting for the worker."}
+											</p>
+										)}
 									</section>
 								) : receipt === null ? (
 									<p role="status">No runs yet.</p>

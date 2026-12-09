@@ -1,5 +1,14 @@
 # Web workbench
 
+## Morning agent
+
+1. Start a conversation, choose a model and leave **Find apps automatically** on. Choose **Set up a morning agent** or ask “Check Gmail, Slack and GitHub every morning and draft replies for review.” Send the request.
+2. Select one to four synced Gmail inboxes, Slack channels or calendars. Optionally select the connected GitHub repository. Samples are hidden by default. Refresh stale accounts in Connections and routines.
+3. Choose **Preview morning agent**. The selected model receives up to three recent subjects, message summaries, event titles or open issue titles per source. Review up to five suggested follow-ups alongside the original evidence. The view retains unranked items if the model fails. This short list can miss work outside the sample.
+4. Open **Review draft** to edit and copy a reply before leaving this view. Send it yourself in the source app. Edits are temporary. Zincc does not create provider drafts or send replies.
+5. Choose **Schedule morning agent**. Check the name, time, zone, accounts and model. The Gmail-only reader requires explicit replacement to schedule Slack or Calendar. Confirming that upgrade pauses your older briefing routines, including event triggers. Recreate those routines with the new reader if needed. To keep them active, leave the upgrade unchecked and use Gmail alone.
+6. Confirm only if the server may repeat this data transfer daily. Keep the server online. In **My daily briefings**, choose **Run now** or **Open latest result**. Run now follows its own request for up to 100 seconds. Closing the view stops polling and leaves the job on the server. Pause a schedule to stop future runs.
+
 **Choosing a model.** The picker groups routing presets and configured routes. The line beneath it identifies the resolved route. Reopening a conversation restores its last saved route. If that route is missing, the composer keeps the draft and asks for a replacement. An unsent model change in a saved conversation lasts while that chat stays open. A saved turn carries the model route across reloads. New drafts keep their own selection during the current workspace session.
 
 With connected apps enabled, ask **show my open issues**, then **only mine?**. Enter a GitHub username in the result or reply with **@username** in chat. The card names the repository and filter and links each issue to GitHub. A clear read uses the connected repository directly. Other phrasing uses the selected model. Assistant messages support Markdown headings, emphasis, lists, quotes, tables, web links and code blocks. **Copy code** copies just that block. [Learning note](../learning-notes/075-github-reads-and-replies.md)

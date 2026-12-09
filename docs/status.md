@@ -1,5 +1,15 @@
 # Zincc status
 
+## Morning reviews and free routing, 9 December 2026
+
+Implemented the approved chat-to-schedule morning review and added the explicit OpenRouter free route. Choose synced accounts, optionally include GitHub, preview priorities and editable drafts, confirm a schedule, run it immediately, inspect its latest result and pause it. [Guide](modules/workbench.md#morning-agent) · [Synthetic browser example](design/morning-agent.png) · [Scheduling note](learning-notes/077-morning-agent.md) · [Routing note](learning-notes/078-openrouter-free.md)
+
+The installed workbench returned a synthetic chat reply through `openrouter/free`. On five sample Gmail and Slack items, `tokenrouter-deepseek-free` produced two follow-ups and two drafts. Initial trials on the free router, Lightning and Numes GLM Flash showed the source-only fallback. These individual observations are not benchmarks. GitHub participation used test adapters. No private feed content was sent in these checks, no live routine was created and no provider permissions changed.
+
+Verification passed for the production frontend build and all 37 Edge tests. Maven reported 349 tests with 13 skipped, no failures and no errors. PostgreSQL tests covered explicit reader replacement, duplicate execution and access withdrawal.
+
+The agent samples recent items. It cannot guarantee complete inbox coverage. Replies require manual delivery. The server must be online for timely runs. Broader autonomous delivery and arbitrary recurring workflows remain outside this batch.
+
 ## Conversation model selection and remaining work, 9 December 2026
 
 Completed the ordinary chat picker update. All 36 Edge browser tests passed. The installed workbench restored the route of a saved chat after a different new-draft selection. [Implementation and reference review](learning-notes/076-chat-route-continuity.md)

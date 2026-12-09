@@ -632,6 +632,7 @@ function Thread({
 		workspace,
 		session,
 		active && !usingApps,
+		manageApps,
 		assignGoal,
 	);
 	const [view, setView] = useState<Snapshot>(empty);
@@ -991,7 +992,11 @@ function Thread({
 										)}
 										<optgroup label="Configured routes">
 											{routes.map((r) => (
-												<option key={r}>{r}</option>
+												<option key={r} value={r}>
+													{r === "openrouter-free"
+														? "OpenRouter · Auto (free)"
+														: r}
+												</option>
 											))}
 										</optgroup>
 									</select>
@@ -1052,6 +1057,28 @@ function Thread({
 						Open source briefing
 					</button>
 				)}
+				{active &&
+					fresh &&
+					appsEnabled &&
+					autoApps &&
+					routes.length > 0 &&
+					!question &&
+					!usingApps &&
+					!discovery.visible && (
+						<button
+							type="button"
+							className="morning-start"
+							onClick={() => {
+								setQuestion(
+									"Create a morning agent that checks Gmail, Slack and GitHub every day, flags urgent work and drafts replies for my review.",
+								);
+								document.getElementById("chat-message")?.focus();
+							}}
+						>
+							Set up a morning agent{" "}
+							<ArrowUpRight size={14} aria-hidden="true" />
+						</button>
+					)}
 				{active &&
 					fresh &&
 					!usingApps &&

@@ -2500,6 +2500,12 @@
                       "created_at": {
                         "type": "string",
                         "format": "date-time"
+                      },
+                      "cause": {
+                        "type": "string"
+                      },
+                      "review": {
+                        "$ref": "#/components/schemas/MorningReview"
                       }
                     },
                     "required": [
@@ -2519,6 +2525,75 @@
           },
           "404": {
             "description": "Workspace unavailable"
+          }
+        }
+      }
+    },
+    "/api/workspaces/{workspaceId}/integrations/morning-review": {
+      "post": {
+        "operationId": "previewMorningAgent",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "feeds",
+                  "route"
+                ],
+                "properties": {
+                  "feeds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 4,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "githubTarget": {
+                    "type": "string"
+                  },
+                  "route": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Source-linked suggestions for human review",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MorningReview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid selection"
+          },
+          "404": {
+            "description": "Workspace or source unavailable"
+          },
+          "409": {
+            "description": "A selected source needs synchronization"
           }
         }
       }
@@ -5724,6 +5799,75 @@
           }
         }
       },
+      "MorningReview": {
+        "type": "object",
+        "required": [
+          "items",
+          "notices",
+          "route"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "item",
+                "urgent",
+                "reason",
+                "draft"
+              ],
+              "properties": {
+                "item": {
+                  "type": "object",
+                  "required": [
+                    "provider",
+                    "source",
+                    "summary",
+                    "url",
+                    "sample"
+                  ],
+                  "properties": {
+                    "provider": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "sample": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "urgent": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "draft": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "notices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "route": {
+            "type": "string"
+          }
+        }
+      },
       "BriefingSchedule": {
         "type": "object",
         "properties": {
@@ -5752,6 +5896,12 @@
           },
           "sample": {
             "type": "boolean"
+          },
+          "reviewRoute": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -5767,6 +5917,12 @@
       "BriefingScheduleDirectory": {
         "type": "object",
         "properties": {
+          "upgrade": {
+            "anyOf": [
+              { "$ref": "#/components/schemas/Skill" },
+              { "type": "null" }
+            ]
+          },
           "skill": {
             "$ref": "#/components/schemas/Skill"
           },
@@ -5816,6 +5972,15 @@
             "type": "integer"
           },
           "digest": {
+            "type": "string"
+          },
+          "reviewRoute": {
+            "type": "string"
+          },
+          "replaceDigest": {
+            "type": "string"
+          },
+          "githubTarget": {
             "type": "string"
           }
         },
@@ -6272,7 +6437,8 @@
             "enum": [
               "chat",
               "tools",
-              "unavailable"
+              "unavailable",
+              "morning"
             ]
           },
           "targets": {

@@ -87,6 +87,17 @@ class GithubIssueApi {
 		return connection().map(c -> new ChatDiscovery.Target("github", targetId(c, repo), repo, false, true));
 	}
 
+	List<GithubBroker.Issue> openForBriefing(Scope scope, String target) {
+		var c = store.scoped(scope, () -> {
+			if (!discover().map(t -> t.id().equals(target)).orElse(false))
+				throw conflict("Review the GitHub connection again");
+			return required();
+		});
+		if (!broker.active(c.session(), c.account()))
+			throw conflict("Reconnect GitHub");
+		return broker.list(c.session(), c.account(), broker.repository(), "").stream().limit(3).toList();
+	}
+
 	@GetMapping
 	View view(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace) {
 		return store.scoped(scope(user, workspace), () -> new View(broker.repository(), broker
@@ -124,7 +135,13 @@ class GithubIssueApi {
 		var s = scope(user, workspace);
 		var c = store.scoped(s, this::required);
 		broker.remove(c.session());
-		store.scoped(s, () -> store.db.update("DELETE FROM zincc.github_connection WHERE session_id=?", c.session()));
+		store.scoped(s, () -> {
+			verify(c);
+			store.db.update("UPDATE zincc.routine SET paused=true WHERE github_target IS NOT NULL");
+			store.db.update(
+					"UPDATE zincc.routine_run SET review_result=NULL,receipt='GitHub access withdrawn' WHERE routine_id IN (SELECT id FROM zincc.routine WHERE github_target IS NOT NULL)");
+			return store.db.update("DELETE FROM zincc.github_connection WHERE session_id=?", c.session());
+		});
 	}
 
 	@PostMapping("/ask")
