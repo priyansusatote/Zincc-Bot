@@ -160,7 +160,7 @@ export function Conversations({
 	const { workspace, refresh } = props;
 	const [index, setIndex] = useState<Directory>();
 	const [id, setId] = useState("");
-	const [route, setRoute] = useState("");
+	const [newChatRoute, setNewChatRoute] = useState("");
 	const [active, setActive] = useState<Destination>("chat");
 	const [attachment, setAttachment] = useState<DashboardAttachment>();
 	useEffect(() => {
@@ -422,8 +422,8 @@ export function Conversations({
 						{...props}
 						id={id}
 						routes={index.routes}
-						route={route}
-						setRoute={setRoute}
+						newChatRoute={newChatRoute}
+						setNewChatRoute={setNewChatRoute}
 						presets={index.presets ?? {}}
 						saved={saved}
 						existing={!!thread}
@@ -597,8 +597,8 @@ function Thread({
 	refresh,
 	id,
 	routes,
-	route,
-	setRoute,
+	newChatRoute,
+	setNewChatRoute,
 	presets,
 	saved,
 	existing,
@@ -610,8 +610,8 @@ function Thread({
 }: Props & {
 	id: string;
 	routes: string[];
-	route: string;
-	setRoute: (route: string) => void;
+	newChatRoute: string;
+	setNewChatRoute: (route: string) => void;
 	presets: Record<string, string>;
 	saved: (id: string, title: string) => void;
 	existing: boolean;
@@ -641,6 +641,17 @@ function Thread({
 	const [needsModel, setNeedsModel] = useState(false);
 	const [sending, setSending] = useState(false);
 	const [retry, setRetry] = useState<Command>();
+	const [choice, setChoice] = useState<string>();
+	const [lastRoute, setLastRoute] = useState<string>();
+	const selected =
+		retry?.route ?? choice ?? (existing ? (lastRoute ?? "") : newChatRoute);
+	const resolved = selected.startsWith("@")
+		? presets[selected.slice(1)]
+		: selected;
+	const effectiveRoute = routes.includes(resolved) ? resolved : "";
+	const route = effectiveRoute ? selected : "";
+	const missingLastRoute =
+		!!lastRoute && !routes.includes(lastRoute) && choice === undefined;
 	const [error, setError] = useState("");
 	const [link, setLink] = useState("");
 	const [reload, setReload] = useState(0);
@@ -672,6 +683,10 @@ function Thread({
 				)
 					notifyTurn(session);
 				state = next;
+				if (existing && needsSnapshot)
+					setLastRoute(
+						(previous) => previous ?? next.turns.at(-1)?.route ?? "",
+					);
 				needsSnapshot = false;
 				setView(next);
 				if (!existing && next.turns[0])
@@ -704,7 +719,7 @@ function Thread({
 		};
 	}, [workspace, id, existing, follow, reload, refresh, saved, session]);
 	async function send() {
-		if (sending || discovery.busy) return;
+		if (!ready || sending || discovery.busy) return;
 		if (!retry && !route) {
 			setNeedsModel(true);
 			modelControl.current?.focus();
@@ -713,7 +728,7 @@ function Thread({
 		const cmd = retry ?? {
 			turnId: crypto.randomUUID(),
 			revision: view.revision,
-			route: route.startsWith("@") ? presets[route.slice(1)] : route,
+			route: effectiveRoute,
 			question,
 		};
 		setError("");
@@ -845,9 +860,7 @@ function Thread({
 							initialSchedules={usingApps === "schedules"}
 							workspace={workspace}
 							session={session}
-							initialRoute={
-								route.startsWith("@") ? presets[route.slice(1)] : route
-							}
+							initialRoute={effectiveRoute}
 							question={question}
 							setQuestion={setQuestion}
 							close={() => setUsingApps(false)}
@@ -950,24 +963,37 @@ function Thread({
 									<select
 										ref={modelControl}
 										aria-describedby={
-											needsModel && !route ? "model-help" : undefined
+											needsModel && !route
+												? "model-help"
+												: missingLastRoute && !route
+													? "previous-model"
+													: undefined
 										}
 										value={route}
-										disabled={sending || discovery.busy || !!retry}
+										disabled={!ready || sending || discovery.busy || !!retry}
 										onChange={(e) => {
-											setRoute(e.target.value);
+											setChoice(e.target.value);
+											if (!existing) setNewChatRoute(e.target.value);
 											setNeedsModel(false);
 										}}
 									>
 										<option value="">Choose a model</option>
-										{Object.entries(presets).map(([name, model]) => (
-											<option key={name} value={`@${name}`}>
-												{name} · {model}
-											</option>
-										))}
-										{routes.map((r) => (
-											<option key={r}>{r}</option>
-										))}
+										{Object.keys(presets).length > 0 && (
+											<optgroup label="Routing presets">
+												{Object.entries(presets)
+													.filter(([, model]) => routes.includes(model))
+													.map(([name, model]) => (
+														<option key={name} value={`@${name}`}>
+															{name} · {model}
+														</option>
+													))}
+											</optgroup>
+										)}
+										<optgroup label="Configured routes">
+											{routes.map((r) => (
+												<option key={r}>{r}</option>
+											))}
+										</optgroup>
 									</select>
 									<ChevronDown size={13} />
 								</label>
@@ -996,6 +1022,18 @@ function Thread({
 								{retry ? "Retry" : <ArrowUp size={19} />}
 							</button>
 						</div>
+						{missingLastRoute && !route && (
+							<p
+								role="status"
+								id="previous-model"
+								className="route-unavailable"
+							>
+								This chat last used <strong>{lastRoute}</strong>.{" "}
+								{routes.length
+									? "That route is unavailable. Choose another to continue."
+									: "That route is unavailable."}
+							</p>
+						)}
 						{needsModel && !route && (
 							<p role="status" id="model-help">
 								Choose which model may receive this conversation, then send your
@@ -1024,7 +1062,10 @@ function Thread({
 					)}
 				{route && !usingApps && (
 					<small className="route-note">
-						The selected model receives your message and recent completed turns.
+						{existing && !choice && lastRoute === effectiveRoute
+							? "Continuing with "
+							: "Next message to "}
+						<strong>{effectiveRoute}</strong> · Includes recent completed turns.
 					</small>
 				)}
 			</div>

@@ -1551,6 +1551,96 @@ test("uncertain message delivery retries the same command with CSRF", async ({
 	expect(sent[1]).toEqual(sent[0]);
 });
 
+test("a reopened chat uses its own last route and requires a choice if that route retired", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	const root = `**/api/workspaces/${first.workspaceId}/conversations`;
+	const active = "10000000-0000-4000-8000-000000000081";
+	const retired = "10000000-0000-4000-8000-000000000082";
+	const routeById = new Map([
+		[active, "local"],
+		[retired, "archived"],
+	]);
+	await page.route(root, (r) =>
+		r.fulfill({
+			json: {
+				threads: [
+					{ id: active, title: "Local analysis" },
+					{ id: retired, title: "Archived report" },
+				],
+				routes: ["local", "desk", "alternate"],
+				presets: { fast: "desk" },
+			},
+		}),
+	);
+	const dispatched: string[] = [];
+	for (const id of routeById.keys()) {
+		await page.route(root + "/" + id, (r) =>
+			r.fulfill({
+				json: {
+					revision: 2,
+					turns: [
+						{
+							id: "1",
+							route: routeById.get(id),
+							question: "Earlier work",
+							answer: "Saved answer",
+							state: "completed",
+						},
+					],
+				},
+			}),
+		);
+		await page.route(root + "/" + id + "/events?*", (r) =>
+			r.fulfill({ contentType: "text/event-stream", body: "retry: 2000\n\n" }),
+		);
+		await page.route(root + "/" + id + "/turns", (r) => {
+			const route = r.request().postDataJSON().route;
+			dispatched.push(route);
+			routeById.set(id, route);
+			return r.fulfill({ status: 202, json: {} });
+		});
+	}
+	await page.goto("/workbench/");
+	const picker = page.getByLabel("Model route");
+	await picker.selectOption("@fast");
+	await page
+		.getByRole("button", { name: "Local analysis", exact: true })
+		.click();
+	await expect(picker).toHaveValue("local");
+	await expect(
+		page.getByText("Continuing with local", { exact: false }),
+	).toBeVisible();
+	await page.getByLabel("Message", { exact: true }).fill("Continue analysis");
+	await page.getByRole("button", { name: "Send message" }).click();
+	await expect.poll(() => dispatched).toEqual(["local"]);
+	await page
+		.getByRole("button", { name: "Archived report", exact: true })
+		.click();
+	await expect(page.getByText(/This chat last used archived/)).toBeVisible();
+	await expect(picker).toHaveValue("");
+	await page.getByLabel("Message", { exact: true }).fill("Finish the report");
+	await page.getByRole("button", { name: "Send message" }).click();
+	await expect(picker).toBeFocused();
+	await expect(page.getByLabel("Message", { exact: true })).toHaveValue(
+		"Finish the report",
+	);
+	expect(dispatched).toEqual(["local"]);
+	await picker.selectOption("alternate");
+	await page.getByRole("button", { name: "Send message" }).click();
+	await expect.poll(() => dispatched).toEqual(["local", "alternate"]);
+	await page
+		.getByRole("button", { name: "New conversation", exact: true })
+		.click();
+	await expect(picker).toHaveValue("@fast");
+	await page.reload();
+	await page
+		.getByRole("button", { name: "Archived report", exact: true })
+		.click();
+	await expect(picker).toHaveValue("alternate");
+});
+
 test("reading older replies reveals a way back to the latest and routes stay workspace-local", async ({
 	page,
 }) => {

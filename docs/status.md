@@ -1,5 +1,11 @@
 # Zincc status
 
+## Conversation model selection and remaining work, 9 December 2026
+
+Completed the ordinary chat picker update. All 36 Edge browser tests passed. The installed workbench restored the route of a saved chat after a different new-draft selection. [Implementation and reference review](learning-notes/076-chat-route-continuity.md)
+
+The roadmap still includes live voice actions (P8), screen and meeting participation (P14), and portable agents and marketplace trust (P16). [Roadmap](phases/roadmap.md) Other gaps include hosted recovery and load qualification, additional native app drivers and broader account-backed actions. [Release gates](phases/p12-release.md) · [Device coverage](phases/p13-device-clients.md) · [Workflow coverage](phases/p15-workflow-packs.md)
+
 ## GitHub follow-ups and assistant replies, 8 December 2026
 
 Completed the chat-to-issue lookup, contextual assignee clarification, filtered issue cards and structured rendering of streamed and saved replies. [Verification and limits](learning-notes/075-github-reads-and-replies.md)

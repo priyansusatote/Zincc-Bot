@@ -1,5 +1,7 @@
 # Web workbench
 
+**Choosing a model.** The picker groups routing presets and configured routes. The line beneath it identifies the resolved route. Reopening a conversation restores its last saved route. If that route is missing, the composer keeps the draft and asks for a replacement. An unsent model change in a saved conversation lasts while that chat stays open. A saved turn carries the model route across reloads. New drafts keep their own selection during the current workspace session.
+
 With connected apps enabled, ask **show my open issues**, then **only mine?**. Enter a GitHub username in the result or reply with **@username** in chat. The card names the repository and filter and links each issue to GitHub. A clear read uses the connected repository directly. Other phrasing uses the selected model. Assistant messages support Markdown headings, emphasis, lists, quotes, tables, web links and code blocks. **Copy code** copies just that block. [Learning note](../learning-notes/075-github-reads-and-replies.md)
 
 Sign-in opens a fresh draft. **Recent conversations** reopens saved threads. **Saved agents** carries the draft to the selected agent, and **Needs your review** opens the corresponding run. Sending with no model selected focuses the model picker and keeps the draft. Enter sends a ready message and Shift+Enter adds a line. Choosing **Research a topic** copies the draft to a public search form. Review the terms and choose **Search sources** to submit it.

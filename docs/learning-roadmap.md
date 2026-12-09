@@ -271,3 +271,5 @@ Require an execution trace, relevant tests, failure exercise, trade-off/ADR, sma
 This roadmap creates opportunities to develop expertise through implementation, measurement, explanation and exercises. Merely including a technology name—or observing generated code—does not establish mastery.
 
 Intent routing, assignee clarification and safe incremental answer presentation were implemented and locally evaluated in [GitHub reads and replies](learning-notes/075-github-reads-and-replies.md).
+
+Conversation state, model route resolution and retry identity were implemented and locally evaluated in [chat route continuity](learning-notes/076-chat-route-continuity.md).
