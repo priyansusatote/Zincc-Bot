@@ -11,6 +11,7 @@ import {
 } from "./DashboardChat";
 import { ChatApps } from "./ChatApps";
 import { BriefingShortcut } from "./BriefingShortcut";
+import { ModelOptions } from "./ModelOptions";
 import { useDiscoveredApps } from "./DiscoveredApps";
 import {
 	lazy,
@@ -633,6 +634,7 @@ function Thread({
 		session,
 		active && !usingApps,
 		manageApps,
+		routes,
 		assignGoal,
 	);
 	const [view, setView] = useState<Snapshot>(empty);
@@ -778,9 +780,29 @@ function Thread({
 	const [awayFromLatest, setAwayFromLatest] = useState(false);
 	useEffect(() => {
 		const el = transcript.current;
-		if (el && followEnd.current && view.revision > 0)
+		if (!discovery.morning && el && followEnd.current && view.revision > 0)
 			el.scrollTop = el.scrollHeight;
-	}, [view.revision]);
+	}, [view.revision, discovery.morning]);
+	if (discovery.morning)
+		return (
+			<div className="thread morning-thread">
+				<div className="morning-workspace">
+					<button
+						type="button"
+						className="return-chat"
+						onClick={() => {
+							discovery.reset();
+							requestAnimationFrame(() =>
+								document.getElementById("chat-message")?.focus(),
+							);
+						}}
+					>
+						<ChevronDown size={16} aria-hidden="true" /> Back to chat
+					</button>
+					{discovery.output}
+				</div>
+			</div>
+		);
 	return (
 		<div className={fresh ? "thread empty" : "thread"}>
 			{fresh && (usingApps || discovery.visible) ? null : fresh ? (
@@ -794,6 +816,21 @@ function Thread({
 						}).format(new Date())}
 					</time>
 					<h2>What are we working on?</h2>
+					{active && appsEnabled && autoApps && routes.length > 0 && (
+						<button
+							className="morning-start"
+							type="button"
+							onClick={() =>
+								void discovery.discover(
+									"Set up a morning agent",
+									effectiveRoute,
+								)
+							}
+						>
+							Set up a morning agent{" "}
+							<ArrowUpRight size={16} aria-hidden="true" />
+						</button>
+					)}
 				</div>
 			) : (
 				<div
@@ -916,11 +953,12 @@ function Thread({
 							{assignGoal && question.trim() && (
 								<button
 									className="apps-toggle"
+									title="Delegate task"
 									type="button"
 									disabled={sending || discovery.busy || !!retry}
 									onClick={() => assignGoal(question)}
 								>
-									<Bot size={15} /> Delegate task
+									<Bot size={16} /> <span>Delegate task</span>
 								</button>
 							)}
 							{active && (
@@ -937,10 +975,12 @@ function Thread({
 								<button
 									type="button"
 									className="apps-toggle"
+									title="Connected apps"
 									disabled={sending || discovery.busy || !!retry}
 									onClick={() => setUsingApps("account")}
 								>
-									<Plug size={15} aria-hidden="true" /> Connected apps
+									<Plug size={16} aria-hidden="true" />{" "}
+									<span>Connected apps</span>
 								</button>
 							)}
 							{appsEnabled && routes.length > 0 && (
@@ -991,13 +1031,7 @@ function Thread({
 											</optgroup>
 										)}
 										<optgroup label="Configured routes">
-											{routes.map((r) => (
-												<option key={r} value={r}>
-													{r === "openrouter-free"
-														? "OpenRouter · Auto (free)"
-														: r}
-												</option>
-											))}
+											<ModelOptions routes={routes} />
 										</optgroup>
 									</select>
 									<ChevronDown size={13} />
@@ -1057,28 +1091,6 @@ function Thread({
 						Open source briefing
 					</button>
 				)}
-				{active &&
-					fresh &&
-					appsEnabled &&
-					autoApps &&
-					routes.length > 0 &&
-					!question &&
-					!usingApps &&
-					!discovery.visible && (
-						<button
-							type="button"
-							className="morning-start"
-							onClick={() => {
-								setQuestion(
-									"Create a morning agent that checks Gmail, Slack and GitHub every day, flags urgent work and drafts replies for my review.",
-								);
-								document.getElementById("chat-message")?.focus();
-							}}
-						>
-							Set up a morning agent{" "}
-							<ArrowUpRight size={14} aria-hidden="true" />
-						</button>
-					)}
 				{active &&
 					fresh &&
 					!usingApps &&

@@ -127,6 +127,13 @@ test("workspace starts with current work and opens the exact agent or review", a
 		path: info.outputPath("workspace-home.png"),
 		animations: "disabled",
 	});
+	await page.setViewportSize({ width: 375, height: 760 });
+	await page.emulateMedia({ colorScheme: "dark" });
+	await page.screenshot({
+		path: info.outputPath("home-phone.png"),
+		animations: "disabled",
+	});
+	await page.setViewportSize({ width: 1280, height: 800 });
 	const draft = page.getByRole("textbox", { name: "Message", exact: true });
 	await draft.fill("Prepare a launch outline");
 	await draft.press("Shift+Enter");
@@ -182,7 +189,9 @@ test("a morning agent previews only approved sources and schedules the reviewed 
 		],
 	};
 	await page.route(root + "/conversations", (r) =>
-		r.fulfill({ json: { threads: [], routes: [route], agentsEnabled: true } }),
+		r.fulfill({
+			json: { threads: [], routes: [route, "desk"], agentsEnabled: true },
+		}),
 	);
 	await page.route(root + "/integrations/chat-discovery", (r) =>
 		r.fulfill({ json: { kind: "morning", targets } }),
@@ -262,10 +271,11 @@ test("a morning agent previews only approved sources and schedules the reviewed 
 		}),
 	);
 	await page.goto("/workbench/");
-	await page.getByLabel("Model route").selectOption(route);
+	const draft = page.getByRole("textbox", { name: "Message", exact: true });
+	await draft.fill("Keep this message");
 	await page.getByRole("button", { name: "Set up a morning agent" }).click();
-	await page.getByRole("button", { name: "Send message" }).click();
 	const panel = page.getByRole("region", { name: "Morning agent" });
+	await expect(draft).toBeHidden();
 	await expect(
 		panel.getByRole("button", { name: "Preview morning agent" }),
 	).toBeDisabled();
@@ -274,10 +284,29 @@ test("a morning agent previews only approved sources and schedules the reviewed 
 			.getByRole("checkbox", { name: new RegExp(target.label) })
 			.check();
 	expect(reads).toBe(0);
+	await expect(
+		panel.getByRole("button", { name: "Preview morning agent" }),
+	).toBeDisabled();
+	await panel.getByLabel("Review model").selectOption(route);
 	await panel.getByRole("button", { name: "Preview morning agent" }).click();
+	await expect(panel.getByLabel("Review model")).toBeHidden();
 	await panel.getByText("Review draft").click();
 	await panel.getByLabel("Suggested reply").fill("Thanks, I'll read the plan.");
 	expect(schedule).toBe("");
+	await panel.getByRole("button", { name: "Schedule morning agent" }).click();
+	await page.getByRole("button", { name: "Back to review" }).click();
+	await expect(panel.getByLabel("Suggested reply")).toHaveValue(
+		"Thanks, I'll read the plan.",
+	);
+	await page.setViewportSize({ width: 375, height: 760 });
+	await expect(page.locator(".morning-thread")).toBeVisible();
+	expect(
+		await page
+			.locator(".morning-thread")
+			.evaluate((el) => el.scrollWidth - el.clientWidth),
+	).toBeLessThanOrEqual(1);
+	await page.screenshot({ path: info.outputPath("review-phone.png") });
+	await page.setViewportSize({ width: 1280, height: 800 });
 	await panel.getByRole("button", { name: "Schedule morning agent" }).click();
 	await expect(
 		page.getByRole("button", { name: "Confirm daily schedule" }),
@@ -294,6 +323,22 @@ test("a morning agent previews only approved sources and schedules the reviewed 
 	await expect(latest).toContainText("Queued");
 	await expect(latest).toContainText("Completed");
 	expect(checks).toBe(2);
+	expect(reads).toBe(1);
+	await page.getByRole("button", { name: "Back to review" }).click();
+	await panel.getByRole("button", { name: "Edit sources or model" }).click();
+	await panel.getByLabel("Review model").selectOption("desk");
+	await expect(
+		panel.getByRole("button", { name: "Schedule morning agent" }),
+	).toHaveCount(0);
+	await expect(
+		panel.getByRole("checkbox", { name: /Work inbox/ }),
+	).toBeChecked();
+	await page.getByRole("button", { name: "Back to chat", exact: true }).click();
+	await expect(draft).toHaveValue("Keep this message");
+	await page.getByLabel("Model route").selectOption(route);
+	await draft.fill("Review my inbox daily");
+	await page.getByRole("button", { name: "Send message" }).click();
+	await expect(panel.getByLabel("Review model")).toHaveValue(route);
 	expect(reads).toBe(1);
 });
 

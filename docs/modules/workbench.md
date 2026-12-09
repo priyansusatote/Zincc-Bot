@@ -2,10 +2,10 @@
 
 ## Morning agent
 
-1. Start a conversation, choose a model and leave **Find apps automatically** on. Choose **Set up a morning agent** or ask “Check Gmail, Slack and GitHub every morning and draft replies for review.” Send the request.
+1. In a new chat with **Find apps automatically** on, choose **Set up a morning agent** to open the account picker directly. Your unsent chat text stays in place. Alternatively, select a chat model and send “Check Gmail, Slack and GitHub every morning and draft replies for review.”
 2. Select one to four synced Gmail inboxes, Slack channels or calendars. Optionally select the connected GitHub repository. Samples are hidden by default. Refresh stale accounts in Connections and routines.
-3. Choose **Preview morning agent**. The selected model receives up to three recent subjects, message summaries, event titles or open issue titles per source. Review up to five suggested follow-ups alongside the original evidence. The view retains unranked items if the model fails. This short list can miss work outside the sample.
-4. Open **Review draft** to edit and copy a reply before leaving this view. Send it yourself in the source app. Edits are temporary. Zincc does not create provider drafts or send replies.
+3. Choose a **Review model**, then **Preview morning agent**. The model receives up to three recent subjects, message summaries, event titles or open issue titles per source. Review up to five suggestions alongside the evidence. The view retains unranked items if the model fails. Use **Edit sources or model** to try a different route without changing the chat model.
+4. Open **Review draft** to edit and copy a reply. **Back to review** from scheduling preserves edits. Refreshing, changing inputs or leaving setup discards them. Send replies yourself in the source app.
 5. Choose **Schedule morning agent**. Check the name, time, zone, accounts and model. The Gmail-only reader requires explicit replacement to schedule Slack or Calendar. Confirming that upgrade pauses your older briefing routines, including event triggers. Recreate those routines with the new reader if needed. To keep them active, leave the upgrade unchecked and use Gmail alone.
 6. Confirm only if the server may repeat this data transfer daily. Keep the server online. In **My daily briefings**, choose **Run now** or **Open latest result**. Run now follows its own request for up to 100 seconds. Closing the view stops polling and leaves the job on the server. Pause a schedule to stop future runs.
 

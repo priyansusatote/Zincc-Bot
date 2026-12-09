@@ -10,6 +10,7 @@ import { CalendarClock, Clock3 } from "lucide-react";
 import { client, check, type Session } from "./client";
 import type { components } from "./generated/api";
 import { briefingTime } from "./briefing-time";
+import { modelLabel } from "./ModelOptions";
 
 type Schema = components["schemas"];
 const MorningReview = lazy(() => import("./MorningReview"));
@@ -214,7 +215,13 @@ export function DailyBriefings({
 		<section className="daily-brief" aria-label="Daily briefings">
 			<header>
 				<CalendarClock aria-hidden="true" size={22} />
-				<h3>{editing ? "Schedule this briefing" : "My daily briefings"}</h3>
+				<h3>
+					{editing
+						? morning
+							? "Schedule your morning agent"
+							: "Schedule this briefing"
+						: "My daily briefings"}
+				</h3>
 			</header>
 			{error && <p role="alert">{error}</p>}
 			{confirmation && <p role="status">{confirmation}</p>}
@@ -244,8 +251,9 @@ export function DailyBriefings({
 					{morning && (
 						<p>
 							Each day, send up to three recent subjects, titles or summaries
-							per selected source to <strong>{morning.route}</strong> for
-							prioritization and draft replies.{" "}
+							per selected source to{" "}
+							<strong>{modelLabel(morning.route)}</strong> for prioritization
+							and draft replies.{" "}
 							{morning.route === "openrouter-free"
 								? "The free provider can change on each run. "
 								: ""}
@@ -356,7 +364,7 @@ export function DailyBriefings({
 								</span>
 								<h4>{s.name}</h4>
 								{s.reviewRoute && (
-									<small>{s.reviewRoute} · Drafts for review</small>
+									<small>{modelLabel(s.reviewRoute)} · Drafts for review</small>
 								)}
 								<small className="schedule-status" data-active={!s.paused}>
 									{s.paused ? "Paused" : "Active"}
@@ -465,7 +473,7 @@ export function DailyBriefings({
 				</>
 			)}
 			<button type="button" onClick={back} disabled={busy}>
-				Back to briefing
+				{morning ? "Back to review" : "Back to briefing"}
 			</button>
 		</section>
 	);

@@ -269,35 +269,33 @@ kbd {
 }
 .thread.empty {
 	background: var(--bg);
-	justify-content: safe center;
-	padding-block: clamp(18px, 4vh, 44px);
+	justify-content: flex-start;
+	padding-block: clamp(18px, 4vh, 38px);
 }
 .welcome {
+	position: relative;
+	isolation: isolate;
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
-	justify-content: flex-end;
+	justify-content: center;
 	width: min(100%, 880px);
-	gap: 18px;
+	gap: 8px;
 	flex: none;
-	min-height: clamp(190px, 27vh, 286px);
-	padding: clamp(20px, 3.2vw, 46px);
-	color: #fafbf3;
-	background:
-		linear-gradient(90deg, #081b13b5, transparent 84%),
-		url("./assets/zincc-landscape.webp") center 60% / cover;
-	border-radius: 21px;
-	margin: 0 0 22px;
+	min-height: 116px;
+	padding-inline-end: 30%;
+	margin: 0 0 18px;
 	text-align: left;
 }
 .welcome h2 {
 	text-wrap: balance;
-	max-width: 10em;
 	font-weight: 530;
-	font-size: clamp(36px, 4vw, 62px);
-	line-height: 1.025;
+	font-size: clamp(28px, 3.4vw, 46px);
+	letter-spacing: -0.045em;
+	line-height: 1.1;
 }
 .welcome time {
+	color: var(--muted);
 	display: inline-flex;
 	align-items: center;
 	gap: 9px;
@@ -306,7 +304,7 @@ kbd {
 	letter-spacing: 0.02em;
 }
 .welcome time span {
-	background: #d4ecac;
+	background: var(--mint);
 	width: 7px;
 	height: 7px;
 	border-radius: 50%;
@@ -763,21 +761,8 @@ kbd {
 	.search-workspace kbd {
 		display: none;
 	}
-	.welcome {
-		min-height: 160px;
-		gap: 12px;
-		margin-bottom: 14px;
-		border-radius: 15px;
-	}
-	.welcome h2 {
-		font-size: clamp(32px, 8vw, 44px);
-	}
 	.composer {
 		padding: 13px;
-	}
-	.thread.empty {
-		justify-content: flex-start;
-		padding-top: 16px;
 	}
 	.shortcuts {
 		grid-template-columns: 1fr;
@@ -804,8 +789,13 @@ kbd {
 		order: 3;
 		width: 100%;
 	}
-	.compose-tools .model-control {
-		max-width: 55%;
+	.compose-tools .model-control { flex: 1; min-width: 0; }
+	.compose-tools .apps-toggle span {
+		position: absolute;
+		clip-path: inset(50%);
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
 	}
 	.hub-switcher {
 		gap: 1px;
@@ -1071,45 +1061,50 @@ kbd {
 .morning-review summary { cursor: pointer; color: var(--mint); font-weight: 550; }
 .morning-review details textarea { width: 100%; margin: .4rem 0; font: inherit; }
 .morning-review .review-reply small { display: block; margin-top: .35rem; }
-.morning-start { display: flex; align-items: center; gap: .4rem; margin: .7rem auto; font-size: .85rem; color: var(--mint); background: transparent; }
-
-.thread.empty {
-	justify-content: flex-start;
-	padding-block: clamp(18px, 4vh, 38px);
-}
-.welcome {
-	position: relative;
-	isolation: isolate;
-	overflow: hidden;
-	justify-content: center;
-	min-height: 116px;
-	padding: 0 25% 0 0;
-	gap: 8px;
-	margin-bottom: 16px;
-	color: var(--ink);
-	background: none;
-	border-radius: 0;
-}
-.welcome::after {
+.welcome:not(:has(.morning-start))::after,
+.welcome .morning-start {
 	content: "";
 	position: absolute;
 	inset: 0 0 0 auto;
-	width: 22%;
-	z-index: -1;
+	width: 27%;
 	border-radius: 14px;
 	background: url("./assets/zincc-landscape.webp") 76% 60% / cover;
 }
-.welcome h2 {
-	font-size: clamp(28px, 3.4vw, 46px);
-	letter-spacing: -0.045em;
-	max-width: none;
+.welcome .morning-start {
+	display: flex;
+	align-items: end;
+	justify-content: space-between;
+	gap: .5rem;
+	text-align: start;
+	color: white;
+	font-weight: 600;
+	padding: 15px;
+	background-image: linear-gradient(transparent, #031b12eb), url("./assets/zincc-landscape.webp");
 }
-.welcome time {
-	color: var(--muted);
+.morning-start:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--mint); }
+.morning-start svg { flex: none; }
+.morning-thread { overflow: auto; padding-block: 16px; }
+.morning-workspace { width: min(100%, 780px); }
+.morning-workspace .chat-apps { max-height: none; overflow: visible; padding: clamp(16px, 3vw, 30px); }
+.return-chat { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; background: transparent; }
+.return-chat svg { transform: rotate(90deg); }
+.morning-heading { border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 4px; }
+.morning-heading h2 { font-size: clamp(24px, 3vw, 32px); margin: 0 0 6px; letter-spacing: -.04em; }
+.morning-heading p, .review-model p { color: var(--muted); line-height: 1.5; }
+.review-model {
+	display: grid;
+	grid-template-columns: minmax(0, 2fr) 3fr;
+	align-items: center;
+	gap: 16px;
+	border-block: 1px solid var(--line);
+	padding-block: 16px;
+	margin-block: 6px;
 }
-.welcome time span {
-	background: var(--mint);
-}
+.review-model label { min-width: 0; font-weight: 600; }
+.review-model p { font-size: 13px; }
+.morning-workspace .source-briefing > .app-actions { justify-content: end; }
+.morning-workspace .morning-review { border-top: 1px solid var(--line); padding-top: 18px; }
+.morning-review h4 { margin: 0; font-size: 19px; }
 .work-desk {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
@@ -1443,11 +1438,19 @@ kbd {
 		gap: 16px;
 	}
 	.welcome {
-		min-height: 90px;
+		min-height: auto;
+		padding: 0;
+		gap: 10px;
 	}
-	.welcome::after {
-		width: 19%;
+	.welcome:not(:has(.morning-start))::after { display: none; }
+	.welcome .morning-start {
+		position: static;
+		width: 100%;
+		align-items: center;
+		background-image: linear-gradient(90deg, #031b12f5, #031b1230), url("./assets/zincc-landscape.webp");
 	}
+	.review-model { grid-template-columns: 1fr; gap: 8px; }
+	.morning-workspace .app-actions button { flex: 1 1 auto; }
 }
 .briefing-results ul {
 	padding-inline-start: 1.25rem;

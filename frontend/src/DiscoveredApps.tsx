@@ -33,6 +33,7 @@ export function useDiscoveredApps(
 	session: Session,
 	active: boolean,
 	connect: () => void,
+	routes: string[],
 	assignGoal?: (goal: string) => void,
 ) {
 	const [card, setCard] = useState<Outcome>();
@@ -202,7 +203,8 @@ export function useDiscoveredApps(
 								key={card.request.attempt}
 								workspace={workspaceId}
 								session={session}
-								route={card.request.route}
+								initialRoute={card.request.route}
+								routes={routes}
 								targets={card.targets}
 								question={card.request.question}
 								connect={connect}
@@ -304,6 +306,7 @@ export function useDiscoveredApps(
 	return {
 		discover,
 		output,
+		morning: card?.kind === "morning",
 		visible: !!card || !!progress || !!error,
 		busy: !!progress,
 		reset: () => {

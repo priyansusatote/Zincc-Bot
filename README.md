@@ -1,6 +1,6 @@
 # Zincc
 
-Choose a chat model and **Set up a morning agent**. Send the suggested request, select synced accounts and optionally a GitHub repository, then preview recent work before confirming a daily schedule. Use **Run now** to see a fresh result. Replies are editable drafts for manual delivery. [Reader permissions and limits](docs/modules/workbench.md#morning-agent)
+Open **Set up a morning agent** in a new chat. Choose accounts and a review model, then preview recent work before confirming a daily schedule. Use **Run now** to see a fresh result. Replies are editable drafts for manual delivery. [Reader permissions and limits](docs/modules/workbench.md#morning-agent)
 
 **OpenRouter · Auto (free)** selects `openrouter/free` when the OpenRouter profile is enabled. Its compatible model can change on every request. [Model gateway](docs/modules/model-gateway.md)
 

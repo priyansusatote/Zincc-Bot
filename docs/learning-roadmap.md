@@ -2,6 +2,7 @@
 
 | Topic | Coverage |
 | --- | --- |
+| Local UI state, review invalidation and responsive interaction | Implemented and checked in Edge with controlled workspaces. [Morning workspace](learning-notes/079-morning-workspace.md) |
 | Scheduling model-assisted work, fencing claims, scoped grants and output validation | Implemented and evaluated with PostgreSQL and Edge. [Morning agent](learning-notes/077-morning-agent.md) |
 | Dynamic model routing and task-specific reliability | Studied and experimentally evaluated through a free provider alias. [Free router](learning-notes/078-openrouter-free.md) |
 | Turning a reviewed read into recurring work, retry identity, scheduled execution and protected result retrieval | Implemented and exercised with PostgreSQL, the local containerized MCP worker and browser tests. [Component report](learning-notes/074-daily-briefings.md) |

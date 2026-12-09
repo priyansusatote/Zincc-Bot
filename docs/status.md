@@ -1,5 +1,11 @@
 # Zincc status
 
+## Chat and morning setup usability, 9 December 2026
+
+Completed a focused frontend cleanup. The home shortcut opens setup directly, the review has its own model selection and the settings collapse after preview. Returning from schedule setup preserves draft edits. Removed unused orb styles and conflicting home layout rules. [Learning note](learning-notes/079-morning-workspace.md)
+
+The production client passed its contract, type, lint and size checks. All 37 Edge tests passed. A signed-in local check verified direct entry, model choice, 375-pixel layout and unsent text recovery without submitting a preview or schedule. No backend behavior changed. Synthetic screenshots show [desktop](design/workspace-home.png), [mobile home](design/home-phone.png) and [mobile review](design/review-phone.png).
+
 ## Morning reviews and free routing, 9 December 2026
 
 Implemented the approved chat-to-schedule morning review and added the explicit OpenRouter free route. Choose synced accounts, optionally include GitHub, preview priorities and editable drafts, confirm a schedule, run it immediately, inspect its latest result and pause it. [Guide](modules/workbench.md#morning-agent) · [Synthetic browser example](design/morning-agent.png) · [Scheduling note](learning-notes/077-morning-agent.md) · [Routing note](learning-notes/078-openrouter-free.md)

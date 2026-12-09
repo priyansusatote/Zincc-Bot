@@ -101,10 +101,12 @@ export default function MorningReview({ review }: { review: Review }) {
 					</ul>
 				</details>
 			)}
-			<small>
-				Model route · {review.route}. Draft edits stay in this view. Send from
-				the source app.
-			</small>
+			{actions.some((item) => item.draft) && (
+				<small>
+					Copy your edits before refreshing or leaving. Send from the source
+					app.
+				</small>
+			)}
 		</section>
 	);
 }

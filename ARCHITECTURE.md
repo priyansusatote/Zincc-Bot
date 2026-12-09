@@ -1,5 +1,7 @@
 # Zincc architecture
 
+The chat shortcut and conversational morning requests share the same scoped discovery endpoint. Opening setup lists targets. Previewing is a separate request with explicit source IDs and a review model. The client keeps chat and review drafts in memory and invalidates the preview when its inputs change. [UI lifecycle](docs/learning-notes/079-morning-workspace.md)
+
 The morning agent is a specialized daily briefing. The server resolves sources under the caller’s grants and binds the selected model route to the schedule. A worker claims the run before remote calls, then rechecks its claim and permissions before publishing source-linked suggestions. The model has no delivery tools. [Decision and failure modes](docs/architecture-decisions/0031-morning-agent.md)
 
 Chat discovery and the GitHub planner share a read-only intent recognizer. The current caller’s catalog resolves a prior target, and GitHub rechecks the member grant at execution. Other requests use model interpretation. The browser renders model text through an on-demand Markdown lexer and a fixed set of React elements. [Execution path and trade-offs](docs/learning-notes/075-github-reads-and-replies.md)

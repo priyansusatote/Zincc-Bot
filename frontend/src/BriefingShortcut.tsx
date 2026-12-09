@@ -40,7 +40,7 @@ export function BriefingShortcut({
 				<small>
 					{next?.nextTime
 						? "Next " + briefingTime(next.nextTime, next.zone)
-						: "Read today’s updates · Make it daily"}
+						: "Mail, calendar and Slack"}
 				</small>
 			</span>
 			<ArrowUpRight />

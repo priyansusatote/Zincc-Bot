@@ -293,48 +293,7 @@ select option {
 	padding: 0 clamp(18px, 4vw, 70px) 24px;
 }
 .thread.empty {
-	justify-content: center;
 	overflow: auto;
-	padding-top: 20px;
-	padding-bottom: clamp(26px, 9vh, 90px);
-	background: radial-gradient(
-		ellipse 40% 36% at 50% 39%,
-		#a084fa09,
-		transparent
-	);
-}
-.welcome {
-	text-align: center;
-	margin: 0 auto 28px;
-}
-.welcome h2 {
-	font-size: clamp(30px, 3.1vw, 49px);
-	font-weight: 520;
-	line-height: 1.13;
-	letter-spacing: -0.06em;
-}
-.orb {
-	position: relative;
-	isolation: isolate;
-	width: 98px;
-	height: 98px;
-	margin: 0 auto 20px;
-	transform: rotate(-19deg);
-}
-.orb:before {
-	content: "";
-	position: absolute;
-	inset: -13%;
-	background: radial-gradient(ellipse, #b18cff30, transparent 67%);
-}
-.orb i {
-	position: absolute;
-	inset: 4%;
-	border: 1.4px solid #a591e7;
-	border-top-color: #edddff;
-	border-right-color: #7862b9;
-	border-radius: 47% 54% 49% 52%;
-	box-shadow: 0 0 3px #d4b4ff30;
 }
 .compose-area,
 .transcript {
@@ -777,16 +736,6 @@ select option {
 	.thread {
 		padding: 0 14px 14px;
 	}
-	.thread.empty {
-		padding-bottom: 5vh;
-	}
-	.orb {
-		width: 76px;
-		height: 76px;
-	}
-	.welcome {
-		margin-bottom: 18px;
-	}
 	.shortcuts {
 		gap: 6px;
 	}
@@ -796,19 +745,6 @@ select option {
 	}
 	.shortcuts svg:last-child {
 		display: none;
-	}
-}
-@media (max-height: 600px) {
-	.thread.empty {
-		justify-content: flex-start;
-	}
-	.orb {
-		width: 52px;
-		height: 52px;
-		margin-bottom: 8px;
-	}
-	.welcome {
-		margin-bottom: 14px;
 	}
 }
 .roster-head {
@@ -947,11 +883,6 @@ select option {
 		background: #faf9fc;
 		color: var(--ink);
 		border-color: var(--line);
-	}
-	.orb i {
-		border-color: #a896cb;
-		border-top-color: #59497d;
-		border-right-color: #ab9cc1;
 	}
 	[role="alert"],
 	.tool-view [role="alert"] {
