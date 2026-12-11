@@ -2390,6 +2390,13 @@ export interface components {
             resource: string | null;
         };
         WorkspaceHome: {
+            activeRuns?: {
+                /** Format: uuid */
+                id: string;
+                label: string;
+                /** @enum {string} */
+                state: "queued" | "running" | "approved";
+            }[];
             agents: {
                 /** Format: uuid */
                 id: string;

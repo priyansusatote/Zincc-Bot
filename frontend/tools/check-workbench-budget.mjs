@@ -28,9 +28,9 @@ async function check(label, paths, kib, compress = true) {
 }
 await check("Initial JavaScript (gzip)", [...startup], 95);
 await check(
-	"Workspace landscape",
-	assets.filter((s) => s.includes("zincc-landscape") && s.endsWith(".webp")),
-	70,
+	"Workspace masthead",
+	assets.filter((s) => s.includes("zincc-titanium") && s.endsWith(".webp")),
+	60,
 	false,
 );
 await check(

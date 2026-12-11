@@ -130,8 +130,18 @@ export function Integrations({ workspace, session }: Props) {
 	const samples = view.feeds.filter((f) => f.fixture);
 	const accountRow = (f: View["feeds"][number]) => (
 		<li key={f.id}>
-			<strong>{f.label}</strong> · {names[f.provider]} ·{" "}
-			{f.fixture ? "Sample" : "Connected account"} · {f.resource} · {f.state}
+			<div className="account-heading">
+				<span>
+					<strong>{f.label}</strong>
+					<small>
+						{names[f.provider]}
+						{f.resource && " · " + f.resource}
+					</small>
+				</span>
+				<small className="account-state" data-state={f.state}>
+					{f.state}
+				</small>
+			</div>
 			<details>
 				<summary>Grant and sync</summary>
 				<p>{f.grantScope}</p>
@@ -220,104 +230,114 @@ export function Integrations({ workspace, session }: Props) {
 						))}
 					</div>
 				</fieldset>
-				{provider === "github" ? (
-					<GithubIssues workspace={workspace} session={session} manage />
-				) : (
-					<>
-						<h3>Connect {names[provider]}</h3>
-						<form
-							key={provider}
-							onSubmit={(e) => {
-								e.preventDefault();
-								const data = new FormData(e.currentTarget);
-								void act(async () => {
-									const r = await client.POST(`${base}/connections`, {
-										params,
-										headers,
-										body: {
-											provider,
-											label: String(data.get("label")),
-											channel: String(data.get("channel") ?? ""),
-											fixture: sample,
-										},
-									});
-									check(r.response);
-									if (sample) setShowSamples(true);
-									if (r.data?.url) window.location.assign(r.data.url);
-								});
-							}}
-						>
-							<label>
-								Account label
-								<input
-									required
-									name="label"
-									maxLength={80}
-									placeholder={
-										provider === "gmail"
-											? "Work inbox"
-											: provider === "slack"
-												? "Project channel"
-												: "Work calendar"
-									}
-								/>
-							</label>
-							{provider === "slack" && (
-								<label>
-									Public channel ID
-									<input
-										name="channel"
-										required
-										pattern="C[A-Z0-9]{2,20}"
-										defaultValue={sample ? "CDEMO" : ""}
-									/>
-								</label>
-							)}
-							<label>
-								<input
-									type="checkbox"
-									checked={sample}
-									onChange={(e) => setSample(e.target.checked)}
-								/>
-								Use sample account
-							</label>
-							{!sample && !view.available.includes(provider) && (
-								<p>
-									Configure the provider’s OAuth app to connect this account.
-								</p>
-							)}
-							<button
-								disabled={
-									busy || (!sample && !view.available.includes(provider))
-								}
-								type="submit"
-							>
-								{sample ? "Add sample account" : "Authorize account"}
-							</button>
-						</form>
-					</>
-				)}
-				<h3>Connected accounts</h3>
-				{view.taskGrants.map((g) => (
-					<p key={g.reference}>
-						{g.reference} · {g.resource} · {g.active ? "Active" : "Revoked"} ·
-						managed in Agents and runs
-					</p>
-				))}
-				<ul className="account-directory">{connected.map(accountRow)}</ul>
-				{samples.length > 0 && (
-					<details
-						className="sample-directory"
-						open={showSamples}
-						onToggle={(e) => setShowSamples(e.currentTarget.open)}
+				<div className="connection-columns">
+					<section className="connection-setup" aria-label="Selected app">
+						{provider === "github" ? (
+							<GithubIssues workspace={workspace} session={session} manage />
+						) : (
+							<>
+								<h3>Connect {names[provider]}</h3>
+								<form
+									key={provider}
+									onSubmit={(e) => {
+										e.preventDefault();
+										const data = new FormData(e.currentTarget);
+										void act(async () => {
+											const r = await client.POST(`${base}/connections`, {
+												params,
+												headers,
+												body: {
+													provider,
+													label: String(data.get("label")),
+													channel: String(data.get("channel") ?? ""),
+													fixture: sample,
+												},
+											});
+											check(r.response);
+											if (sample) setShowSamples(true);
+											if (r.data?.url) window.location.assign(r.data.url);
+										});
+									}}
+								>
+									<label>
+										Account label
+										<input
+											required
+											name="label"
+											maxLength={80}
+											placeholder={
+												provider === "gmail"
+													? "Work inbox"
+													: provider === "slack"
+														? "Project channel"
+														: "Work calendar"
+											}
+										/>
+									</label>
+									{provider === "slack" && (
+										<label>
+											Public channel ID
+											<input
+												name="channel"
+												required
+												pattern="C[A-Z0-9]{2,20}"
+												defaultValue={sample ? "CDEMO" : ""}
+											/>
+										</label>
+									)}
+									<label>
+										<input
+											type="checkbox"
+											checked={sample}
+											onChange={(e) => setSample(e.target.checked)}
+										/>
+										Use sample account
+									</label>
+									{!sample && !view.available.includes(provider) && (
+										<p>
+											Configure the provider’s OAuth app to connect this
+											account.
+										</p>
+									)}
+									<button
+										disabled={
+											busy || (!sample && !view.available.includes(provider))
+										}
+										type="submit"
+									>
+										{sample ? "Add sample account" : "Authorize account"}
+									</button>
+								</form>
+							</>
+						)}
+					</section>
+					<section
+						className="connection-directory"
+						aria-label="Account directory"
 					>
-						<summary>Sample accounts · {samples.length}</summary>
-						<ul className="account-directory">{samples.map(accountRow)}</ul>
-					</details>
-				)}
-				{connected.length === 0 && view.taskGrants.length === 0 && (
-					<p>Choose an app above to connect your first account.</p>
-				)}
+						<h3>Connected accounts</h3>
+						{view.taskGrants.map((g) => (
+							<p key={g.reference}>
+								{g.reference} · {g.resource} · {g.active ? "Active" : "Revoked"}{" "}
+								· managed in Agents and runs
+							</p>
+						))}
+						<ul className="account-directory">{connected.map(accountRow)}</ul>
+						{samples.length > 0 && (
+							<details
+								className="sample-directory"
+								open={showSamples}
+								onToggle={(e) => setShowSamples(e.currentTarget.open)}
+							>
+								<summary>Sample accounts · {samples.length}</summary>
+								<ul className="account-directory">{samples.map(accountRow)}</ul>
+							</details>
+						)}
+						{connected.length === 0 && view.taskGrants.length === 0 && (
+							<p>Choose an app above to connect your first account.</p>
+						)}
+					</section>
+				</div>
 			</div>
 			<div id="connections-routines" hidden={pane !== "routines"}>
 				<h3>Skills and permissions</h3>

@@ -1,5 +1,11 @@
 # Zincc status
 
+## Workspace activity and layout, 11 December 2026
+
+Completed the workspace redesign. A new chat opens with task entry, direct shortcuts, reviews, active runs and saved agents. The agent page leads with its task form, Connections groups account status separately from setup, and a completed answer can be copied as Markdown. [Desktop](design/workspace-home.png) · [Phone](design/home-phone.png) · [Learning note](learning-notes/080-workspace-activity.md)
+
+The production client passed its API contract, type, lint and size checks. All 37 Edge tests passed. The backend suite recorded 336 passes and 13 skips. The workspace artwork weighs 54.9 KiB. The installed build served the verified bundle. A signed-in check exercised morning setup, model selection and returning to an unsent draft at phone width.
+
 ## Chat and morning setup usability, 9 December 2026
 
 Completed a focused frontend cleanup. The home shortcut opens setup directly, the review has its own model selection and the settings collapse after preview. Returning from schedule setup preserves draft edits. Removed unused orb styles and conflicting home layout rules. [Learning note](learning-notes/079-morning-workspace.md)

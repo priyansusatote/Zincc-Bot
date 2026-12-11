@@ -8,7 +8,7 @@ Chat discovery and the GitHub planner share a read-only intent recognizer. The c
 
 Daily briefing scheduling promotes a reviewed set of feed IDs to an existing pinned routine. Admission checks scope, freshness and reader permissions in the same PostgreSQL transaction as installation and schedule creation. Latest-result reads use the existing receipt withdrawal rules. [Decision](docs/architecture-decisions/0029-daily-briefing-schedules.md)
 
-The workspace home makes a bounded, read-only query under the same PostgreSQL membership and row-security rules as the agent workspace. Its response contains navigation data for four saved agents and three outstanding decisions. Selecting a row opens the existing run or definition and rechecks access there. [Design and verification](docs/learning-notes/073-workspace-home.md)
+The workspace home reads up to four saved agents, three outstanding decisions and three active runs under the same PostgreSQL membership and row-security rules as the agent workspace. The detail query includes the active selection even when newer terminal runs fill the recent history window. Opening a row rechecks access. [Query and UI lifecycle](docs/learning-notes/080-workspace-activity.md)
 
 Source briefings validate up to six selected feeds inside one caller-scoped PostgreSQL transaction. Chat delegation carries a draft into the existing agent harness. Run admission checks the selected agent version and commits the run and its outbox entry together. [Decision and concurrency semantics](docs/architecture-decisions/0028-chat-action-handoff.md)
 

@@ -154,7 +154,7 @@ export function Agents({
 				: ["queued", "approved", "running"].includes(r.state)),
 	);
 	return (
-		<section aria-label="Agent workspace">
+		<section className="agent-console" aria-label="Agent workspace">
 			{initialGoal && !startedRun && (
 				<section className="handoff" aria-label="Task from chat">
 					<h3>Task from chat</h3>
@@ -248,145 +248,9 @@ export function Agents({
 					))}
 				</ul>
 			</section>
-			<p>
-				{view.provider === "sandbox-tasks"
-					? "Local task sandbox"
-					: "Google Tasks"}{" "}
-				· {view.connection.active ? "Connected" : "Disconnected"}
-			</p>
-			<button
-				type="button"
-				disabled={busy || (!view.available && !view.connection.active)}
-				onClick={() =>
-					void act(async () => {
-						const r = await client.POST(`${base}/connection`, {
-							params: { path },
-							headers,
-							body: { active: !view.connection.active },
-						});
-						check(r.response);
-					})
-				}
-			>
-				{view.connection.active
-					? "Revoke task connection"
-					: "Connect task list"}
-			</button>
-
-			{agent && (
-				<EnginePicker
-					key={agent.id}
-					workspace={workspace}
-					agent={agent.id}
-					session={session}
-				/>
-			)}
-			{agent?.mine && (
-				<VersionHistory
-					key={`${agent.id}:${agent.version}`}
-					agent={agent}
-					workspace={workspace}
-					headers={headers}
-					reload={load}
-				/>
-			)}
-			{((!agent && (creating || view.agents.length === 0)) || agent?.mine) && (
-				<details key={agent?.id ?? "new"} open={!agent}>
-					<summary>{agent ? "Edit definition" : "Agent definition"}</summary>
-					<form
-						key={agent?.version ?? 0}
-						onSubmit={(e) => {
-							e.preventDefault();
-							const data = new FormData(e.currentTarget);
-							const field = (key: string) => String(data.get(key) ?? "");
-							void act(async () => {
-								const key = agent?.id ?? crypto.randomUUID();
-								const r = await client.POST(`${base}/{id}/versions`, {
-									params: { path: { ...path, id: key } },
-									headers,
-									body: {
-										name: field("name"),
-										instructions: field("instructions"),
-										route: field("route"),
-										framework: field("framework") || "native",
-										canRead: data.has("read"),
-										canWrite: data.has("write"),
-										delegateId: field("delegate") || null,
-										expectedVersion: agent?.version ?? 0,
-									},
-								});
-								check(r.response);
-								select(key);
-								setSelectedVersion((agent?.version ?? 0) + 1);
-							});
-						}}
-					>
-						<label>
-							Agent name
-							<input
-								name="name"
-								id={agent ? undefined : "new-agent-name"}
-								defaultValue={agent?.name}
-								maxLength={80}
-								required
-							/>
-						</label>
-						<label>
-							Planning framework
-							<select
-								name="framework"
-								defaultValue={agent?.framework ?? "native"}
-							>
-								{(view.frameworks ?? ["native"]).map((f) => (
-									<option key={f}>{f}</option>
-								))}
-							</select>
-						</label>
-						<label>
-							Instructions
-							<textarea
-								name="instructions"
-								defaultValue={agent?.instructions}
-								maxLength={3000}
-								required
-							/>
-						</label>
-						<label>
-							Agent model
-							<select name="route" defaultValue={agent?.route} required>
-								{view.routes.map((r) => (
-									<option key={r}>{r}</option>
-								))}
-							</select>
-						</label>
-						<label>
-							<input
-								type="checkbox"
-								name="read"
-								defaultChecked={agent?.canRead ?? true}
-							/>
-							Read tasks
-						</label>
-						<label>
-							<input
-								type="checkbox"
-								name="write"
-								defaultChecked={agent?.canWrite}
-							/>
-							Propose task creation
-						</label>
-						<label>
-							Delegate principal ID (optional)
-							<input name="delegate" defaultValue={agent?.delegateId ?? ""} />
-						</label>
-						<button type="submit" disabled={busy || !view.routes.length}>
-							{agent ? "Save new version" : "Create agent"}
-						</button>
-					</form>
-				</details>
-			)}
 			{agent && (
 				<form
+					className="launch-agent"
 					onSubmit={(e) => {
 						e.preventDefault();
 						if (agent.version !== selectedVersion) return;
@@ -426,6 +290,7 @@ export function Agents({
 						});
 					}}
 				>
+					<h3>Run {agent.name}</h3>
 					<label>
 						Run mode
 						<select
@@ -543,6 +408,149 @@ export function Agents({
 						<span>Waiting for activity…</span>
 					)}
 				</div>
+			)}
+			<details className="agent-connection">
+				<summary>
+					Task connection ·{" "}
+					{view.connection.active ? "Connected" : "Disconnected"}
+				</summary>
+				<p>
+					{view.provider === "sandbox-tasks"
+						? "Local task sandbox"
+						: "Google Tasks"}{" "}
+					· {view.connection.active ? "Connected" : "Disconnected"}
+				</p>
+				<button
+					type="button"
+					disabled={busy || (!view.available && !view.connection.active)}
+					onClick={() =>
+						void act(async () => {
+							const r = await client.POST(`${base}/connection`, {
+								params: { path },
+								headers,
+								body: { active: !view.connection.active },
+							});
+							check(r.response);
+						})
+					}
+				>
+					{view.connection.active
+						? "Revoke task connection"
+						: "Connect task list"}
+				</button>
+			</details>
+
+			{agent && (
+				<EnginePicker
+					key={agent.id}
+					workspace={workspace}
+					agent={agent.id}
+					session={session}
+				/>
+			)}
+			{agent?.mine && (
+				<VersionHistory
+					key={`${agent.id}:${agent.version}`}
+					agent={agent}
+					workspace={workspace}
+					headers={headers}
+					reload={load}
+				/>
+			)}
+			{((!agent && (creating || view.agents.length === 0)) || agent?.mine) && (
+				<details key={agent?.id ?? "new"} open={!agent}>
+					<summary>{agent ? "Edit definition" : "Agent definition"}</summary>
+					<form
+						key={agent?.version ?? 0}
+						onSubmit={(e) => {
+							e.preventDefault();
+							const data = new FormData(e.currentTarget);
+							const field = (key: string) => String(data.get(key) ?? "");
+							void act(async () => {
+								const key = agent?.id ?? crypto.randomUUID();
+								const r = await client.POST(`${base}/{id}/versions`, {
+									params: { path: { ...path, id: key } },
+									headers,
+									body: {
+										name: field("name"),
+										instructions: field("instructions"),
+										route: field("route"),
+										framework: field("framework") || "native",
+										canRead: data.has("read"),
+										canWrite: data.has("write"),
+										delegateId: field("delegate") || null,
+										expectedVersion: agent?.version ?? 0,
+									},
+								});
+								check(r.response);
+								select(key);
+								setSelectedVersion((agent?.version ?? 0) + 1);
+							});
+						}}
+					>
+						<label>
+							Agent name
+							<input
+								name="name"
+								id={agent ? undefined : "new-agent-name"}
+								defaultValue={agent?.name}
+								maxLength={80}
+								required
+							/>
+						</label>
+						<label>
+							Planning framework
+							<select
+								name="framework"
+								defaultValue={agent?.framework ?? "native"}
+							>
+								{(view.frameworks ?? ["native"]).map((f) => (
+									<option key={f}>{f}</option>
+								))}
+							</select>
+						</label>
+						<label>
+							Instructions
+							<textarea
+								name="instructions"
+								defaultValue={agent?.instructions}
+								maxLength={3000}
+								required
+							/>
+						</label>
+						<label>
+							Agent model
+							<select name="route" defaultValue={agent?.route} required>
+								{view.routes.map((r) => (
+									<option key={r}>{r}</option>
+								))}
+							</select>
+						</label>
+						<label>
+							<input
+								type="checkbox"
+								name="read"
+								defaultChecked={agent?.canRead ?? true}
+							/>
+							Read tasks
+						</label>
+						<label>
+							<input
+								type="checkbox"
+								name="write"
+								defaultChecked={agent?.canWrite}
+							/>
+							Propose task creation
+						</label>
+						<label>
+							Delegate principal ID (optional)
+							<input name="delegate" defaultValue={agent?.delegateId ?? ""} />
+						</label>
+						<button type="submit" disabled={busy || !view.routes.length}>
+							{agent ? "Save new version" : "Create agent"}
+						</button>
+					</form>
+				</details>
 			)}
 			<section
 				aria-label="Run activity"

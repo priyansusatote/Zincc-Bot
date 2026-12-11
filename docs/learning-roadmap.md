@@ -276,3 +276,5 @@ This roadmap creates opportunities to develop expertise through implementation, 
 Intent routing, assignee clarification and safe incremental answer presentation were implemented and locally evaluated in [GitHub reads and replies](learning-notes/075-github-reads-and-replies.md).
 
 Conversation state, model route resolution and retry identity were implemented and locally evaluated in [chat route continuity](learning-notes/076-chat-route-continuity.md).
+
+Bounded SQL projections, authorization across summary and detail views, and responsive container sizing were implemented and locally evaluated in [workspace activity](learning-notes/080-workspace-activity.md).

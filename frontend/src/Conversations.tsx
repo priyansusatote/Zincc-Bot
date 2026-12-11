@@ -36,6 +36,7 @@ import {
 	FileText,
 	Layers,
 	Menu,
+	PanelLeft,
 	MessageSquare,
 	Monitor,
 	Plus,
@@ -45,12 +46,13 @@ import {
 	X,
 } from "lucide-react";
 import { ApiError, client, type Session } from "./client";
-const AnswerText = lazy<ComponentType<{ text: string }>>(() =>
-	import("./AnswerText")
-		.then((m) => ({ default: m.AnswerText }))
-		.catch(() => ({
-			default: ({ text }: { text: string }) => <p>{text}</p>,
-		})),
+const AnswerText = lazy<ComponentType<{ text: string; complete: boolean }>>(
+	() =>
+		import("./AnswerText")
+			.then((m) => ({ default: m.AnswerText }))
+			.catch(() => ({
+				default: ({ text }: { text: string }) => <p>{text}</p>,
+			})),
 );
 const Research = lazy(() =>
 	import("./Research").then((m) => ({ default: m.Research })),
@@ -206,6 +208,7 @@ export function Conversations({
 		setAttachment(undefined);
 	}
 	const [menu, setMenu] = useState(false);
+	const [compact, setCompact] = useState(false);
 	const [handoffGoal, setHandoffGoal] = useState("");
 	const [agentDestination, setAgentDestination] = useState<AgentDestination>();
 	const [searchDraft, setSearchDraft] = useState("");
@@ -277,7 +280,7 @@ export function Conversations({
 	const current = destinations.find((d) => d.id === active) ?? destinations[0];
 	const thread = index.threads.find((item) => item.id === id);
 	return (
-		<div className="workstation">
+		<div className="workstation" data-compact={compact}>
 			<button
 				className="mobile-menu"
 				type="button"
@@ -388,6 +391,17 @@ export function Conversations({
 				ref={stageHeading}
 			>
 				<header className="stage-bar">
+					<button
+						type="button"
+						className="sidebar-size"
+						aria-controls="workspace-sidebar"
+						aria-expanded={!compact}
+						aria-label={compact ? "Show sidebar" : "Hide sidebar"}
+						title={compact ? "Show sidebar" : "Hide sidebar"}
+						onClick={() => setCompact(!compact)}
+					>
+						<PanelLeft size={17} />
+					</button>
 					<current.icon size={16} />
 					<span>{current.title}</span>
 					{active === "chat" && (
@@ -440,70 +454,67 @@ export function Conversations({
 								: undefined
 						}
 						shortcuts={(openBriefing, draft) => (
-							<>
-								<div className="shortcuts">
-									{enabled.integrations && (
-										<BriefingShortcut
-											workspace={workspace}
-											open={openBriefing}
-										/>
-									)}
-									{enabled.agents && (
-										<button
-											type="button"
-											onClick={() => {
-												navigate("agents");
-												setHandoffGoal(draft);
-											}}
-										>
-											<Bot />
-											<span>
-												<strong>Run an agent</strong>
-												<small>Delegate a task</small>
-											</span>
-											<ArrowUpRight />
-										</button>
-									)}
-									{enabled.research && (
-										<button
-											type="button"
-											onClick={() => {
-												navigate("research");
-												setSearchDraft(draft);
-											}}
-										>
-											<Compass />
-											<span>
-												<strong>Research a topic</strong>
-												<small>Find public sources</small>
-											</span>
-											<ArrowUpRight />
-										</button>
-									)}
-									{enabled.knowledge && (
-										<button type="button" onClick={() => navigate("knowledge")}>
-											<FileText />
-											<span>
-												<strong>Explore a PDF</strong>
-												<small>Open your document library</small>
-											</span>
-											<ArrowUpRight />
-										</button>
-									)}
-								</div>
-								{enabled.agents && (
-									<WorkspaceHome
-										workspace={workspace}
-										all={() => navigate("agents")}
-										open={(target) => {
-											navigate("agents");
-											setAgentDestination(target);
-											if ("agent" in target) setHandoffGoal(draft);
-										}}
-									/>
+							<nav className="shortcuts" aria-label="Start a task">
+								{enabled.integrations && (
+									<BriefingShortcut workspace={workspace} open={openBriefing} />
 								)}
-							</>
+								{enabled.agents && (
+									<button
+										type="button"
+										onClick={() => {
+											navigate("agents");
+											setHandoffGoal(draft);
+										}}
+									>
+										<Bot />
+										<span>
+											<strong>Run an agent</strong>
+											<small>Delegate a task</small>
+										</span>
+										<ArrowUpRight />
+									</button>
+								)}
+								{enabled.research && (
+									<button
+										type="button"
+										onClick={() => {
+											navigate("research");
+											setSearchDraft(draft);
+										}}
+									>
+										<Compass />
+										<span>
+											<strong>Research a topic</strong>
+											<small>Find public sources</small>
+										</span>
+										<ArrowUpRight />
+									</button>
+								)}
+								{enabled.knowledge && (
+									<button type="button" onClick={() => navigate("knowledge")}>
+										<FileText />
+										<span>
+											<strong>Explore a PDF</strong>
+											<small>Open your document library</small>
+										</span>
+										<ArrowUpRight />
+									</button>
+								)}
+							</nav>
 						)}
+						activity={(draft) =>
+							enabled.agents && (
+								<WorkspaceHome
+									workspace={workspace}
+									all={() => navigate("agents")}
+									open={(target) => {
+										navigate("agents");
+										setAgentDestination(target);
+										if ("agent" in target) setHandoffGoal(draft);
+									}}
+								/>
+							)
+						}
 					/>
 				</div>
 				{active === "chat" && attachment && (
@@ -604,6 +615,7 @@ function Thread({
 	saved,
 	existing,
 	shortcuts,
+	activity,
 	assignGoal,
 	appsEnabled,
 	active,
@@ -620,6 +632,7 @@ function Thread({
 		openBriefing: (scheduled?: boolean) => void,
 		draft: string,
 	) => React.ReactNode;
+	activity: (draft: string) => React.ReactNode;
 	assignGoal?: (goal: string) => void;
 	appsEnabled: boolean;
 	active: boolean;
@@ -775,6 +788,7 @@ function Thread({
 		}
 	}
 	const fresh = !existing && !view.turns.length;
+	const home = fresh && !usingApps && !discovery.visible;
 	const transcript = useRef<HTMLDivElement>(null);
 	const followEnd = useRef(true);
 	const [awayFromLatest, setAwayFromLatest] = useState(false);
@@ -815,7 +829,7 @@ function Thread({
 							day: "numeric",
 						}).format(new Date())}
 					</time>
-					<h2>What are we working on?</h2>
+					<h2>What needs doing?</h2>
 					{active && appsEnabled && autoApps && routes.length > 0 && (
 						<button
 							className="morning-start"
@@ -827,7 +841,7 @@ function Thread({
 								)
 							}
 						>
-							Set up a morning agent{" "}
+							<Clock3 size={15} aria-hidden="true" /> Set up a morning agent{" "}
 							<ArrowUpRight size={16} aria-hidden="true" />
 						</button>
 					)}
@@ -855,7 +869,10 @@ function Thread({
 							</h3>
 							{t.answer && (
 								<Suspense fallback={<p>{t.answer}</p>}>
-									<AnswerText text={t.answer} />
+									<AnswerText
+										text={t.answer}
+										complete={t.state === "completed"}
+									/>
 								</Suspense>
 							)}
 							{t.state !== "completed" && (
@@ -869,244 +886,251 @@ function Thread({
 					))}
 				</div>
 			)}
-			<div className="compose-area">
-				{awayFromLatest && !fresh && (
-					<button
-						className="latest-reply"
-						type="button"
-						onClick={() => {
-							const el = transcript.current;
-							if (el) el.scrollTop = el.scrollHeight;
-							followEnd.current = true;
-							setAwayFromLatest(false);
-						}}
-					>
-						<ArrowDown size={14} /> Latest reply
-					</button>
-				)}
-				{!usingApps && appsEnabled && autoApps && discovery.output}
-				{active && !usingApps && view.turns.at(-1)?.state === "completed" && (
-					<ReadAloud text={view.turns.at(-1)?.answer ?? ""} />
-				)}
-				{link && <p role="status">{link}</p>}
-				{error && <p role="alert">{error}</p>}
-				{usingApps && appsEnabled ? (
-					active && (
-						<ChatApps
-							assignGoal={assignGoal}
-							initialView={usingApps === "schedules" ? "briefing" : usingApps}
-							initialSchedules={usingApps === "schedules"}
-							workspace={workspace}
-							session={session}
-							initialRoute={effectiveRoute}
-							question={question}
-							setQuestion={setQuestion}
-							close={() => setUsingApps(false)}
-							connect={manageApps}
-						/>
-					)
-				) : (
-					<form
-						className="composer"
-						onSubmit={(e) => {
-							e.preventDefault();
-							void send();
-						}}
-					>
-						<label className="sr-only" htmlFor="chat-message">
-							Message
-						</label>
-						<textarea
-							id="chat-message"
-							placeholder="Ask a question or describe a task…"
-							value={question}
-							maxLength={8000}
-							rows={3}
-							disabled={sending || discovery.busy || !!retry}
-							onChange={(e) => setQuestion(e.target.value)}
-							onKeyDown={(e) => {
-								if (
-									e.key === "Enter" &&
-									!e.shiftKey &&
-									!e.nativeEvent.isComposing
-								) {
-									e.preventDefault();
-									e.currentTarget.form
-										?.querySelector<HTMLButtonElement>(
-											'button[type="submit"]:enabled',
-										)
-										?.click();
-								}
+			<div className={home ? "compose-area home-grid" : "compose-area"}>
+				<div className="composer-column">
+					{awayFromLatest && !fresh && (
+						<button
+							className="latest-reply"
+							type="button"
+							onClick={() => {
+								const el = transcript.current;
+								if (el) el.scrollTop = el.scrollHeight;
+								followEnd.current = true;
+								setAwayFromLatest(false);
 							}}
-						/>
-						<SelectionImport
-							account={session.accountLabel}
-							workspace={workspaceName}
-							onImport={(text) => {
-								setAutoApps(false);
-								setQuestion((old) =>
-									(old ? old + "\n\n" + text : text).slice(0, 8000),
-								);
-							}}
-						/>
-						<div className="compose-tools">
-							{assignGoal && question.trim() && (
-								<button
-									className="apps-toggle"
-									title="Delegate task"
-									type="button"
-									disabled={sending || discovery.busy || !!retry}
-									onClick={() => assignGoal(question)}
-								>
-									<Bot size={16} /> <span>Delegate task</span>
-								</button>
-							)}
-							{active && (
-								<Dictation
-									disabled={sending || discovery.busy || !!retry}
-									append={(text) =>
-										setQuestion((old) =>
-											(old + " " + text).trim().slice(0, 8000),
-										)
-									}
-								/>
-							)}
-							{appsEnabled && (
-								<button
-									type="button"
-									className="apps-toggle"
-									title="Connected apps"
-									disabled={sending || discovery.busy || !!retry}
-									onClick={() => setUsingApps("account")}
-								>
-									<Plug size={16} aria-hidden="true" />{" "}
-									<span>Connected apps</span>
-								</button>
-							)}
-							{appsEnabled && routes.length > 0 && (
-								<label className="discovery-mode">
-									<input
-										type="checkbox"
-										checked={autoApps}
-										disabled={sending || discovery.busy || !!retry}
-										onChange={(e) => {
-											setAutoApps(e.target.checked);
-											discovery.reset();
-										}}
-									/>
-									Find apps automatically
-								</label>
-							)}
-							{routes.length > 0 && (
-								<label className="model-control">
-									<Layers size={15} />
-									<span className="sr-only">Model route</span>
-									<select
-										ref={modelControl}
-										aria-describedby={
-											needsModel && !route
-												? "model-help"
-												: missingLastRoute && !route
-													? "previous-model"
-													: undefined
-										}
-										value={route}
-										disabled={!ready || sending || discovery.busy || !!retry}
-										onChange={(e) => {
-											setChoice(e.target.value);
-											if (!existing) setNewChatRoute(e.target.value);
-											setNeedsModel(false);
-										}}
-									>
-										<option value="">Choose a model</option>
-										{Object.keys(presets).length > 0 && (
-											<optgroup label="Routing presets">
-												{Object.entries(presets)
-													.filter(([, model]) => routes.includes(model))
-													.map(([name, model]) => (
-														<option key={name} value={`@${name}`}>
-															{name} · {model}
-														</option>
-													))}
-											</optgroup>
-										)}
-										<optgroup label="Configured routes">
-											<ModelOptions routes={routes} />
-										</optgroup>
-									</select>
-									<ChevronDown size={13} />
-								</label>
-							)}
-							<button
-								className="send"
-								title="Send message (Enter). Shift + Enter adds a line."
-								type="submit"
-								aria-label={
-									sending
-										? "Sending…"
-										: retry
-											? "Retry message"
-											: "Send message"
-								}
-								disabled={
-									!routes.length ||
-									!ready ||
-									sending ||
-									discovery.busy ||
-									(!retry &&
-										(view.turns.at(-1)?.state === "running" ||
-											!question.trim()))
-								}
-							>
-								{retry ? "Retry" : <ArrowUp size={19} />}
-							</button>
-						</div>
-						{missingLastRoute && !route && (
-							<p
-								role="status"
-								id="previous-model"
-								className="route-unavailable"
-							>
-								This chat last used <strong>{lastRoute}</strong>.{" "}
-								{routes.length
-									? "That route is unavailable. Choose another to continue."
-									: "That route is unavailable."}
-							</p>
-						)}
-						{needsModel && !route && (
-							<p role="status" id="model-help">
-								Choose which model may receive this conversation, then send your
-								message.
-							</p>
-						)}
-						{!routes.length && (
-							<p className="no-route">
-								Chat needs a configured model. You can still draft a task here.
-							</p>
-						)}
-					</form>
-				)}
-				{!fresh && routes.length === 0 && appsEnabled && !usingApps && (
-					<button type="button" onClick={() => setUsingApps("briefing")}>
-						Open source briefing
-					</button>
-				)}
-				{active &&
-					fresh &&
-					!usingApps &&
-					!discovery.visible &&
-					shortcuts(
-						(scheduled) => setUsingApps(scheduled ? "schedules" : "briefing"),
-						question,
+						>
+							<ArrowDown size={14} /> Latest reply
+						</button>
 					)}
-				{route && !usingApps && (
-					<small className="route-note">
-						{existing && !choice && lastRoute === effectiveRoute
-							? "Continuing with "
-							: "Next message to "}
-						<strong>{effectiveRoute}</strong> · Includes recent completed turns.
-					</small>
-				)}
+					{!usingApps && appsEnabled && autoApps && discovery.output}
+					{active && !usingApps && view.turns.at(-1)?.state === "completed" && (
+						<ReadAloud text={view.turns.at(-1)?.answer ?? ""} />
+					)}
+					{link && <p role="status">{link}</p>}
+					{error && <p role="alert">{error}</p>}
+					{usingApps && appsEnabled ? (
+						active && (
+							<ChatApps
+								assignGoal={assignGoal}
+								initialView={usingApps === "schedules" ? "briefing" : usingApps}
+								initialSchedules={usingApps === "schedules"}
+								workspace={workspace}
+								session={session}
+								initialRoute={effectiveRoute}
+								question={question}
+								setQuestion={setQuestion}
+								close={() => setUsingApps(false)}
+								connect={manageApps}
+							/>
+						)
+					) : (
+						<form
+							className="composer"
+							onSubmit={(e) => {
+								e.preventDefault();
+								void send();
+							}}
+						>
+							<label className="sr-only" htmlFor="chat-message">
+								Message
+							</label>
+							<textarea
+								id="chat-message"
+								placeholder="Ask a question or describe a task…"
+								value={question}
+								maxLength={8000}
+								rows={3}
+								disabled={sending || discovery.busy || !!retry}
+								onChange={(e) => setQuestion(e.target.value)}
+								onKeyDown={(e) => {
+									if (
+										e.key === "Enter" &&
+										!e.shiftKey &&
+										!e.nativeEvent.isComposing
+									) {
+										e.preventDefault();
+										e.currentTarget.form
+											?.querySelector<HTMLButtonElement>(
+												'button[type="submit"]:enabled',
+											)
+											?.click();
+									}
+								}}
+							/>
+							<SelectionImport
+								account={session.accountLabel}
+								workspace={workspaceName}
+								onImport={(text) => {
+									setAutoApps(false);
+									setQuestion((old) =>
+										(old ? old + "\n\n" + text : text).slice(0, 8000),
+									);
+								}}
+							/>
+							<div className="compose-tools">
+								{assignGoal && question.trim() && (
+									<button
+										className="apps-toggle"
+										title="Delegate task"
+										type="button"
+										disabled={sending || discovery.busy || !!retry}
+										onClick={() => assignGoal(question)}
+									>
+										<Bot size={16} /> <span>Delegate task</span>
+									</button>
+								)}
+								{active && (
+									<Dictation
+										disabled={sending || discovery.busy || !!retry}
+										append={(text) =>
+											setQuestion((old) =>
+												(old + " " + text).trim().slice(0, 8000),
+											)
+										}
+									/>
+								)}
+								{appsEnabled && (
+									<button
+										type="button"
+										className="apps-toggle"
+										title="Connected apps"
+										disabled={sending || discovery.busy || !!retry}
+										onClick={() => setUsingApps("account")}
+									>
+										<Plug size={16} aria-hidden="true" />{" "}
+										<span>Connected apps</span>
+									</button>
+								)}
+								{appsEnabled && routes.length > 0 && (
+									<label className="discovery-mode">
+										<input
+											type="checkbox"
+											checked={autoApps}
+											disabled={sending || discovery.busy || !!retry}
+											onChange={(e) => {
+												setAutoApps(e.target.checked);
+												discovery.reset();
+											}}
+										/>
+										Find apps automatically
+									</label>
+								)}
+								<div className="send-controls">
+									{routes.length > 0 && (
+										<label className="model-control">
+											<Layers size={15} />
+											<span className="sr-only">Model route</span>
+											<select
+												ref={modelControl}
+												aria-describedby={
+													needsModel && !route
+														? "model-help"
+														: missingLastRoute && !route
+															? "previous-model"
+															: undefined
+												}
+												value={route}
+												disabled={
+													!ready || sending || discovery.busy || !!retry
+												}
+												onChange={(e) => {
+													setChoice(e.target.value);
+													if (!existing) setNewChatRoute(e.target.value);
+													setNeedsModel(false);
+												}}
+											>
+												<option value="">Choose a model</option>
+												{Object.keys(presets).length > 0 && (
+													<optgroup label="Routing presets">
+														{Object.entries(presets)
+															.filter(([, model]) => routes.includes(model))
+															.map(([name, model]) => (
+																<option key={name} value={`@${name}`}>
+																	{name} · {model}
+																</option>
+															))}
+													</optgroup>
+												)}
+												<optgroup label="Configured routes">
+													<ModelOptions routes={routes} />
+												</optgroup>
+											</select>
+											<ChevronDown size={13} />
+										</label>
+									)}
+									<button
+										className="send"
+										title="Send message (Enter). Shift + Enter adds a line."
+										type="submit"
+										aria-label={
+											sending
+												? "Sending…"
+												: retry
+													? "Retry message"
+													: "Send message"
+										}
+										disabled={
+											!routes.length ||
+											!ready ||
+											sending ||
+											discovery.busy ||
+											(!retry &&
+												(view.turns.at(-1)?.state === "running" ||
+													!question.trim()))
+										}
+									>
+										{retry ? "Retry" : <ArrowUp size={19} />}
+									</button>
+								</div>
+							</div>
+							{missingLastRoute && !route && (
+								<p
+									role="status"
+									id="previous-model"
+									className="route-unavailable"
+								>
+									This chat last used <strong>{lastRoute}</strong>.{" "}
+									{routes.length
+										? "That route is unavailable. Choose another to continue."
+										: "That route is unavailable."}
+								</p>
+							)}
+							{needsModel && !route && (
+								<p role="status" id="model-help">
+									Choose which model may receive this conversation, then send
+									your message.
+								</p>
+							)}
+							{!routes.length && (
+								<p className="no-route">
+									Chat needs a configured model. You can still draft a task
+									here.
+								</p>
+							)}
+						</form>
+					)}
+					{!fresh && routes.length === 0 && appsEnabled && !usingApps && (
+						<button type="button" onClick={() => setUsingApps("briefing")}>
+							Open source briefing
+						</button>
+					)}
+					{route && !usingApps && (
+						<small className="route-note">
+							{existing && !choice && lastRoute === effectiveRoute
+								? "Continuing with "
+								: "Next message to "}
+							<strong>{effectiveRoute}</strong> · Includes recent completed
+							turns.
+						</small>
+					)}
+					{active &&
+						home &&
+						shortcuts(
+							(scheduled) => setUsingApps(scheduled ? "schedules" : "briefing"),
+							question,
+						)}
+				</div>
+				{active && home && activity(question)}
 			</div>
 		</div>
 	);

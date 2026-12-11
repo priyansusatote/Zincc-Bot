@@ -1,51 +1,50 @@
 :root {
 	--gutter: clamp(16px, 3vw, 44px);
-	--radius-panel: 16px;
+	--radius-panel: 18px;
 	--radius-control: 10px;
 	--quick: 140ms;
-	--chrome: #141916;
-	--inset: #242c26;
-	--control-border: #58655b;
-	--action: #d5efa8;
-	--action-ink: #1d321d;
-	--purple: #aed5ad;
-	--soft: #28302b;
-	--mint: #a4d5b5;
-	--amber: #e8c790;
-	--iris: #c2bcf4;
-	--review-ink: #ffda9d;
-	--review-bg: #443523;
-	--done-ink: #a1e5c0;
-	--done-bg: #203b30;
-	--bg: #191e1b;
-	--rail: #131815;
-	--surface: #202622;
-	--line: #384039;
-	--ink: #f0f3ed;
-	--muted: #b2bcb4;
+	--chrome: #15141d;
+	--inset: #292733;
+	--control-border: #696477;
+	--action: #ccbdff;
+	--action-ink: #211337;
+	--purple: #c9b5ff;
+	--soft: #302a40;
+	--mint: #baadf5;
+	--amber: #efbc90;
+	--iris: #a6bdff;
+	--review-ink: #ffd4a8;
+	--review-bg: #392c23;
+	--done-ink: #b8e2cf;
+	--done-bg: #22362e;
+	--bg: #18171e;
+	--rail: #16151d;
+	--surface: #201f29;
+	--line: #3c3948;
+	--ink: #f6f3fa;
+	--muted: #b7b2c4;
 }
 @media (prefers-color-scheme: light) {
 	:root {
-		--chrome: #fafbf7;
-		--inset: #edf1e9;
-		--control-border: #899487;
-		--action: #25583b;
+		--chrome: #fff;
+		--inset: #f1eff5;
+		--control-border: #9892a4;
+		--action: #5432a3;
 		--action-ink: #fff;
-		--soft: #eaf0e7;
-		--purple: #346749;
-		--mint: #2c704a;
-		--amber: #90601d;
-		--iris: #6253a2;
-		--review-ink: #744611;
-		--review-bg: #fff0d4;
-		--done-ink: #235f43;
-		--done-bg: #e0f3e6;
-		--bg: #f8faf5;
-		--rail: #eef2ea;
-		--surface: #fffffc;
-		--line: #d8dfd3;
-		--ink: #202b23;
-		--muted: #58665c;
+		--soft: #efe9fa;
+		--purple: #6545ab;
+		--mint: #61429d;
+		--amber: #885324;
+		--iris: #405e9c;
+		--review-ink: #79420f;
+		--review-bg: #fff1dd;
+		--done-ink: #235849;
+		--done-bg: #e0f1e9;
+		--bg: #f6f5f8;
+		--surface: #fff;
+		--line: #dfdce5;
+		--ink: #24212c;
+		--muted: #615d6d;
 	}
 }
 .appbar {
@@ -161,7 +160,7 @@
 	border-radius: 24px;
 }
 .signin-landscape {
-	background: url("./assets/zincc-landscape.webp") 76% center / cover;
+	background: #151324 url("./assets/zincc-titanium.webp") 79% center / cover;
 }
 .rail .new-chat,
 .action-primary,
@@ -268,46 +267,78 @@ kbd {
 	padding: 12px;
 }
 .thread.empty {
+	container: workspace / inline-size;
 	background: var(--bg);
 	justify-content: flex-start;
 	padding-block: clamp(18px, 4vh, 38px);
 }
 .welcome {
-	position: relative;
-	isolation: isolate;
 	display: flex;
 	flex-direction: column;
-	align-items: flex-start;
 	justify-content: center;
-	width: min(100%, 880px);
-	gap: 8px;
+	align-items: flex-start;
 	flex: none;
-	min-height: 116px;
-	padding-inline-end: 30%;
-	margin: 0 0 18px;
-	text-align: left;
+	width: min(100%, 1080px);
+	min-height: clamp(195px, 22vh, 265px);
+	padding: 24px clamp(20px, 3vw, 42px) 42px;
+	border-radius: 20px;
+	background: linear-gradient(90deg,#141221 5%,#141221a6 47%,transparent 68%), url("./assets/zincc-titanium.webp") center / cover;
+	color: #fff;
+	gap: 12px;
 }
 .welcome h2 {
-	text-wrap: balance;
-	font-weight: 530;
-	font-size: clamp(28px, 3.4vw, 46px);
-	letter-spacing: -0.045em;
-	line-height: 1.1;
+	max-width: 70%;
+	margin: 0;
+	font-size: clamp(34px, 4.65vw, 70px);
+	font-weight: 570;
+	letter-spacing: -.067em;
+	line-height: 1.05;
 }
 .welcome time {
-	color: var(--muted);
-	display: inline-flex;
-	align-items: center;
-	gap: 9px;
+	color: #ddd4ec;
 	font-size: 12px;
-	font-weight: 560;
-	letter-spacing: 0.02em;
+	font-weight: 550;
+	letter-spacing: .025em;
 }
-.welcome time span {
-	background: var(--mint);
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
+.welcome .morning-start {
+	display: inline-flex;
+	gap: 8px;
+	align-items: center;
+	min-height: 36px;
+	border-radius: 20px;
+	color: #fff;
+	background: #282237;
+	border: 1px solid #7a6e91;
+}
+.welcome .morning-start:hover { background: #48365f; }
+.thread.empty:has(.welcome) .compose-area {
+	width: min(calc(100% - 34px), 1046px);
+	margin-top: -24px;
+	position: relative;
+}
+.composer-column { min-width: 0; }
+.home-grid .composer { border-radius: 16px; box-shadow: 0 8px 28px #20183c0b; }
+.home-grid .composer textarea { min-height: 88px; }
+.home-grid .work-desk { min-width: 0; align-items: start; }
+@container workspace (min-width: 760px) {
+	.home-grid:has(:is(.work-desk,.desk-status)) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(225px, 31%);
+		align-items: start;
+		gap: 16px;
+	}
+	.home-grid .work-desk { grid-template-columns: minmax(0,1fr); margin: 0; gap: 12px; }
+	.home-grid .shortcuts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+	.home-grid .shortcuts button { flex-flow: row nowrap; align-items: center; min-height: 76px; }
+	.home-grid .shortcuts button > svg { flex: none; }
+	.home-grid .shortcuts button > svg:last-child { display: none; }
+}
+@container workspace (max-width: 490px) {
+	.home-grid .shortcuts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+	.home-grid .shortcuts button { flex-direction: column; align-items: start; gap: 6px; min-width: 0; }
+	.home-grid .shortcuts button > svg:last-child { display: none; }
+	.home-grid .shortcuts button > svg:first-child { width: 28px; height: 28px; padding: 5px; }
+	.home-grid .shortcuts small { line-height: 1.35; }
 }
 .companion {
 	display: block;
@@ -368,7 +399,15 @@ kbd {
 	border-color: var(--line);
 }
 .compose-tools .model-control {
-	margin-left: auto;
+	max-width: 100%;
+	min-width: 0;
+}
+.send-controls { display:flex; align-items:center; gap:6px; margin-inline-start:auto; max-width:min(100%, 280px); min-width:0; }
+.send-controls .send { flex:none; }
+.composer-column { container-type: inline-size; }
+@container (max-width: 660px) {
+	.composer .apps-toggle span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+	.composer .send-controls { max-width: 52%; }
 }
 .model-control,
 .user-message {
@@ -1061,28 +1100,80 @@ kbd {
 .morning-review summary { cursor: pointer; color: var(--mint); font-weight: 550; }
 .morning-review details textarea { width: 100%; margin: .4rem 0; font: inherit; }
 .morning-review .review-reply small { display: block; margin-top: .35rem; }
-.welcome:not(:has(.morning-start))::after,
-.welcome .morning-start {
-	content: "";
-	position: absolute;
-	inset: 0 0 0 auto;
-	width: 27%;
+.sidebar-size { display: none; }
+@media (min-width: 641px) {
+	.sidebar-size { display: grid; place-items: center; padding: 7px; background: transparent; color: var(--muted); border-color: var(--line); }
+	.workstation[data-compact="true"] { grid-template-columns: minmax(0, 1fr); }
+	.workstation[data-compact="true"] .rail { display: none; }
+}
+.rail {
+	--ink: #f3f0fa;
+	--muted: #aaa4b9;
+	--line: #363340;
+	--inset: #312c3e;
+	--purple: #d1bcff;
+	--mint: #c6b3ef;
+	--amber: #e9bd8f;
+	--iris: #abbeed;
+	--action: #d6c4ff;
+	--action-ink: #261b39;
+	color: var(--ink);
+	background: #18161f;
+}
+.rail .nav-group h2, .history small { color: var(--muted); }
+.rail .nav-group h2 { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; }
+.rail nav button { color: #d3cedf; }
+.rail nav button[aria-current="page"] { box-shadow: none; background: #393046; }
+.rail .new-chat { justify-content: center; min-height: 42px; border-radius: 12px; }
+.brand .mark, .mini-mark {
+	background: linear-gradient(145deg, #e5d8ff 0%, #bb9af4 52%, #9385c5);
+	color: #2a1c38;
+}
+.activity-column { display: grid; align-content: start; gap: 12px; }
+.work-desk > section, .work-desk .activity-column > section {
+	background: var(--surface);
+	border: 1px solid var(--line);
 	border-radius: 14px;
-	background: url("./assets/zincc-landscape.webp") 76% 60% / cover;
+	padding: 14px 16px;
 }
-.welcome .morning-start {
-	display: flex;
-	align-items: end;
-	justify-content: space-between;
-	gap: .5rem;
-	text-align: start;
-	color: white;
-	font-weight: 600;
-	padding: 15px;
-	background-image: linear-gradient(transparent, #031b12eb), url("./assets/zincc-landscape.webp");
+.work-desk .activity-column section > button::before {
+	content: "";
+	width: 7px;
+	height: 7px;
+	flex: none;
+	border-radius: 50%;
+	background: var(--amber);
 }
-.morning-start:hover:not(:disabled) { box-shadow: inset 0 0 0 2px var(--mint); }
-.morning-start svg { flex: none; }
+.work-desk section[aria-label="Active runs"] > button::before { background: var(--purple); }
+.stage .tool-intro {
+	padding: clamp(18px, 2.5vw, 30px);
+	border-radius: var(--radius-panel);
+	color: #fff;
+	background: linear-gradient(90deg, #151324 25%, #18162bda 66%, #15132466), url("./assets/zincc-titanium.webp") 70% 53% / cover;
+}
+.stage .tool-intro p { color: #dfd9ea; }
+.stage .tool-intro .tool-symbol { color: #e6dbff; background: #ffffff16; }
+.agent-console .roster-head, .connections-hub .hub-switcher { flex-wrap: wrap; }
+.stage .tool-view > section { border: 1px solid var(--line); }
+.stage .hub-switcher button[aria-pressed="true"] { background: var(--soft); color: var(--mint); border-color: var(--line); }
+.speaker .mini-mark { border-radius: 8px; }
+.turn .user-message { border-radius: 16px 16px 4px 16px; background: var(--soft); }
+.turn .speaker { gap: 8px; margin-block: 18px 12px; }
+.turn .speaker small { color: var(--muted); border-inline-start: 1px solid var(--line); padding-inline-start: 8px; }
+.turn .answer-prose { margin-inline-start: 30px; max-width: min(72ch,calc(100% - 30px)); }
+.answer-tools { margin: 10px 0 0 30px; }
+.answer-tools button { color: var(--muted); background: transparent; font-size: 12px; }
+.agent-console .launch-agent {
+	padding: clamp(16px,2vw,26px);
+	background: var(--bg);
+	border: 1px solid var(--line);
+	border-radius: 14px;
+}
+.agent-console .launch-agent h3 { margin: 0; font-size: 20px; }
+.agent-console .launch-agent button[type="submit"] { background: var(--action); color: var(--action-ink); }
+.agent-console .run-activity .exchange { border-inline-start: 3px solid var(--control-border); }
+.agent-console .run-activity .exchange:has([data-state="waiting"]) { border-inline-start-color: var(--amber); }
+.agent-console .run-activity .exchange:has([data-state="running"]) { border-inline-start-color: var(--mint); }
 .morning-thread { overflow: auto; padding-block: 16px; }
 .morning-workspace { width: min(100%, 780px); }
 .morning-workspace .chat-apps { max-height: none; overflow: visible; padding: clamp(16px, 3vw, 30px); }
@@ -1423,6 +1514,15 @@ kbd {
 	list-style: none;
 	padding-left: 0;
 }
+.connections-hub .connection-columns { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit,minmax(min(100%,260px),1fr)); align-items: start; }
+.connection-columns > section { padding: 16px; border: 1px solid var(--line); border-radius: 14px; }
+.connection-columns h3:first-child { margin-top: 0; }
+.connection-directory { background: var(--bg); }
+.account-heading { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.account-heading span { display:grid; gap:4px; overflow-wrap:anywhere; }
+.account-heading .account-state { padding:4px 8px; border-radius:12px; background:var(--inset); }
+.account-heading [data-state="ready"] { background:var(--done-bg); color:var(--done-ink); }
+.account-heading [data-state="syncing"] { background:var(--review-bg); color:var(--review-ink); }
 .account-directory li {
 	border-block-end: 1px solid var(--line);
 	padding: 12px 0;
@@ -1437,18 +1537,15 @@ kbd {
 		grid-template-columns: 1fr;
 		gap: 16px;
 	}
-	.welcome {
-		min-height: auto;
-		padding: 0;
-		gap: 10px;
+.welcome {
+		min-height: 165px;
+		padding: 18px 14px 32px;
+		background-position: 59% center;
+		gap: 9px;
+		background-image: linear-gradient(90deg,#141221 4%,#141221ac 52%,transparent),url("./assets/zincc-titanium.webp");
 	}
-	.welcome:not(:has(.morning-start))::after { display: none; }
-	.welcome .morning-start {
-		position: static;
-		width: 100%;
-		align-items: center;
-		background-image: linear-gradient(90deg, #031b12f5, #031b1230), url("./assets/zincc-landscape.webp");
-	}
+	.welcome h2 { max-width: 92%; }
+	.thread.empty:has(.welcome) .compose-area { width: calc(100% - 12px); margin-top: -17px; }
 	.review-model { grid-template-columns: 1fr; gap: 8px; }
 	.morning-workspace .app-actions button { flex: 1 1 auto; }
 }

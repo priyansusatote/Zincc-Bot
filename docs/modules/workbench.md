@@ -1,5 +1,11 @@
 # Web workbench
 
+## Start and follow work
+
+Open **New conversation** to type a task or choose a shortcut for a briefing, agent, public research or PDF. **Needs your review** opens a pending decision. **Active runs** opens one of your three most recently created queued, running or approved runs. The visible home checks for changes every 30 seconds. **Saved agents** opens a definition, where the task form appears before version settings.
+
+On a desktop, **Hide sidebar** makes room for a longer conversation. On a phone, use the navigation menu. **Copy reply** copies the complete Markdown of a finished answer, including lists and fenced code. Individual code blocks also have a copy control. [Desktop](../design/workspace-home.png) · [Phone](../design/home-phone.png)
+
 ## Morning agent
 
 1. In a new chat with **Find apps automatically** on, choose **Set up a morning agent** to open the account picker directly. Your unsent chat text stays in place. Alternatively, select a chat model and send “Check Gmail, Slack and GitHub every morning and draft replies for review.”

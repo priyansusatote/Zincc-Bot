@@ -79,6 +79,12 @@ test("workspace starts with current work and opens the exact agent or review", a
 		title: "Event invitation",
 		digest: "synthetic",
 	};
+	const activeRun = {
+		...run,
+		id: "20000000-0000-4000-8000-000000000002",
+		goal: "Prepare weekly digest",
+		state: "running",
+	};
 	await page.route(root + "/conversations", (r) =>
 		r.fulfill({
 			json: {
@@ -96,6 +102,9 @@ test("workspace starts with current work and opens the exact agent or review", a
 			json: {
 				agents: [agent],
 				reviews: [{ id: run.id, label: run.title, state: "waiting" }],
+				activeRuns: [
+					{ id: activeRun.id, label: activeRun.goal, state: activeRun.state },
+				],
 			},
 		}),
 	);
@@ -103,7 +112,7 @@ test("workspace starts with current work and opens the exact agent or review", a
 		r.fulfill({
 			json: {
 				agents: [agent],
-				runs: [run],
+				runs: [run, activeRun],
 				routes: ["desk"],
 				connection: { active: true },
 				provider: "sandbox-tasks",
@@ -123,6 +132,18 @@ test("workspace starts with current work and opens the exact agent or review", a
 	await expect(page.locator(".history button[aria-current=true]")).toHaveCount(
 		0,
 	);
+	await page.getByRole("button", { name: "Hide sidebar" }).click();
+	await expect(
+		page.getByRole("navigation", { name: "Workspace tools" }),
+	).toBeHidden();
+	await page.getByRole("button", { name: "Show sidebar" }).click();
+	const pickerBox = await page.getByLabel("Model route").boundingBox();
+	const sendBox = await page
+		.getByRole("button", { name: "Send message", exact: true })
+		.boundingBox();
+	expect(Math.abs((pickerBox?.y ?? -100) - (sendBox?.y ?? -200))).toBeLessThan(
+		18,
+	);
 	await page.screenshot({
 		path: info.outputPath("workspace-home.png"),
 		animations: "disabled",
@@ -134,6 +155,15 @@ test("workspace starts with current work and opens the exact agent or review", a
 		animations: "disabled",
 	});
 	await page.setViewportSize({ width: 1280, height: 800 });
+	await page
+		.getByRole("region", { name: "Active runs" })
+		.getByRole("button", { name: /Prepare weekly digest/ })
+		.click();
+	await expect(page.locator('[id="run-' + activeRun.id + '"]')).toBeFocused();
+	await page
+		.getByRole("navigation", { name: "Workspace tools" })
+		.getByRole("button", { name: "Chat", exact: true })
+		.click();
 	const draft = page.getByRole("textbox", { name: "Message", exact: true });
 	await draft.fill("Prepare a launch outline");
 	await draft.press("Shift+Enter");
@@ -1067,7 +1097,7 @@ test("workspace navigation keeps the chat draft and fits a phone", async ({
 		.getByRole("button", { name: "New conversation", exact: true })
 		.click();
 	await expect(
-		page.getByRole("heading", { name: "What are we working on?" }),
+		page.getByRole("heading", { name: "What needs doing?" }),
 	).toBeVisible();
 	await page.emulateMedia({ colorScheme: "dark" });
 	await page.evaluate(() => document.fonts.ready);
@@ -1612,6 +1642,13 @@ test("assistant replies present structured content safely on desktop and mobile"
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
 		"pnpm build",
 	);
+	await page.getByRole("button", { name: "Copy reply" }).click();
+	expect(
+		(await page.evaluate(() => navigator.clipboard.readText())).replaceAll(
+			"\r\n",
+			"\n",
+		),
+	).toBe(answer);
 	const top = await body
 		.getByRole("heading", { name: "Release review" })
 		.boundingBox();

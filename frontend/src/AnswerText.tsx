@@ -1,30 +1,37 @@
 import { Fragment, memo, useState, type ReactNode } from "react";
 import { lexer, type MarkedToken, type Token, type Tokens } from "marked";
 
-function CodeBlock({ text, language }: { text: string; language?: string }) {
+function CopyText({ text, kind }: { text: string; kind: "code" | "reply" }) {
 	const [result, setResult] = useState<{ text: string; ok: boolean }>();
+	return (
+		<button
+			className="answer-copy"
+			type="button"
+			onClick={async () => {
+				try {
+					await navigator.clipboard.writeText(text);
+					setResult({ text, ok: true });
+				} catch {
+					setResult({ text, ok: false });
+				}
+			}}
+			aria-live="polite"
+		>
+			{result?.text === text
+				? result.ok
+					? "Copied"
+					: `Select ${kind} to copy`
+				: `Copy ${kind}`}
+		</button>
+	);
+}
+
+function CodeBlock({ text, language }: { text: string; language?: string }) {
 	return (
 		<figure className="answer-code">
 			<figcaption>
 				<span>{language?.split(/\s+/)[0] || "Code"}</span>
-				<button
-					type="button"
-					onClick={async () => {
-						try {
-							await navigator.clipboard.writeText(text);
-							setResult({ text, ok: true });
-						} catch {
-							setResult({ text, ok: false });
-						}
-					}}
-					aria-live="polite"
-				>
-					{result?.text === text
-						? result.ok
-							? "Copied"
-							: "Select code to copy"
-						: "Copy code"}
-				</button>
+				<CopyText text={text} kind="code" />
 			</figcaption>
 			<pre>
 				<code>{text}</code>
@@ -135,12 +142,27 @@ function renderToken(token: MarkedToken): ReactNode {
 	}
 }
 
-export const AnswerText = memo(function AnswerText({ text }: { text: string }) {
+export const AnswerText = memo(function AnswerText({
+	text,
+	complete,
+}: {
+	text: string;
+	complete: boolean;
+}) {
 	let body: ReactNode;
 	try {
 		body = renderTokens(lexer(text));
 	} catch {
 		body = <p className="answer-plain">{text}</p>;
 	}
-	return <div className="answer-prose">{body}</div>;
+	return (
+		<>
+			<div className="answer-prose">{body}</div>
+			{complete && (
+				<footer className="answer-tools">
+					<CopyText text={text} kind="reply" />
+				</footer>
+			)}
+		</>
+	);
 });

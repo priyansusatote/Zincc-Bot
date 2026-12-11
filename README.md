@@ -1,5 +1,7 @@
 # Zincc
 
+Open the [local workbench](http://127.0.0.1:8080/workbench/) to start a task, see which agent runs are active, or open a decision waiting for you. Collapse the sidebar for more writing space. [Desktop preview](docs/design/workspace-home.png) · [Phone preview](docs/design/home-phone.png)
+
 Open **Set up a morning agent** in a new chat. Choose accounts and a review model, then preview recent work before confirming a daily schedule. Use **Run now** to see a fresh result. Replies are editable drafts for manual delivery. [Reader permissions and limits](docs/modules/workbench.md#morning-agent)
 
 **OpenRouter · Auto (free)** selects `openrouter/free` when the OpenRouter profile is enabled. Its compatible model can change on every request. [Model gateway](docs/modules/model-gateway.md)
@@ -9,8 +11,6 @@ Reopen a saved conversation to continue on its last model route. The composer id
 In chat, select a model, leave **Find apps automatically** enabled and ask **show my open issues**. Follow up with **only mine?** to filter the connected repository by a GitHub username. Assistant replies display headings, tables, lists and copyable code as they arrive. [Chat guide](docs/modules/workbench.md)
 
 Use Zincc to keep up with work across accounts. Open **Brief my workspace**, read recent inbox subjects, calendar titles and Slack updates, then choose **Make this daily**. The schedule keeps the accounts you reviewed. Open its latest result from home, or use **Delegate follow-up** on an individual preview item to prepare an agent task. [Daily briefing walkthrough](docs/learning-notes/074-daily-briefings.md)
-
-The [local workspace](http://127.0.0.1:8080/workbench/) opens with a fresh draft, saved agents and pending decisions. Type a request, open an agent to review it, or choose **Research a topic** to edit the public search terms. **Workflow packs** lets you find a workflow or continue a recent case. [Workspace guide and preview](docs/learning-notes/073-workspace-home.md)
 
 In **New conversation → Brief my workspace**, select Gmail, Google Calendar and Slack accounts for one recent-activity briefing. This works without a model key when fresh synced accounts are available. To hand a draft to a saved agent, type the task in chat, choose **Delegate task**, review the goal, and follow **Open this run** after starting. [Workbench guide](docs/modules/workbench.md#chat-to-action)
 

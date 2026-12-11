@@ -4645,6 +4645,19 @@
           "reviews"
         ],
         "properties": {
+          "activeRuns": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "required": ["id", "label", "state"],
+              "properties": {
+                "id": {"type":"string","format":"uuid"},
+                "label": {"type":"string"},
+                "state": {"type":"string","enum":["queued","running","approved"]}
+              }
+            }
+          },
           "agents": {
             "type": "array",
             "items": {

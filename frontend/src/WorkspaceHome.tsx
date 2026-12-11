@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Bot, Inbox } from "lucide-react";
+import { Activity, ArrowUpRight, Bot, Inbox } from "lucide-react";
 import { check, client } from "./client";
 import type { components } from "./generated/api";
 
@@ -78,31 +78,64 @@ export function WorkspaceHome({
 		);
 	return (
 		<div className="work-desk">
-			<section aria-label="Needs your review">
-				<header>
-					<Inbox size={17} />
-					<h3>Needs your review</h3>
-				</header>
-				{value.reviews.length ? (
-					value.reviews.map((r) => (
-						<button
-							key={r.id}
-							type="button"
-							onClick={() => open({ run: r.id })}
-						>
-							<span>
-								<strong>{r.label}</strong>
-								<small>
-									{r.state === "unknown" ? "Check delivery" : "Review request"}
-								</small>
-							</span>
-							<ArrowUpRight size={15} />
-						</button>
-					))
-				) : (
-					<p>You’re caught up. Agent decisions appear here.</p>
+			<div className="activity-column">
+				<section aria-label="Needs your review">
+					<header>
+						<Inbox size={17} />
+						<h3>Needs your review</h3>
+					</header>
+					{value.reviews.length ? (
+						value.reviews.map((r) => (
+							<button
+								key={r.id}
+								type="button"
+								onClick={() => open({ run: r.id })}
+							>
+								<span>
+									<strong>{r.label}</strong>
+									<small>
+										{r.state === "unknown"
+											? "Check delivery"
+											: "Review request"}
+									</small>
+								</span>
+								<ArrowUpRight size={15} />
+							</button>
+						))
+					) : (
+						<p>No decisions waiting.</p>
+					)}
+				</section>
+				{value.activeRuns && value.activeRuns.length > 0 && (
+					<section aria-label="Active runs">
+						<header>
+							<Activity size={17} />
+							<h3>Active runs</h3>
+						</header>
+						{value.activeRuns.map((run) => (
+							<button
+								type="button"
+								key={run.id}
+								onClick={() => open({ run: run.id })}
+							>
+								<span>
+									<strong>{run.label}</strong>
+									<small>
+										{
+											{
+												queued: "Queued",
+												running: "In progress",
+												approved: "Approved",
+											}[run.state]
+										}
+									</small>
+								</span>
+								<ArrowUpRight size={15} />
+							</button>
+						))}
+					</section>
 				)}
-			</section>
+			</div>
 			<section aria-label="Saved agents">
 				<header>
 					<Bot size={17} />
@@ -117,7 +150,10 @@ export function WorkspaceHome({
 							<span className="desk-monogram" aria-hidden="true">
 								{Array.from(a.name.trim())[0]?.toUpperCase()}
 							</span>
-							<strong>{a.name}</strong>
+							<span>
+								<strong>{a.name}</strong>
+								<small>Version {a.version}</small>
+							</span>
 							<ArrowUpRight size={15} />
 						</button>
 					))

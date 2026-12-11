@@ -193,7 +193,7 @@ class AgentStore {
 	record ReviewLink(UUID id, String label, String state) {
 	}
 
-	record Home(List<AgentLink> agents, List<ReviewLink> reviews) {
+	record Home(List<AgentLink> agents, List<ReviewLink> reviews, List<ReviewLink> activeRuns) {
 	}
 
 	Home home(Scope s) {
@@ -205,12 +205,22 @@ class AgentStore {
 				FROM zincc.agent_run r LEFT JOIN zincc.agent_action a ON a.run_id=r.id
 				WHERE r.state='waiting' OR (r.state='unknown' AND a.digest IS NOT NULL)
 				ORDER BY r.created_at,r.id LIMIT 3
-				""", (r, n) -> new ReviewLink(r.getObject(1, UUID.class), r.getString(2), r.getString(3)))));
+				""", AgentStore::runLink), db.query("""
+				SELECT id,left(goal,120),state FROM zincc.agent_run
+				WHERE state IN ('queued','running','approved')
+				ORDER BY created_at DESC,id LIMIT 3
+				""", AgentStore::runLink)));
+	}
+
+	private static ReviewLink runLink(java.sql.ResultSet r, int n) throws java.sql.SQLException {
+		return new ReviewLink(r.getObject(1, UUID.class), r.getString(2), r.getString(3));
 	}
 
 	View view(Scope s) {
 		return authorized(s, () -> new View(agents(" WHERE a.version=v.version ORDER BY v.name,a.id"), runs("""
 				WHERE r.state='waiting' OR (r.state='unknown' AND a.digest IS NOT NULL)
+				OR r.id IN (SELECT id FROM zincc.agent_run WHERE state IN ('queued','running','approved')
+				ORDER BY created_at DESC,id LIMIT 3)
 				OR r.id IN (SELECT id FROM zincc.agent_run ORDER BY created_at DESC,id LIMIT 50)
 				ORDER BY r.created_at DESC,r.id"""), connection(), connector.configured(s), connector.reference(),
 				models.routes().stream().map(ModelGateway.Route::id).toList(), teams.recent(), frameworks()));

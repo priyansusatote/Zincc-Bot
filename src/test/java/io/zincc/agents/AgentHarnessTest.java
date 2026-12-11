@@ -227,7 +227,10 @@ class AgentHarnessTest {
 		store.connect(actor, true);
 		var id = store.start(actor, bot, new Start(UUID.randomUUID(), "Review order", "create"));
 		assertThat(store.home(actor).reviews()).isEmpty();
+		assertThat(store.home(actor).activeRuns()).extracting(ReviewLink::id).containsExactly(id);
+		assertThat(store.home(new Scope(desk, other)).activeRuns()).isEmpty();
 		assertThat(engine.advance(desk.toString(), owner.toString(), id.toString(), false)).isEqualTo("waiting");
+		assertThat(store.home(actor).activeRuns()).isEmpty();
 		assertThat(store.home(actor).reviews()).extracting(ReviewLink::id).containsExactly(id);
 		assertThat(store.home(actor).agents()).extracting(AgentLink::id).containsExactly(bot);
 		var colleague = new Scope(desk, other);
