@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Activity, Bot, Plus } from "lucide-react";
+import { Activity, Plus } from "lucide-react";
 import { notifyTurn } from "./DeviceClient";
 import { AgentMemory } from "./AgentMemory";
+import { AnswerText } from "./AnswerText";
 import { VersionHistory } from "./VersionHistory";
 import { EnginePicker } from "./EnginePicker";
 import type { AgentDestination } from "./WorkspaceHome";
@@ -17,6 +18,55 @@ type Props = {
 	destination?: AgentDestination;
 };
 type Run = View["runs"][number];
+function RunAnswer({ run }: { run: Run }) {
+	let tasks: string[] | undefined;
+	if (run.lastStep === "list" && run.observation) {
+		try {
+			const value: unknown = JSON.parse(run.observation);
+			if (Array.isArray(value) && value.every((v) => typeof v === "string"))
+				tasks = value;
+		} catch {
+			/* Older observations can contain plain text. */
+		}
+	}
+	const listIsAnswer =
+		tasks &&
+		run.mode === "list" &&
+		run.state === "completed" &&
+		run.outcome === "Task list: " + run.observation;
+	return (
+		<>
+			{run.lastStep && (
+				<details className="step-detail" open={listIsAnswer || undefined}>
+					<summary>
+						{run.lastStep === "list"
+							? "Read task list"
+							: "Latest tool step · " + run.lastStep}
+					</summary>
+					{tasks ? (
+						tasks.length ? (
+							<ul>
+								{tasks.map((title, index) => (
+									// biome-ignore lint/suspicious/noArrayIndexKey: equal task titles can occur in one fixed observation.
+									<li key={index}>{title}</li>
+								))}
+							</ul>
+						) : (
+							<p>No tasks returned.</p>
+						)
+					) : run.observation ? (
+						<pre>{run.observation}</pre>
+					) : (
+						<p>No observation recorded.</p>
+					)}
+				</details>
+			)}
+			{run.outcome && !listIsAnswer && (
+				<AnswerText text={run.outcome} complete={run.state === "completed"} />
+			)}
+		</>
+	);
+}
 function needsDecision(run: Run) {
 	return run.state === "waiting" || (run.state === "unknown" && !!run.digest);
 }
@@ -54,6 +104,10 @@ export function Agents({
 	const [goal, setGoal] = useState(initialGoal);
 	const [startedRun, setStartedRun] = useState("");
 	const [activity, setActivity] = useState("all");
+	const [runOwner, setRunOwner] = useState("");
+	const [selectedRun, setSelectedRun] = useState(
+		destination && "run" in destination ? destination.run : "",
+	);
 	const priorReviews = useRef<Set<string> | null>(null);
 	const issued = useRef(0);
 	const displayed = useRef(0);
@@ -100,6 +154,7 @@ export function Agents({
 				if (previous && [...reviews].some((id) => !previous.has(id)))
 					notifyTurn(session, true);
 				priorReviews.current = reviews;
+				setSelectedRun((current) => current || result.data?.runs[0]?.id || "");
 				setView(result.data);
 			}
 		},
@@ -148,11 +203,20 @@ export function Agents({
 	const pending = view.runs.filter(needsDecision);
 	const visibleRuns = view.runs.filter(
 		(r) =>
-			activity === "all" ||
-			(activity === "review"
-				? needsDecision(r)
-				: ["queued", "approved", "running"].includes(r.state)),
+			(!runOwner || r.agentId === runOwner) &&
+			(activity === "all" ||
+				(activity === "review"
+					? needsDecision(r)
+					: ["queued", "approved", "running"].includes(r.state))),
 	);
+	const currentRun =
+		visibleRuns.find((r) => r.id === selectedRun) ?? visibleRuns[0];
+	function showRun(run: string) {
+		setRunOwner("");
+		setActivity("all");
+		setSelectedRun(run);
+		requestAnimationFrame(() => document.getElementById("run-" + run)?.focus());
+	}
 	return (
 		<section className="agent-console" aria-label="Agent workspace">
 			{initialGoal && !startedRun && (
@@ -209,8 +273,12 @@ export function Agents({
 							attempt.current = "";
 						}}
 					>
-						<span className="agent-icon">
-							<Bot size={20} />
+						<span
+							className="agent-icon"
+							data-tone={a.id.charCodeAt(0) % 4}
+							aria-hidden="true"
+						>
+							{Array.from(a.name.trim())[0]?.toUpperCase()}
 						</span>
 						<span className="agent-caption">
 							<strong>{a.name}</strong>
@@ -227,15 +295,7 @@ export function Agents({
 				<ul>
 					{pending.map((r) => (
 						<li key={r.id}>
-							<a
-								href={`#run-${r.id}`}
-								onClick={() => {
-									setActivity("all");
-									requestAnimationFrame(() =>
-										document.getElementById(`run-${r.id}`)?.focus(),
-									);
-								}}
-							>
+							<a href={`#run-${r.id}`} onClick={() => showRun(r.id)}>
 								{view.agents.find((a) => a.id === r.agentId)?.name ?? "Agent"} ·{" "}
 								{r.mode === "team"
 									? "Choose reviews"
@@ -284,6 +344,8 @@ export function Agents({
 							check(r.response);
 							if (!r.data?.id) throw Error("Missing run receipt");
 							setStartedRun(r.data.id);
+							setSelectedRun(r.data.id);
+							setRunOwner("");
 							setActivity("all");
 							attempt.current = "";
 							setGoal("");
@@ -291,6 +353,16 @@ export function Agents({
 					}}
 				>
 					<h3>Run {agent.name}</h3>
+					<button
+						type="button"
+						onClick={() => {
+							setRunOwner(agent.id);
+							setActivity("all");
+							document.getElementById("agent-activity")?.focus();
+						}}
+					>
+						View this agent’s runs
+					</button>
 					<label>
 						Run mode
 						<select
@@ -401,7 +473,7 @@ export function Agents({
 				<div className="run-receipt" role="status">
 					<strong>Run accepted</strong>
 					{view.runs.some((r) => r.id === startedRun) ? (
-						<a href={`#run-${startedRun}`} onClick={() => setActivity("all")}>
+						<a href={`#run-${startedRun}`} onClick={() => showRun(startedRun)}>
 							Open this run
 						</a>
 					) : (
@@ -561,6 +633,20 @@ export function Agents({
 				<div className="roster-head">
 					<h3>Run activity</h3>
 					<label className="activity-filter">
+						Agent
+						<select
+							value={runOwner}
+							onChange={(e) => setRunOwner(e.target.value)}
+						>
+							<option value="">All agents</option>
+							{view.agents.map((a) => (
+								<option value={a.id} key={a.id}>
+									{a.name}
+								</option>
+							))}
+						</select>
+					</label>
+					<label className="activity-filter">
 						Show activity
 						<select
 							value={activity}
@@ -579,142 +665,173 @@ export function Agents({
 							: "Your first agent run will appear here."}
 					</p>
 				)}
-				{visibleRuns.map((r) => (
-					<article
-						key={r.id}
-						id={`run-${r.id}`}
-						tabIndex={-1}
-						className="exchange"
-					>
-						<div className="run-heading">
-							<span className="run-state" data-state={r.state}>
-								{stateLabels[r.state] ?? r.state}
-							</span>
-							<small>
-								{view.agents.find((a) => a.id === r.agentId)?.name ?? "Agent"} ·
-								v{r.version} · {r.steps} {r.steps === 1 ? "step" : "steps"}
-							</small>
-						</div>
-						<h4>{r.goal}</h4>
-						{r.outcome && <p>{r.outcome}</p>}
-						{r.state === "unknown" && (
-							<p>
-								Check the provider receipt before attempting this action again.
-							</p>
-						)}
-						{r.mode === "recall" && r.state === "completed" && (
-							<button type="button" onClick={() => openMemory(r.goal)}>
-								Open current sources
-							</button>
-						)}
-						{r.mode === "team" && (
-							<ol>
-								{view.teamMembers
-									?.filter((m) => m.parentId === r.id)
-									.map((m) => (
-										<li key={m.childId}>
-											{view.agents.find((a) => a.id === m.agentId)?.name ??
-												"Reviewer"}{" "}
-											· {m.state} {m.outcome}
-											{r.state === "waiting" && (
-												<button
-													type="button"
-													disabled={busy}
-													onClick={() =>
-														void act(async () => {
-															check(
-																(
-																	await client.POST(
-																		`${base}/runs/{id}/decision`,
-																		{
-																			params: { path: { ...path, id: r.id } },
-																			headers,
-																			body: {
-																				operation: "select",
-																				digest: m.childId,
+				<div className="run-reader">
+					{visibleRuns.length > 1 && (
+						<nav aria-label="Choose a run" className="run-index">
+							{visibleRuns.map((run) => (
+								<button
+									key={run.id}
+									type="button"
+									aria-current={run.id === currentRun?.id ? "true" : undefined}
+									onClick={() => setSelectedRun(run.id)}
+								>
+									<strong>{run.goal}</strong>
+									<small>{stateLabels[run.state] ?? run.state}</small>
+								</button>
+							))}
+						</nav>
+					)}
+					{currentRun && (
+						<article
+							key={currentRun.id}
+							id={`run-${currentRun.id}`}
+							tabIndex={-1}
+							className="exchange"
+						>
+							<div className="run-heading">
+								<span className="run-state" data-state={currentRun.state}>
+									{stateLabels[currentRun.state] ?? currentRun.state}
+								</span>
+								<small>
+									{view.agents.find((a) => a.id === currentRun.agentId)?.name ??
+										"Agent"}{" "}
+									· v{currentRun.version} · {currentRun.steps}{" "}
+									{currentRun.steps === 1 ? "step" : "steps"}
+								</small>
+							</div>
+							<h4>{currentRun.goal}</h4>
+							<RunAnswer run={currentRun} />
+							{currentRun.state === "unknown" && (
+								<p>
+									Check the provider receipt before attempting this action
+									again.
+								</p>
+							)}
+							{currentRun.mode === "recall" &&
+								currentRun.state === "completed" && (
+									<button
+										type="button"
+										onClick={() => openMemory(currentRun.goal)}
+									>
+										Open current sources
+									</button>
+								)}
+							{currentRun.mode === "team" && (
+								<ol>
+									{view.teamMembers
+										?.filter((m) => m.parentId === currentRun.id)
+										.map((m) => (
+											<li key={m.childId}>
+												{view.agents.find((a) => a.id === m.agentId)?.name ??
+													"Reviewer"}{" "}
+												· {m.state} {m.outcome}
+												{currentRun.state === "waiting" && (
+													<button
+														type="button"
+														disabled={busy}
+														onClick={() =>
+															void act(async () => {
+																check(
+																	(
+																		await client.POST(
+																			`${base}/runs/{id}/decision`,
+																			{
+																				params: {
+																					path: { ...path, id: currentRun.id },
+																				},
+																				headers,
+																				body: {
+																					operation: "select",
+																					digest: m.childId,
+																				},
 																			},
-																		},
-																	)
-																).response,
-															);
-														})
-													}
-												>
-													Keep this review
-												</button>
-											)}
-										</li>
-									))}
-							</ol>
-						)}
-						{r.mode === "team" && r.state === "waiting" && (
-							<button
-								type="button"
-								disabled={busy}
-								onClick={() =>
-									void act(async () => {
-										check(
-											(
-												await client.POST(`${base}/runs/{id}/decision`, {
-													params: { path: { ...path, id: r.id } },
-													headers,
-													body: { operation: "select", digest: "all" },
-												})
-											).response,
-										);
-									})
-								}
-							>
-								Keep all attributed reviews
-							</button>
-						)}
-						{r.title && (
-							<p>
-								Task title: {r.title} · List: {r.resource}
-							</p>
-						)}
-						{r.receipt && <p>Provider receipt: {r.receipt}</p>}
-						{(r.state === "waiting"
-							? r.mode === "team"
-								? ["cancel"]
-								: ["approve", "cancel"]
-							: r.state === "unknown"
-								? r.digest
-									? ["reconcile"]
-									: []
-								: ["queued", "running", "approved"].includes(r.state)
+																		)
+																	).response,
+																);
+															})
+														}
+													>
+														Keep this review
+													</button>
+												)}
+											</li>
+										))}
+								</ol>
+							)}
+							{currentRun.mode === "team" && currentRun.state === "waiting" && (
+								<button
+									type="button"
+									disabled={busy}
+									onClick={() =>
+										void act(async () => {
+											check(
+												(
+													await client.POST(`${base}/runs/{id}/decision`, {
+														params: { path: { ...path, id: currentRun.id } },
+														headers,
+														body: { operation: "select", digest: "all" },
+													})
+												).response,
+											);
+										})
+									}
+								>
+									Keep all attributed reviews
+								</button>
+							)}
+							{currentRun.title && (
+								<p>
+									Task title: {currentRun.title} · List: {currentRun.resource}
+								</p>
+							)}
+							{currentRun.receipt && (
+								<p>Provider receipt: {currentRun.receipt}</p>
+							)}
+							{(currentRun.state === "waiting"
+								? currentRun.mode === "team"
 									? ["cancel"]
-									: []
-						).map((op) => (
-							<button
-								type="button"
-								key={op}
-								className={
-									op === "approve" || op === "reconcile"
-										? "action-primary"
-										: undefined
-								}
-								disabled={busy}
-								onClick={() =>
-									void act(async () => {
-										const v = await client.POST(`${base}/runs/{id}/decision`, {
-											params: { path: { ...path, id: r.id } },
-											headers,
-											body: { operation: op, digest: r.digest },
-										});
-										check(v.response);
-									})
-								}
-							>
-								{op === "approve"
-									? "Approve exact task"
-									: op === "cancel"
-										? "Cancel run"
-										: "Recheck provider receipt"}
-							</button>
-						))}
-					</article>
-				))}
+									: ["approve", "cancel"]
+								: currentRun.state === "unknown"
+									? currentRun.digest
+										? ["reconcile"]
+										: []
+									: ["queued", "running", "approved"].includes(currentRun.state)
+										? ["cancel"]
+										: []
+							).map((op) => (
+								<button
+									type="button"
+									key={op}
+									className={
+										op === "approve" || op === "reconcile"
+											? "action-primary"
+											: undefined
+									}
+									disabled={busy}
+									onClick={() =>
+										void act(async () => {
+											const v = await client.POST(
+												`${base}/runs/{id}/decision`,
+												{
+													params: { path: { ...path, id: currentRun.id } },
+													headers,
+													body: { operation: op, digest: currentRun.digest },
+												},
+											);
+											check(v.response);
+										})
+									}
+								>
+									{op === "approve"
+										? "Approve exact task"
+										: op === "cancel"
+											? "Cancel run"
+											: "Recheck provider receipt"}
+								</button>
+							))}
+						</article>
+					)}
+				</div>
 			</section>
 			<button
 				type="button"

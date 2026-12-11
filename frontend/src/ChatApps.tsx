@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from "react";
+import { Mail, GitFork, Layers } from "lucide-react";
 import { client, check, type Session } from "./client";
+import { FeedResult, names } from "./FeedResult";
+import { ToolActivity } from "./ToolActivity";
 import { GithubIssues } from "./GithubIssues";
 import { SourceBriefing } from "./SourceBriefing";
 import type { components } from "./generated/api";
 
 const base = "/api/workspaces/{workspaceId}/integrations" as const;
-const names: Record<string, string> = {
-	gmail: "Gmail",
-	slack: "Slack",
-	calendar: "Google Calendar",
-};
+const modes = [
+	{ id: "account", title: "Single account", icon: Mail },
+	{ id: "briefing", title: "Source briefing", icon: Layers },
+	{ id: "github", title: "GitHub issues", icon: GitFork },
+] as const;
 const failures: Record<number, string> = {
 	400: "Check the selected model and use a request of 2,000 characters or fewer.",
 	401: "Your session expired. Sign in again.",
@@ -129,8 +132,8 @@ export function ChatApps({
 				</button>
 			</div>
 			{initialView !== "briefing" && (
-				<div className="app-actions">
-					{(["account", "briefing", "github"] as const).map((tool) => (
+				<nav className="app-mode-picker" aria-label="Choose a tool">
+					{modes.map(({ id: tool, title, icon: Icon }) => (
 						<button
 							key={tool}
 							type="button"
@@ -141,14 +144,11 @@ export function ChatApps({
 								setResult(undefined);
 							}}
 						>
-							{tool === "github"
-								? "GitHub issues"
-								: tool === "briefing"
-									? "Source briefing"
-									: "Single account"}
+							<Icon size={18} aria-hidden="true" />
+							{title}
 						</button>
 					))}
-				</div>
+				</nav>
 			)}
 			{view === "briefing" && catalog ? (
 				<SourceBriefing
@@ -262,6 +262,12 @@ export function ChatApps({
 				!error && <p role="status">Loading accounts…</p>
 			)}
 			{error && <p role="alert">{error}</p>}
+			{source && view === "account" && (busy || result) && (
+				<ToolActivity
+					calls={[names[source.provider] + " · " + source.label]}
+					progress={busy ? "Reading synced items…" : undefined}
+				/>
+			)}
 			{result && <FeedResult result={result} />}
 			<div className="app-actions">
 				<button type="button" onClick={connect}>
@@ -275,44 +281,6 @@ export function ChatApps({
 					Refresh accounts
 				</button>
 			</div>
-		</section>
-	);
-}
-
-export function FeedResult({
-	result,
-}: {
-	result: components["schemas"]["ChatRead"];
-}) {
-	return (
-		<section aria-label="App result" className="app-result">
-			<strong>
-				{names[result.provider] ?? result.provider} · {result.label}
-				{result.fixture ? " · sample" : ""}
-			</strong>
-			{result.action === "unsupported" ? (
-				<p>
-					This tool can list recent synced items. It cannot perform the
-					requested operation.
-				</p>
-			) : (
-				<>
-					<small>
-						Read recent items · last sync{" "}
-						{new Date(result.syncedAt ?? "").toLocaleString()}
-					</small>
-					{result.items.length ? (
-						<ol>
-							{result.items.map((item, i) => (
-								// biome-ignore lint/suspicious/noArrayIndexKey: a read returns a fixed snapshot without provider item IDs.
-								<li key={`${item.stamp}-${i}`}>{item.summary}</li>
-							))}
-						</ol>
-					) : (
-						<p>No recent items in the synced account.</p>
-					)}
-				</>
-			)}
 		</section>
 	);
 }

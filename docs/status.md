@@ -1,5 +1,11 @@
 # Zincc status
 
+## Conversations, agent activity and app library, 11 December 2026
+
+Completed the workbench interaction redesign. Chat displays model replies and app requests in the transcript. Agents have a selectable run reader and expandable observations. The app library supports action search, and tool pages offer keyboard navigation by section. [Tool activity](design/tool-call.png) · [Run reader](design/run-reader.png) · [App library](design/app-library.png) · [Learning note](learning-notes/081-conversations-and-tool-activity.md)
+
+All 37 Edge tests passed. The production client passed contract, type, lint and size checks. On the installed localhost build, a signed-in check switched among 35 saved runs, exercised section navigation in five additional tools, searched for Slack by capability, read the authorized GitHub test repository and completed a synthetic chat turn on the free TokenRouter route. Phone width was checked in Edge. The existing backend contracts and provider grants were sufficient.
+
 ## Workspace activity and layout, 11 December 2026
 
 Completed the workspace redesign. A new chat opens with task entry, direct shortcuts, reviews, active runs and saved agents. The agent page leads with its task form, Connections groups account status separately from setup, and a completed answer can be copied as Markdown. [Desktop](design/workspace-home.png) · [Phone](design/home-phone.png) · [Learning note](learning-notes/080-workspace-activity.md)

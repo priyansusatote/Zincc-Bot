@@ -84,6 +84,8 @@ test("workspace starts with current work and opens the exact agent or review", a
 		id: "20000000-0000-4000-8000-000000000002",
 		goal: "Prepare weekly digest",
 		state: "running",
+		lastStep: "list",
+		observation: '["Collect updates","Review draft"]',
 	};
 	await page.route(root + "/conversations", (r) =>
 		r.fulfill({
@@ -160,6 +162,24 @@ test("workspace starts with current work and opens the exact agent or review", a
 		.getByRole("button", { name: /Prepare weekly digest/ })
 		.click();
 	await expect(page.locator('[id="run-' + activeRun.id + '"]')).toBeFocused();
+	const activityReader = page.getByRole("region", {
+		name: "Run activity",
+		exact: true,
+	});
+	await activityReader.getByText("Read task list", { exact: true }).click();
+	await expect(activityReader.getByRole("listitem")).toHaveText([
+		"Collect updates",
+		"Review draft",
+	]);
+	await activityReader
+		.getByRole("navigation", { name: "Choose a run" })
+		.getByRole("button", { name: /Review the event invitation/ })
+		.click();
+	await expect(
+		activityReader.getByRole("button", { name: "Approve exact task" }),
+	).toBeVisible();
+	await activityReader.scrollIntoViewIfNeeded();
+	await page.screenshot({ path: info.outputPath("run-reader.png") });
 	await page
 		.getByRole("navigation", { name: "Workspace tools" })
 		.getByRole("button", { name: "Chat", exact: true })
@@ -374,7 +394,7 @@ test("a morning agent previews only approved sources and schedules the reviewed 
 
 test("ordinary chat finds issues and asks which inbox before reading", async ({
 	page,
-}) => {
+}, info) => {
 	await ready(page, [first]);
 	const root = `**/api/workspaces/${first.workspaceId}`;
 	await page.route(root + "/conversations", (r) =>
@@ -406,7 +426,12 @@ test("ordinary chat finds issues and asks which inbox before reading", async ({
 		});
 	});
 	let reads = 0;
-	await page.route(root + "/integrations/github/ask", (r) => {
+	let releaseGithub!: () => void;
+	const waitForGithub = new Promise<void>((resolve) => {
+		releaseGithub = resolve;
+	});
+	await page.route(root + "/integrations/github/ask", async (r) => {
+		await waitForGithub;
 		const request = r.request().postDataJSON().request;
 		if (request === "only mine?")
 			return r.fulfill({
@@ -459,8 +484,18 @@ test("ordinary chat finds issues and asks which inbox before reading", async ({
 	const send = page.getByRole("button", { name: "Send message" });
 	await input.fill("show my open issuess");
 	await send.click();
+	const trace = page.locator(".call-trace");
+	await expect(trace.getByRole("status")).toHaveText("Checking GitHub…");
+	await trace.locator("summary").click();
+	await expect(trace.getByRole("listitem")).toHaveText([
+		"Find available apps",
+		"GitHub · demo/test",
+	]);
+	releaseGithub();
 	await expect(page.getByRole("link", { name: "Login broken" })).toBeVisible();
 	await expect(input).toHaveValue("");
+	await expect(trace.getByRole("status")).toHaveText("Response received");
+	await page.screenshot({ path: info.outputPath("tool-call.png") });
 	await input.fill("only mine?");
 	await send.click();
 	await page.getByLabel("Which GitHub username should I look up?").fill("alex");
@@ -2211,7 +2246,7 @@ test("submitting a team keeps the multiline brief and the selected local methods
 
 test("connector picker scopes setup and approval copy to the selected app", async ({
 	page,
-}) => {
+}, info) => {
 	await ready(page, [first]);
 	const base = "**/api/workspaces/" + first.workspaceId;
 	await page.route(base + "/conversations", (r) =>
@@ -2265,6 +2300,11 @@ test("connector picker scopes setup and approval copy to the selected app", asyn
 	await expect(page.getByText("Practice inbox", { exact: true })).toBeHidden();
 	await page.getByText("Sample accounts · 1", { exact: true }).click();
 	await expect(page.getByText("Practice inbox", { exact: true })).toBeVisible();
+	await page
+		.getByRole("searchbox", { name: "Search apps and actions" })
+		.fill("channel");
+	await expect(page.getByRole("radio")).toHaveCount(1);
+	await expect(page.getByRole("region", { name: "Selected app" })).toBeHidden();
 	await page.getByRole("radio", { name: /Slack/ }).check();
 	await expect(page.getByLabel("Public channel ID")).toBeVisible();
 	await expect(
@@ -2274,6 +2314,8 @@ test("connector picker scopes setup and approval copy to the selected app", asyn
 	await expect(
 		page.getByRole("button", { name: "Add sample account" }),
 	).toBeEnabled();
+	await page.getByRole("searchbox").fill("no matching plugin");
+	await page.getByRole("button", { name: "Clear search" }).click();
 	await page.getByRole("radio", { name: /GitHub/ }).check();
 	await expect(
 		page.getByRole("button", { name: "Connect GitHub" }),
@@ -2281,6 +2323,15 @@ test("connector picker scopes setup and approval copy to the selected app", asyn
 	await expect(page.getByLabel("Public channel ID")).toHaveCount(0);
 	await page.getByRole("radio", { name: /Google Calendar/ }).check();
 	await expect(page.getByLabel("Use sample account")).not.toBeChecked();
+	await page.screenshot({ path: info.outputPath("app-library.png") });
+	await page.getByText("Page sections", { exact: true }).click();
+	await page
+		.getByRole("navigation", { name: "Page sections" })
+		.getByRole("button", { name: "Connected accounts", exact: true })
+		.click();
+	await expect(
+		page.getByRole("heading", { name: "Connected accounts", exact: true }),
+	).toBeFocused();
 });
 
 test("selection sharing asks for the workspace and imports an unsent draft", async ({

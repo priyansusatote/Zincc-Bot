@@ -2,6 +2,8 @@
 
 Open the [local workbench](http://127.0.0.1:8080/workbench/) to start a task, see which agent runs are active, or open a decision waiting for you. Collapse the sidebar for more writing space. [Desktop preview](docs/design/workspace-home.png) · [Phone preview](docs/design/home-phone.png)
 
+Ask about open GitHub issues and expand **Tool activity** to see which operations handled the request. Open **Agents and runs → Run activity** to inspect a particular job or pending approval. In **Connections and routines**, searching for an action such as “channel” finds its supported app. [Tool conversation](docs/design/tool-call.png) · [Run reader](docs/design/run-reader.png) · [App library](docs/design/app-library.png)
+
 Open **Set up a morning agent** in a new chat. Choose accounts and a review model, then preview recent work before confirming a daily schedule. Use **Run now** to see a fresh result. Replies are editable drafts for manual delivery. [Reader permissions and limits](docs/modules/workbench.md#morning-agent)
 
 **OpenRouter · Auto (free)** selects `openrouter/free` when the OpenRouter profile is enabled. Its compatible model can change on every request. [Model gateway](docs/modules/model-gateway.md)

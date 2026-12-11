@@ -9,7 +9,7 @@ import {
 	type DashboardAttachment,
 	type DashboardPointer,
 } from "./DashboardChat";
-import { ChatApps } from "./ChatApps";
+
 import { BriefingShortcut } from "./BriefingShortcut";
 import { ModelOptions } from "./ModelOptions";
 import { useDiscoveredApps } from "./DiscoveredApps";
@@ -25,6 +25,7 @@ import {
 import { WorkspaceSearch } from "./WorkspaceSearch";
 import { WorkspaceHome, type AgentDestination } from "./WorkspaceHome";
 import { ToolBoundary } from "./ToolBoundary";
+import { PageSections } from "./PageSections";
 import {
 	ArrowUp,
 	ArrowDown,
@@ -46,6 +47,9 @@ import {
 	X,
 } from "lucide-react";
 import { ApiError, client, type Session } from "./client";
+const ChatApps = lazy(() =>
+	import("./ChatApps").then((m) => ({ default: m.ChatApps })),
+);
 const AnswerText = lazy<ComponentType<{ text: string; complete: boolean }>>(
 	() =>
 		import("./AnswerText")
@@ -536,6 +540,7 @@ export function Conversations({
 								<h2>{current.title}</h2>
 								<p>{guidance[active]}</p>
 							</div>
+							<PageSections />
 						</header>
 						<ToolBoundary>
 							<Suspense
@@ -797,6 +802,31 @@ function Thread({
 		if (!discovery.morning && el && followEnd.current && view.revision > 0)
 			el.scrollTop = el.scrollHeight;
 	}, [view.revision, discovery.morning]);
+	useEffect(() => {
+		if (discovery.visible && followEnd.current)
+			transcript.current
+				?.querySelector(".tool-exchange")
+				?.scrollIntoView({ block: discovery.busy ? "nearest" : "start" });
+	}, [discovery.visible, discovery.busy]);
+	if (active && usingApps && appsEnabled)
+		return (
+			<div className="thread app-workspace">
+				<Suspense fallback={<p role="status">Loading apps…</p>}>
+					<ChatApps
+						assignGoal={assignGoal}
+						initialView={usingApps === "schedules" ? "briefing" : usingApps}
+						initialSchedules={usingApps === "schedules"}
+						workspace={workspace}
+						session={session}
+						initialRoute={effectiveRoute}
+						question={question}
+						setQuestion={setQuestion}
+						close={() => setUsingApps(false)}
+						connect={manageApps}
+					/>
+				</Suspense>
+			</div>
+		);
 	if (discovery.morning)
 		return (
 			<div className="thread morning-thread">
@@ -818,8 +848,8 @@ function Thread({
 			</div>
 		);
 	return (
-		<div className={fresh ? "thread empty" : "thread"}>
-			{fresh && (usingApps || discovery.visible) ? null : fresh ? (
+		<div className={home || (fresh && usingApps) ? "thread empty" : "thread"}>
+			{fresh && usingApps ? null : home ? (
 				<div className="welcome">
 					<time dateTime={new Date().toLocaleDateString("en-CA")}>
 						<span aria-hidden="true" />
@@ -863,27 +893,33 @@ function Thread({
 								<h3 className="sr-only">You</h3>
 								<p>{t.question}</p>
 							</div>
-							<h3 className="speaker">
-								<span className="mini-mark">Z</span> Zincc{" "}
-								<small>{t.route}</small>
-							</h3>
-							{t.answer && (
-								<Suspense fallback={<p>{t.answer}</p>}>
-									<AnswerText
-										text={t.answer}
-										complete={t.state === "completed"}
-									/>
-								</Suspense>
-							)}
-							{t.state !== "completed" && (
-								<small>
-									{t.state === "running"
-										? "Responding…"
-										: (interruption[t.failure ?? ""] ?? "Response interrupted")}
-								</small>
-							)}
+							<div className="reply-sheet" data-state={t.state}>
+								<h3 className="speaker">
+									<span className="mini-mark" aria-hidden="true">
+										Z
+									</span>{" "}
+									Zincc <small>{t.route}</small>
+								</h3>
+								{t.answer && (
+									<Suspense fallback={<p>{t.answer}</p>}>
+										<AnswerText
+											text={t.answer}
+											complete={t.state === "completed"}
+										/>
+									</Suspense>
+								)}
+								{t.state !== "completed" && (
+									<small className="reply-status" role="status">
+										{t.state === "running"
+											? "Responding…"
+											: (interruption[t.failure ?? ""] ??
+												"Response interrupted")}
+									</small>
+								)}
+							</div>
 						</article>
 					))}
+					{!usingApps && appsEnabled && autoApps && discovery.output}
 				</div>
 			)}
 			<div className={home ? "compose-area home-grid" : "compose-area"}>
@@ -902,213 +938,193 @@ function Thread({
 							<ArrowDown size={14} /> Latest reply
 						</button>
 					)}
-					{!usingApps && appsEnabled && autoApps && discovery.output}
 					{active && !usingApps && view.turns.at(-1)?.state === "completed" && (
 						<ReadAloud text={view.turns.at(-1)?.answer ?? ""} />
 					)}
 					{link && <p role="status">{link}</p>}
 					{error && <p role="alert">{error}</p>}
-					{usingApps && appsEnabled ? (
-						active && (
-							<ChatApps
-								assignGoal={assignGoal}
-								initialView={usingApps === "schedules" ? "briefing" : usingApps}
-								initialSchedules={usingApps === "schedules"}
-								workspace={workspace}
-								session={session}
-								initialRoute={effectiveRoute}
-								question={question}
-								setQuestion={setQuestion}
-								close={() => setUsingApps(false)}
-								connect={manageApps}
-							/>
-						)
-					) : (
-						<form
-							className="composer"
-							onSubmit={(e) => {
-								e.preventDefault();
-								void send();
+					<form
+						className="composer"
+						onSubmit={(e) => {
+							e.preventDefault();
+							void send();
+						}}
+					>
+						<label className="sr-only" htmlFor="chat-message">
+							Message
+						</label>
+						<textarea
+							id="chat-message"
+							placeholder="Ask a question or describe a task…"
+							value={question}
+							maxLength={8000}
+							rows={3}
+							disabled={sending || discovery.busy || !!retry}
+							onChange={(e) => setQuestion(e.target.value)}
+							onKeyDown={(e) => {
+								if (
+									e.key === "Enter" &&
+									!e.shiftKey &&
+									!e.nativeEvent.isComposing
+								) {
+									e.preventDefault();
+									e.currentTarget.form
+										?.querySelector<HTMLButtonElement>(
+											'button[type="submit"]:enabled',
+										)
+										?.click();
+								}
 							}}
-						>
-							<label className="sr-only" htmlFor="chat-message">
-								Message
-							</label>
-							<textarea
-								id="chat-message"
-								placeholder="Ask a question or describe a task…"
-								value={question}
-								maxLength={8000}
-								rows={3}
-								disabled={sending || discovery.busy || !!retry}
-								onChange={(e) => setQuestion(e.target.value)}
-								onKeyDown={(e) => {
-									if (
-										e.key === "Enter" &&
-										!e.shiftKey &&
-										!e.nativeEvent.isComposing
-									) {
-										e.preventDefault();
-										e.currentTarget.form
-											?.querySelector<HTMLButtonElement>(
-												'button[type="submit"]:enabled',
-											)
-											?.click();
+						/>
+						<SelectionImport
+							account={session.accountLabel}
+							workspace={workspaceName}
+							onImport={(text) => {
+								setAutoApps(false);
+								setQuestion((old) =>
+									(old ? old + "\n\n" + text : text).slice(0, 8000),
+								);
+							}}
+						/>
+						<div className="compose-tools">
+							{assignGoal && question.trim() && (
+								<button
+									className="apps-toggle"
+									title="Delegate task"
+									type="button"
+									disabled={sending || discovery.busy || !!retry}
+									onClick={() => assignGoal(question)}
+								>
+									<Bot size={16} /> <span>Delegate task</span>
+								</button>
+							)}
+							{active && (
+								<Dictation
+									disabled={sending || discovery.busy || !!retry}
+									append={(text) =>
+										setQuestion((old) =>
+											(old + " " + text).trim().slice(0, 8000),
+										)
 									}
-								}}
-							/>
-							<SelectionImport
-								account={session.accountLabel}
-								workspace={workspaceName}
-								onImport={(text) => {
-									setAutoApps(false);
-									setQuestion((old) =>
-										(old ? old + "\n\n" + text : text).slice(0, 8000),
-									);
-								}}
-							/>
-							<div className="compose-tools">
-								{assignGoal && question.trim() && (
-									<button
-										className="apps-toggle"
-										title="Delegate task"
-										type="button"
+								/>
+							)}
+							{appsEnabled && (
+								<button
+									type="button"
+									className="apps-toggle"
+									title="Connected apps"
+									disabled={sending || discovery.busy || !!retry}
+									onClick={() => setUsingApps("account")}
+								>
+									<Plug size={16} aria-hidden="true" />{" "}
+									<span>Connected apps</span>
+								</button>
+							)}
+							{appsEnabled && routes.length > 0 && (
+								<label className="discovery-mode">
+									<input
+										type="checkbox"
+										checked={autoApps}
 										disabled={sending || discovery.busy || !!retry}
-										onClick={() => assignGoal(question)}
-									>
-										<Bot size={16} /> <span>Delegate task</span>
-									</button>
-								)}
-								{active && (
-									<Dictation
-										disabled={sending || discovery.busy || !!retry}
-										append={(text) =>
-											setQuestion((old) =>
-												(old + " " + text).trim().slice(0, 8000),
-											)
-										}
+										onChange={(e) => {
+											setAutoApps(e.target.checked);
+											discovery.reset();
+										}}
 									/>
-								)}
-								{appsEnabled && (
-									<button
-										type="button"
-										className="apps-toggle"
-										title="Connected apps"
-										disabled={sending || discovery.busy || !!retry}
-										onClick={() => setUsingApps("account")}
-									>
-										<Plug size={16} aria-hidden="true" />{" "}
-										<span>Connected apps</span>
-									</button>
-								)}
-								{appsEnabled && routes.length > 0 && (
-									<label className="discovery-mode">
-										<input
-											type="checkbox"
-											checked={autoApps}
-											disabled={sending || discovery.busy || !!retry}
+									Find apps automatically
+								</label>
+							)}
+							<div className="send-controls">
+								{routes.length > 0 && (
+									<label className="model-control">
+										<Layers size={15} />
+										<span className="sr-only">Model route</span>
+										<select
+											ref={modelControl}
+											aria-describedby={
+												needsModel && !route
+													? "model-help"
+													: missingLastRoute && !route
+														? "previous-model"
+														: undefined
+											}
+											value={route}
+											disabled={!ready || sending || discovery.busy || !!retry}
 											onChange={(e) => {
-												setAutoApps(e.target.checked);
-												discovery.reset();
+												setChoice(e.target.value);
+												if (!existing) setNewChatRoute(e.target.value);
+												setNeedsModel(false);
 											}}
-										/>
-										Find apps automatically
+										>
+											<option value="">Choose a model</option>
+											{Object.keys(presets).length > 0 && (
+												<optgroup label="Routing presets">
+													{Object.entries(presets)
+														.filter(([, model]) => routes.includes(model))
+														.map(([name, model]) => (
+															<option key={name} value={`@${name}`}>
+																{name} · {model}
+															</option>
+														))}
+												</optgroup>
+											)}
+											<optgroup label="Configured routes">
+												<ModelOptions routes={routes} />
+											</optgroup>
+										</select>
+										<ChevronDown size={13} />
 									</label>
 								)}
-								<div className="send-controls">
-									{routes.length > 0 && (
-										<label className="model-control">
-											<Layers size={15} />
-											<span className="sr-only">Model route</span>
-											<select
-												ref={modelControl}
-												aria-describedby={
-													needsModel && !route
-														? "model-help"
-														: missingLastRoute && !route
-															? "previous-model"
-															: undefined
-												}
-												value={route}
-												disabled={
-													!ready || sending || discovery.busy || !!retry
-												}
-												onChange={(e) => {
-													setChoice(e.target.value);
-													if (!existing) setNewChatRoute(e.target.value);
-													setNeedsModel(false);
-												}}
-											>
-												<option value="">Choose a model</option>
-												{Object.keys(presets).length > 0 && (
-													<optgroup label="Routing presets">
-														{Object.entries(presets)
-															.filter(([, model]) => routes.includes(model))
-															.map(([name, model]) => (
-																<option key={name} value={`@${name}`}>
-																	{name} · {model}
-																</option>
-															))}
-													</optgroup>
-												)}
-												<optgroup label="Configured routes">
-													<ModelOptions routes={routes} />
-												</optgroup>
-											</select>
-											<ChevronDown size={13} />
-										</label>
-									)}
-									<button
-										className="send"
-										title="Send message (Enter). Shift + Enter adds a line."
-										type="submit"
-										aria-label={
-											sending
-												? "Sending…"
-												: retry
-													? "Retry message"
-													: "Send message"
-										}
-										disabled={
-											!routes.length ||
-											!ready ||
-											sending ||
-											discovery.busy ||
-											(!retry &&
-												(view.turns.at(-1)?.state === "running" ||
-													!question.trim()))
-										}
-									>
-										{retry ? "Retry" : <ArrowUp size={19} />}
-									</button>
-								</div>
-							</div>
-							{missingLastRoute && !route && (
-								<p
-									role="status"
-									id="previous-model"
-									className="route-unavailable"
+								<button
+									className="send"
+									title="Send message (Enter). Shift + Enter adds a line."
+									type="submit"
+									aria-label={
+										sending
+											? "Sending…"
+											: retry
+												? "Retry message"
+												: "Send message"
+									}
+									disabled={
+										!routes.length ||
+										!ready ||
+										sending ||
+										discovery.busy ||
+										(!retry &&
+											(view.turns.at(-1)?.state === "running" ||
+												!question.trim()))
+									}
 								>
-									This chat last used <strong>{lastRoute}</strong>.{" "}
-									{routes.length
-										? "That route is unavailable. Choose another to continue."
-										: "That route is unavailable."}
-								</p>
-							)}
-							{needsModel && !route && (
-								<p role="status" id="model-help">
-									Choose which model may receive this conversation, then send
-									your message.
-								</p>
-							)}
-							{!routes.length && (
-								<p className="no-route">
-									Chat needs a configured model. You can still draft a task
-									here.
-								</p>
-							)}
-						</form>
-					)}
+									{retry ? "Retry" : <ArrowUp size={19} />}
+								</button>
+							</div>
+						</div>
+						{missingLastRoute && !route && (
+							<p
+								role="status"
+								id="previous-model"
+								className="route-unavailable"
+							>
+								This chat last used <strong>{lastRoute}</strong>.{" "}
+								{routes.length
+									? "That route is unavailable. Choose another to continue."
+									: "That route is unavailable."}
+							</p>
+						)}
+						{needsModel && !route && (
+							<p role="status" id="model-help">
+								Choose which model may receive this conversation, then send your
+								message.
+							</p>
+						)}
+						{!routes.length && (
+							<p className="no-route">
+								Chat needs a configured model. You can still draft a task here.
+							</p>
+						)}
+					</form>
+
 					{!fresh && routes.length === 0 && appsEnabled && !usingApps && (
 						<button type="button" onClick={() => setUsingApps("briefing")}>
 							Open source briefing

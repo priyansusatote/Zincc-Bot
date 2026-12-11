@@ -7,6 +7,7 @@ import {
 	Plug,
 	ListChecks,
 	Workflow,
+	Search,
 } from "lucide-react";
 import { check, client, type Session } from "./client";
 import { GithubIssues } from "./GithubIssues";
@@ -51,6 +52,7 @@ export function Integrations({ workspace, session }: Props) {
 	const [view, setView] = useState<View>();
 	const [pane, setPane] = useState<"apps" | "routines" | "receipts">("apps");
 	const [provider, setProvider] = useState("gmail");
+	const [search, setSearch] = useState("");
 	const [sample, setSample] = useState(false);
 	const [showSamples, setShowSamples] = useState(false);
 	const [skillKey, selectSkill] = useState("briefing-1");
@@ -107,6 +109,11 @@ export function Integrations({ workspace, session }: Props) {
 	if (!view) return <p role="status">{error || "Loading connections…"}</p>;
 	const params = { path: { workspaceId: workspace } };
 	const headers = { [session.csrfHeader]: session.csrfToken };
+	const terms = search.trim().toLowerCase().split(/\s+/);
+	const matchingApps = apps.filter(({ name, action }) =>
+		terms.every((term) => (name + " " + action).toLowerCase().includes(term)),
+	);
+	const selectionVisible = matchingApps.some((app) => app.id === provider);
 	const skill = view.catalog.find((s) => `${s.name}-${s.version}` === skillKey);
 	const installation = view.installed.find((s) => s.package === skill?.name);
 	const installed = Boolean(
@@ -206,9 +213,19 @@ export function Integrations({ workspace, session }: Props) {
 			{error && <p role="alert">{error}</p>}
 			<div id="connections-apps" hidden={pane !== "apps"}>
 				<fieldset className="connector-picker" disabled={busy}>
-					<legend>Choose an app</legend>
+					<legend>App library</legend>
+					<label className="connector-search">
+						<Search size={17} aria-hidden="true" />
+						<input
+							type="search"
+							aria-label="Search apps and actions"
+							placeholder="Search apps and actions"
+							value={search}
+							onChange={(e) => setSearch(e.target.value)}
+						/>
+					</label>
 					<div className="connector-options">
-						{apps.map(({ id, name, action, Icon }) => (
+						{matchingApps.map(({ id, name, action, Icon }) => (
 							<label key={id} data-app={id}>
 								<input
 									type="radio"
@@ -229,9 +246,21 @@ export function Integrations({ workspace, session }: Props) {
 							</label>
 						))}
 					</div>
+					{!matchingApps.length && (
+						<p role="status">
+							No matching apps.{" "}
+							<button type="button" onClick={() => setSearch("")}>
+								Clear search
+							</button>
+						</p>
+					)}
 				</fieldset>
 				<div className="connection-columns">
-					<section className="connection-setup" aria-label="Selected app">
+					<section
+						className="connection-setup"
+						aria-label="Selected app"
+						hidden={!selectionVisible}
+					>
 						{provider === "github" ? (
 							<GithubIssues workspace={workspace} session={session} manage />
 						) : (

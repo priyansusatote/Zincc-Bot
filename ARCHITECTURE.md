@@ -1,5 +1,7 @@
 # Zincc architecture
 
+Chat presents three kinds of evidence. Turn snapshots and replay supply model text and terminal state. The current app interaction records the requests the client actually issued and displays each connector’s returned result. The agent reader uses durable run IDs, outcomes, observations and receipts from the authorized agent view. A client request acknowledgement and a provider delivery receipt have different meanings in the UI. [Execution and verification](docs/learning-notes/081-conversations-and-tool-activity.md)
+
 The chat shortcut and conversational morning requests share the same scoped discovery endpoint. Opening setup lists targets. Previewing is a separate request with explicit source IDs and a review model. The client keeps chat and review drafts in memory and invalidates the preview when its inputs change. [UI lifecycle](docs/learning-notes/079-morning-workspace.md)
 
 The morning agent is a specialized daily briefing. The server resolves sources under the caller’s grants and binds the selected model route to the schedule. A worker claims the run before remote calls, then rechecks its claim and permissions before publishing source-linked suggestions. The model has no delivery tools. [Decision and failure modes](docs/architecture-decisions/0031-morning-agent.md)

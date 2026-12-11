@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { ToolActivity } from "./ToolActivity";
 import { ApiError, check, client, type Session } from "./client";
-import { FeedResult } from "./ChatApps";
+import { FeedResult } from "./FeedResult";
 import { SourceBriefing } from "./SourceBriefing";
 import { AssigneePrompt, IssueList, IssuePreview } from "./GithubIssues";
 import type { components } from "./generated/api";
@@ -38,6 +39,8 @@ export function useDiscoveredApps(
 ) {
 	const [card, setCard] = useState<Outcome>();
 	const [progress, setProgress] = useState("");
+	const [prompt, setPrompt] = useState("");
+	const [calls, setCalls] = useState<string[]>([]);
 	const [error, setError] = useState("");
 	const controller = useRef<AbortController | null>(null);
 	const last = useRef<Request | null>(null);
@@ -47,6 +50,7 @@ export function useDiscoveredApps(
 		controller.current?.abort();
 		setCard(undefined);
 		setProgress("");
+		setCalls([]);
 		setError("");
 	}, [active]);
 	const params = { path: { workspaceId } };
@@ -59,6 +63,7 @@ export function useDiscoveredApps(
 		if (controller.current) return;
 		const ctl = new AbortController();
 		controller.current = ctl;
+		setCalls([]);
 		setProgress(label);
 		setError("");
 		try {
@@ -84,6 +89,10 @@ export function useDiscoveredApps(
 	}
 
 	async function execute(target: Target, req: Request, signal: AbortSignal) {
+		setCalls((steps) => [
+			...steps,
+			(names[target.provider] ?? target.provider) + " · " + target.label,
+		]);
 		setProgress(
 			"Checking " + (names[target.provider] ?? target.provider) + "…",
 		);
@@ -120,6 +129,8 @@ export function useDiscoveredApps(
 		let handled = true;
 		let delivered = false;
 		await work("Finding the right app…", async (signal) => {
+			setPrompt(question);
+			setCard(undefined);
 			if (
 				card?.kind === "github" &&
 				card.answer.needsAssignee &&
@@ -137,6 +148,7 @@ export function useDiscoveredApps(
 				delivered = !signal.aborted;
 				return;
 			}
+			setCalls(["Find available apps"]);
 			const r = await client.POST(`${base}/chat-discovery`, {
 				params,
 				headers,
@@ -151,6 +163,7 @@ export function useDiscoveredApps(
 			if (signal.aborted) return;
 			if (!r.data) throw Error();
 			if (r.data.kind === "chat") {
+				setCalls([]);
 				setCard(undefined);
 				handled = false;
 				return;
@@ -190,9 +203,13 @@ export function useDiscoveredApps(
 	}
 
 	const proposal = card?.kind === "github" ? card.answer.proposal : undefined;
-	const output = (
-		<div aria-live="polite">
-			{progress && <p role="status">{progress}</p>}
+	const visible = !!card || !!progress || !!error;
+	const output = visible && (
+		<div className="tool-exchange">
+			{card?.kind !== "morning" && <div className="user-message">{prompt}</div>}
+			{(progress || calls.length > 0) && (
+				<ToolActivity calls={calls} progress={progress} uncertain={!!error} />
+			)}
 			{error && <p role="alert">{error}</p>}
 			{card && (
 				<section className="chat-apps" aria-label="Connected app response">
@@ -217,7 +234,6 @@ export function useDiscoveredApps(
 							["slack", "calendar", "gmail"].includes(t.provider),
 						) ? (
 							<>
-								<p>{card.request.question}</p>
 								<SourceBriefing
 									assignGoal={assignGoal}
 									workspace={workspaceId}
@@ -228,7 +244,6 @@ export function useDiscoveredApps(
 						) : (
 							<>
 								<strong>Choose the account for this request</strong>
-								<p>{card.request.question}</p>
 								{card.targets.map((t) => (
 									<button
 										key={t.id}
@@ -247,9 +262,10 @@ export function useDiscoveredApps(
 								))}
 							</>
 						))}
-					{card.kind === "feed" && <FeedResult result={card.result} />}
-					{card.kind === "github" && (
-						<p className="app-question">{card.request.question}</p>
+					{card.kind === "feed" && (
+						<>
+							<FeedResult result={card.result} />
+						</>
 					)}
 					{card.kind === "github" &&
 						(card.answer.needsAssignee ? (
@@ -277,6 +293,9 @@ export function useDiscoveredApps(
 								busy={!!progress}
 								approve={() =>
 									void work("Submitting approved issue…", async (signal) => {
+										setCalls([
+											"Create approved GitHub issue · " + proposal.repository,
+										]);
 										const r = await client.POST(`${base}/github/approve/{id}`, {
 											params: { path: { workspaceId, id: proposal.id } },
 											headers,
@@ -307,10 +326,11 @@ export function useDiscoveredApps(
 		discover,
 		output,
 		morning: card?.kind === "morning",
-		visible: !!card || !!progress || !!error,
+		visible,
 		busy: !!progress,
 		reset: () => {
 			setCard(undefined);
+			setCalls([]);
 			setError("");
 			last.current = null;
 		},

@@ -278,3 +278,5 @@ Intent routing, assignee clarification and safe incremental answer presentation 
 Conversation state, model route resolution and retry identity were implemented and locally evaluated in [chat route continuity](learning-notes/076-chat-route-continuity.md).
 
 Bounded SQL projections, authorization across summary and detail views, and responsive container sizing were implemented and locally evaluated in [workspace activity](learning-notes/080-workspace-activity.md).
+
+Live tool feedback, stable run selection, and Markdown rendering from authoritative results were implemented and locally evaluated in [conversations and tool activity](learning-notes/081-conversations-and-tool-activity.md).

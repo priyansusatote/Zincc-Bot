@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleDot, ArrowUpRight } from "lucide-react";
 import { client, type Session } from "./client";
+import { ToolActivity } from "./ToolActivity";
 import type { components } from "./generated/api";
 const root = "/api/workspaces/{workspaceId}/integrations/github";
 type View = components["schemas"]["GithubView"];
@@ -29,6 +30,7 @@ export function GithubIssues({
 		[busy, setBusy] = useState(false);
 	const [route, setRoute] = useState(initialRoute);
 	const [message, setMessage] = useState("");
+	const [operation, setOperation] = useState("");
 	const [needsAssignee, setNeedsAssignee] = useState(false);
 	const [assignee, setAssignee] = useState("");
 	const attempt = useRef(crypto.randomUUID()),
@@ -53,10 +55,11 @@ export function GithubIssues({
 		});
 		return () => ctl.abort();
 	}, [load]);
-	async function run(fn: () => Promise<void>) {
+	async function run(label: string, fn: () => Promise<void>) {
 		if (lock.current) return;
 		lock.current = true;
 		setBusy(true);
+		setOperation(label);
 		setMessage("");
 		setError("");
 		setIssues(undefined);
@@ -87,7 +90,7 @@ export function GithubIssues({
 			);
 	}
 	function ask(request: string, id: string) {
-		return run(async () => {
+		return run("GitHub issue request", async () => {
 			const r = await client.POST(`${root}/ask`, {
 				params,
 				headers,
@@ -104,6 +107,13 @@ export function GithubIssues({
 	return (
 		<section aria-label="GitHub issues">
 			<h3>GitHub issues</h3>
+			{operation && (
+				<ToolActivity
+					calls={[operation]}
+					progress={busy ? "Waiting for GitHub…" : undefined}
+					uncertain={!!error}
+				/>
+			)}
 			{error && <p role="alert">{error}</p>}
 			{view && (
 				<>
@@ -117,7 +127,7 @@ export function GithubIssues({
 								type="button"
 								disabled={busy || !view.enabled}
 								onClick={() =>
-									void run(async () => {
+									void run("Start GitHub connection", async () => {
 										const r = await client.POST(`${root}/connect`, {
 											params,
 											headers,
@@ -134,7 +144,7 @@ export function GithubIssues({
 								type="button"
 								disabled={busy}
 								onClick={() =>
-									void run(async () => {
+									void run("Disconnect GitHub", async () => {
 										const r = await client.POST(`${root}/disconnect`, {
 											params,
 											headers,
@@ -181,8 +191,8 @@ export function GithubIssues({
 									/>
 								</label>
 								<small>
-									The selected model interprets free-form requests. Creating
-									an issue requires your approval.
+									The selected model interprets free-form requests. Creating an
+									issue requires your approval.
 								</small>
 								<label>
 									Planner model
@@ -227,7 +237,7 @@ export function GithubIssues({
 								proposal={p}
 								busy={busy}
 								approve={() =>
-									void run(async () => {
+									void run("Create approved GitHub issue", async () => {
 										const r = await client.POST(`${root}/approve/{id}`, {
 											params: { path: { ...params.path, id: p.id } },
 											headers,

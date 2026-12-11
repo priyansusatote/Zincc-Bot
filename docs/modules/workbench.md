@@ -1,5 +1,13 @@
 # Web workbench
 
+## Conversations, tools and agents
+
+- **Chat.** The user message sits above the reply, which identifies its model route. During generation the response shows its current state. After completion, **Copy reply** preserves Markdown. Open **Connected apps** for a dedicated account, briefing or GitHub view. Going back restores the chat draft.
+- **Tool activity.** When chat finds a connected app, expand the activity row to inspect discovery and the requested operation. The connector result appears below. A GitHub creation preview still requires approval. A delivery marked unconfirmed needs a provider check. The activity row describes the current interaction and resets on a new request.
+- **Agents and runs.** Choose an agent and **View this agent’s runs**, or use the agent and activity filters in **Run activity**. Select a job to inspect its goal, attributed outcome, most recent recorded tool step and available decisions. A recorded task-list read can expand to show the returned titles.
+- **App library.** Search app names or supported actions. Select a matching tile to see its setup, scope and authorization controls. The directory distinguishes real accounts and sample accounts. GitHub shows its repository link status in its own setup panel.
+- **Page sections.** On tool pages, open the menu in the header and choose a visible section. The keyboard focus and scroll position move together. Escape closes the menu.
+
 ## Start and follow work
 
 Open **New conversation** to type a task or choose a shortcut for a briefing, agent, public research or PDF. **Needs your review** opens a pending decision. **Active runs** opens one of your three most recently created queued, running or approved runs. The visible home checks for changes every 30 seconds. **Saved agents** opens a definition, where the task form appears before version settings.
