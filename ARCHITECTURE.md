@@ -1,5 +1,7 @@
 # Zincc architecture
 
+Chat derives the optional `streamingRoutes` directory field from the gateway's filtered route capabilities. The browser follows finite, revisioned event batches and keeps unsent text separate from the pending command. Rendering can pace an appended passage but never changes the persisted snapshot or command. [Chat presentation and replay](docs/learning-notes/100-streaming-chat.md)
+
 [ADR 0036](docs/architecture-decisions/0036-workbench-feedback.md) separates browser-only graphics, motion and opt-in audio from task state. Chat indexes questions already present in the active snapshot. No additional provider requests, database writes or permissions are needed for navigation.
 
 [ADR 0035](docs/architecture-decisions/0035-assistance-and-durable-plans.md) supersedes the transient plan lifecycle. V26 stores encrypted, principal-scoped checkpoints. The queued row is the Temporal outbox. Workers recheck the preview fingerprint, grant and membership at dispatch and commit the receipt with progress. V27 records the chat assistance mode in snapshot and replay. Automatic routing selects bounded capabilities while the model stays outside the execution boundary. For Chat weather follow-ups, discovery accepts a prior tool hint without receiving the earlier answer. ConversationApi independently derives the previous mode from the history returned by the revision-checked reservation. Only the immediately preceding completed weather turn enables a location fragment. [Follow-up routing](docs/learning-notes/098-weather-follow-ups.md)

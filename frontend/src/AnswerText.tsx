@@ -1,5 +1,13 @@
 import "./answer.css";
-import { Fragment, memo, useState, type ReactNode } from "react";
+import { BookOpen, Copy, X } from "lucide-react";
+import {
+	Fragment,
+	memo,
+	useLayoutEffect,
+	useRef,
+	useState,
+	type ReactNode,
+} from "react";
 import { lexer, type MarkedToken, type Token, type Tokens } from "marked";
 
 function CopyText({ text, kind }: { text: string; kind: "code" | "reply" }) {
@@ -18,6 +26,7 @@ function CopyText({ text, kind }: { text: string; kind: "code" | "reply" }) {
 			}}
 			aria-live="polite"
 		>
+			<Copy size={13} aria-hidden="true" />
 			{result?.text === text
 				? result.ok
 					? "Copied"
@@ -28,13 +37,21 @@ function CopyText({ text, kind }: { text: string; kind: "code" | "reply" }) {
 }
 
 function CodeBlock({ text, language }: { text: string; language?: string }) {
+	const [wrap, setWrap] = useState(false);
 	return (
 		<figure className="answer-code">
 			<figcaption>
 				<span>{language?.split(/\s+/)[0] || "Code"}</span>
+				<button
+					type="button"
+					aria-pressed={wrap}
+					onClick={() => setWrap(!wrap)}
+				>
+					Wrap
+				</button>
 				<CopyText text={text} kind="code" />
 			</figcaption>
-			<pre>
+			<pre data-wrap={wrap}>
 				<code>{text}</code>
 			</pre>
 		</figure>
@@ -143,41 +160,152 @@ function renderToken(token: MarkedToken): ReactNode {
 	}
 }
 
-export const AnswerText = memo(function AnswerText({
-	text,
-	complete,
-	actions,
-	progress,
-}: {
-	actions?: ReactNode;
-	progress?: string;
-	text: string;
-	complete: boolean;
-}) {
+// Smooth only small, plain, append-only bursts. Snapshots, corrections, code,
+// and terminal events always become visible in full.
+function usePresentedText(text: string, streaming: boolean) {
+	const [visible, show] = useState(text);
+	const shown = useRef(text);
+	useLayoutEffect(() => {
+		const start = shown.current;
+		const tail = text.slice(start.length);
+		const paint = (value: string) => {
+			shown.current = value;
+			show(value);
+		};
+		if (
+			!streaming ||
+			document.hidden ||
+			document.documentElement.dataset.motion !== "on" ||
+			!text.startsWith(start) ||
+			text.length > 12000 ||
+			tail.length > 480 ||
+			/[\n\r|*_~\x60<>[\]()]/.test(tail) ||
+			text.includes("\x60\x60\x60")
+		) {
+			paint(text);
+			return;
+		}
+		const words = tail.split(/(?<=\s)/u);
+		if (words.length < 3) {
+			paint(text);
+			return;
+		}
+		const frames = Math.min(5, words.length);
+		let i = 1;
+		const reveal = () => {
+			const count = Math.ceil((i++ / frames) * words.length);
+			paint(start + words.slice(0, count).join(""));
+		};
+		reveal();
+		const timer = window.setInterval(() => {
+			if (
+				document.hidden ||
+				document.documentElement.dataset.motion !== "on" ||
+				i >= frames
+			) {
+				clearInterval(timer);
+				paint(text);
+			} else reveal();
+		}, 32);
+		return () => clearInterval(timer);
+	}, [text, streaming]);
+	return streaming && text.startsWith(visible) ? visible : text;
+}
+
+const Prose = memo(function Prose({ text }: { text: string }) {
 	let body: ReactNode;
 	try {
 		body = renderTokens(lexer(text));
 	} catch {
 		body = <p className="answer-plain">{text}</p>;
 	}
+	return <div className="answer-prose">{body}</div>;
+});
+
+function Reader({ text }: { text: string }) {
+	const dialog = useRef<HTMLDialogElement>(null);
+	const [open, setOpen] = useState(false);
+	const [large, setLarge] = useState(false);
 	return (
 		<>
-			{progress && (
-				<details className="work-log">
-					<summary>
-						{complete ? "View activity" : progress.split("\n").at(-1)}
-					</summary>
+			<button
+				type="button"
+				aria-haspopup="dialog"
+				onClick={() => {
+					setOpen(true);
+					dialog.current?.showModal();
+				}}
+			>
+				<BookOpen size={14} aria-hidden="true" /> Focus
+			</button>
+			<dialog
+				className="answer-reader"
+				ref={dialog}
+				aria-label="Read reply"
+				onClose={() => setOpen(false)}
+			>
+				<header>
+					<strong>Reply</strong>
+					<button
+						type="button"
+						aria-pressed={large}
+						onClick={() => setLarge(!large)}
+					>
+						Larger text
+					</button>
+					<CopyText text={text} kind="reply" />
+					<button
+						type="button"
+						aria-label="Close reader"
+						onClick={() => dialog.current?.close()}
+					>
+						<X size={17} aria-hidden="true" />
+					</button>
+				</header>
+				{open && (
+					// biome-ignore lint/a11y/noNoninteractiveTabindex: independently scrolling region must accept PageDown even with no links.
+					<section aria-label="Reply text" tabIndex={0} data-large={large}>
+						<Prose text={text} />
+					</section>
+				)}
+			</dialog>
+		</>
+	);
+}
+
+export const AnswerText = memo(function AnswerText({
+	text,
+	complete,
+	actions,
+	progress,
+	streaming = false,
+}: {
+	actions?: ReactNode;
+	progress?: string;
+	text: string;
+	complete: boolean;
+	streaming?: boolean;
+}) {
+	const visible = usePresentedText(text, streaming);
+	const steps = progress?.split("\n").filter(Boolean);
+	return (
+		<>
+			{!!steps?.length && (
+				<details className="work-log" data-live={streaming}>
+					<summary>{streaming ? steps.at(-1) : "View activity"}</summary>
 					<ol>
-						{progress.split("\n").map((label) => (
-							<li key={label}>{label}</li>
+						{steps.map((label, i) => (
+							// biome-ignore lint/suspicious/noArrayIndexKey: activity records are append-only and labels can repeat.
+							<li key={i}>{label}</li>
 						))}
 					</ol>
 				</details>
 			)}
-			{text && <div className="answer-prose">{body}</div>}
+			{visible && <Prose text={visible} />}
 			{complete && (
 				<footer className="answer-tools">
 					<CopyText text={text} kind="reply" />
+					{text.length >= 220 && <Reader text={text} />}
 					{actions}
 				</footer>
 			)}

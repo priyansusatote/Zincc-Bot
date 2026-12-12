@@ -1,5 +1,15 @@
 # Web workbench
 
+## Reading and drafting in Chat
+
+1. Choose a route. **Streaming supported** means the configured model route can return partial text. **Whole replies** deliver the text at completion. The note under the editor reflects the route behind a selected preset. A provider or a tool may still return one response. Older servers that omit capability metadata show the original picker.
+2. Send a message. **Sending request** appears before server confirmation. The activity disclosure lists reported steps. While the model answers, type a follow-up in the editor. It remains a draft until you send it yourself.
+3. Scroll up or choose **Pause scrolling** during an incremental reply. Reading pauses auto-follow only. Generation continues. Choose **Latest reply** to catch up.
+4. Use **Wrap** for wide code. Choose **Focus** on completed replies of at least 220 characters for a separate reader with larger text. Escape closes the reader. Shared answer controls also appear where agents return formatted answers.
+5. **Edit question** puts an interrupted request back in an empty editor without submitting it. A delivery error instead offers the original request for inspection and retry with its original ID.
+
+[Desktop streaming preview](../design/chat-stream.png) · [Phone preview](../design/chat-stream-phone.png) · [Reading view](../design/chat-focus.png) · [Learning note](../learning-notes/100-streaming-chat.md)
+
 ## Workspace controls and feedback
 
 - Use the orbit button in the top bar to pause motion. Zincc remembers the preference in this browser when storage is available. System reduced motion overrides it. The color scheme follows your device.

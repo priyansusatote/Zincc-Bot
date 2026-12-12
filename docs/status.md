@@ -1,5 +1,11 @@
 # Zincc status
 
+## Streaming Chat and reading experience · 12 December 2026
+
+**Completed locally.** The UI batch covers live reply presentation, follow-up drafting, pausing auto-scroll, recovery, activity states, compact controls, code wrapping, a focused reader and route capability labels. The conversation directory now reports streaming support. Provider settings and tool grants stayed unchanged.
+
+Production build, formatting and 48 Edge tests passed. The focused Java run had 61 passes and one environment-gated AG-UI image check skipped. The installed OpenRouter free route delivered ten deltas. TokenRouter DeepSeek returned one completed response. Each live check submitted one synthetic prompt and retained a separate draft. The final local layout probe found no page, transcript or composer overflow at 320, 390, 600, 960 and 1280 CSS pixels. Phone sizes were browser simulations. [Guide](modules/workbench.md#reading-and-drafting-in-chat) · [Learning note](learning-notes/100-streaming-chat.md)
+
 ## Workbench design and interactions · 12 December 2026
 
 **Completed locally.** The authorized frontend batch covers shared controls, chat, agent conversations and runs, connectors, tools, workflows, research, documents, Studio and devices. Added browser-only sound and motion controls, a lazy interactive 3D welcome scene with local fallback, shared agent avatars and question navigation in Chat. No tool grants, routing behavior or provider configuration changed in this batch.

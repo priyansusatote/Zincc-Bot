@@ -2168,6 +2168,8 @@ test("replay resumes from the snapshot, ignores duplicate deltas and recovers an
 	await expect(page.getByText("Café", { exact: true })).toBeVisible();
 	release();
 	await expect(page.getByText("Response interrupted")).toBeVisible();
+	await page.getByRole("button", { name: "Edit question" }).click();
+	await expect(page.locator("#chat-message")).toHaveValue(turn.question);
 	await expect(page.getByText("Saved reply")).toBeVisible();
 });
 
@@ -2304,6 +2306,8 @@ test("assistant replies present structured content safely on desktop and mobile"
 	await expect(body.getByRole("img")).toHaveCount(0);
 	await expect(body.getByRole("button", { name: "literal" })).toHaveCount(0);
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+	await body.getByRole("button", { name: "Wrap" }).click();
+	await expect(body.locator("pre")).toHaveCSS("white-space", "pre-wrap");
 	await body.getByRole("button", { name: "Copy code" }).click();
 	await expect(body.getByRole("button", { name: "Copied" })).toBeVisible();
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
@@ -3104,6 +3108,200 @@ test("a reopened weather turn routes a location change without forwarding the pr
 	await page.locator("#chat-message").press("Enter");
 	await expect(page.getByText("Delhi, India")).toBeVisible();
 });
+test("live bursts preserve the next draft, older reading position and final Markdown", async ({
+	page,
+}, info) => {
+	await ready(page, [first]);
+	const id = "10000000-0000-4000-8000-000000000027";
+	const route = "design-assistant";
+	const topic = "What should we prioritise before Friday’s launch?";
+	const previous = {
+		id: "old",
+		route,
+		question: "Review the team feedback.",
+		answer:
+			"## Feedback\n\n" +
+			Array.from(
+				{ length: 21 },
+				(_, i) => "Session " + (i + 1) + " · Reviewed the invitation flow.",
+			).join("\n\n") +
+			"\n\n**Most common friction**\n\n- Invitations were hard to find on phones.\n- Two testers wanted a shorter setup guide.",
+		state: "completed",
+	};
+	const firstChunk =
+		"## Launch priorities\n\nStart with **onboarding**. Three testers missed the invitation step.";
+	const more =
+		" Make the invite link easier to find and check the mobile layout.";
+	const final =
+		"\n\n| Owner | Next step |\n| --- | --- |\n| Design | Update the invitation |\n| Engineering | Verify the mobile layout |";
+	let token = "",
+		stage = 0,
+		posts = 0;
+	let finish = () => {};
+	const gate = new Promise<void>((resolve) => {
+		finish = resolve;
+	});
+	await page.route("**/conversations", (r) =>
+		r.fulfill({
+			json: {
+				threads: [{ id, title: "Launch review" }],
+				routes: [route, "basic"],
+				streamingRoutes: [route],
+			},
+		}),
+	);
+	await page.route("**/conversations/" + id, (r) =>
+		r.fulfill({
+			json:
+				stage === 4
+					? {
+							revision: 6,
+							turns: [
+								previous,
+								{
+									id: token,
+									question: topic,
+									route,
+									answer: firstChunk + more + final,
+									state: "completed",
+									progress: "Read feedback\nCompared findings",
+								},
+							],
+						}
+					: { revision: 2, turns: [previous] },
+		}),
+	);
+	await page.route("**/conversations/*/turns", async (r) => {
+		posts++;
+		token = r.request().postDataJSON().turnId;
+		await gate;
+		await r.fulfill({ status: 204 });
+	});
+	await page.route("**/conversations/*/events?*", (r) => {
+		const after = Number(new URL(r.request().url()).searchParams.get("after"));
+		const rows = [topic, firstChunk, more, final]
+			.slice(0, stage)
+			.map((body, index) => ({
+				seq: 3 + index,
+				turnId: token,
+				route,
+				kind: ["started", "delta", "delta", "completed"][index],
+				body,
+				progress: "Read feedback\nCompared findings",
+			}))
+			.filter((row) => row.seq > after);
+		return r.fulfill({
+			contentType: "text/event-stream",
+			body:
+				"retry: 1500\n\n" +
+				rows
+					.map(
+						(row) =>
+							"id: " +
+							row.seq +
+							"\nevent: turn.v1\ndata: " +
+							JSON.stringify(row) +
+							"\n\n",
+					)
+					.join(""),
+		});
+	});
+	await page.goto("/workbench/");
+	await page.locator(".history button").first().click();
+	const box = page.locator("#chat-message");
+	await expect(page.getByLabel("Model route")).toHaveValue(route);
+	await expect(
+		page.locator('optgroup[label="Whole replies"] option'),
+	).toHaveText("basic");
+	await expect(page.locator(".route-note")).toContainText(
+		"Streaming supported",
+	);
+	await box.fill(topic);
+	await box.press("Enter");
+	await expect(
+		page.getByText("Sending request", { exact: true }),
+	).toBeInViewport();
+	await expect.poll(() => token).not.toBe("");
+	const draft = "Can you turn that into a checklist?";
+	await box.fill(draft);
+	await box.press("Enter");
+	expect(posts).toBe(1);
+	stage = 1;
+	await expect(page.locator(".live-state")).toHaveText("Working");
+	stage = 2;
+	const current = page.locator(".turn").last();
+	await expect(current.locator("strong")).toHaveText("onboarding");
+	await expect(page.locator(".live-state")).toHaveText("Writing");
+	await expect(page.getByText(topic, { exact: true })).toHaveCount(1);
+	await page.getByRole("button", { name: "Pause scrolling" }).click();
+	await page.getByRole("button", { name: "Latest reply" }).click();
+	await current.locator(".work-log summary").click();
+	await expect(current.getByText("Read feedback")).toBeVisible();
+	await page.screenshot({
+		path: info.outputPath("chat-stream.png"),
+		animations: "disabled",
+	});
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.emulateMedia({ colorScheme: "dark" });
+	await expect(box).toBeInViewport();
+	await page.screenshot({
+		path: info.outputPath("chat-stream-phone.png"),
+		animations: "disabled",
+	});
+	const timeline = page.locator(".transcript");
+	await timeline.evaluate((el) => {
+		el.scrollTop = 0;
+	});
+	const back = page.getByRole("button", { name: "Latest reply" });
+	await expect(back).toBeVisible();
+	stage = 3;
+	await expect(current.locator(".answer-prose")).toContainText(
+		"check the mobile layout.",
+	);
+	await expect(
+		page.getByText(previous.question, { exact: true }),
+	).toBeInViewport();
+	await back.click();
+	await expect(current.locator(".answer-prose")).toBeInViewport();
+	stage = 4;
+	await expect(page.getByRole("table")).toBeInViewport();
+	finish();
+	await expect(
+		page.getByRole("button", { name: "Send message", exact: true }),
+	).toBeEnabled();
+	await expect(box).toHaveValue(draft);
+	await expect(page.locator(".live-state")).toHaveCount(0);
+	await expect(current.locator(".work-log")).toHaveJSProperty("open", true);
+	await current.getByRole("button", { name: "Focus", exact: true }).click();
+	const reader = page.getByRole("dialog", { name: "Read reply" });
+	await expect(reader.getByRole("table")).toBeVisible();
+	const owner = reader.getByRole("cell", { name: "Engineering" });
+	const lineCount = await owner.evaluate((el) => {
+		const range = document.createRange();
+		range.selectNodeContents(el);
+		return range.getClientRects().length;
+	});
+	expect(lineCount).toBe(1);
+	await page.screenshot({
+		path: info.outputPath("chat-focus.png"),
+		animations: "disabled",
+	});
+	await reader.getByRole("button", { name: "Larger text" }).click();
+	await expect(reader.locator(".answer-prose")).toHaveCSS(
+		"font-size",
+		"20.48px",
+	);
+	await page.keyboard.press("Escape");
+	await expect(reader).toBeHidden();
+	await expect(box).toHaveValue(draft);
+	expect(posts).toBe(1);
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	).toBeTruthy();
+});
+
 test("automatic research survives a tab return with live progress and rendered citations", async ({
 	page,
 }) => {

@@ -10,7 +10,11 @@ export function ToolActivity({
 	uncertain?: boolean;
 }) {
 	return (
-		<details className="call-trace">
+		<details
+			className="call-trace"
+			data-live={!!progress}
+			data-uncertain={uncertain}
+		>
 			<summary>
 				<Activity size={16} aria-hidden="true" /> <strong>Tool activity</strong>
 				<span role="status">

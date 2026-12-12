@@ -139,6 +139,7 @@ export function RunTimeline({
 	return (
 		<details
 			className="run-trace"
+			data-live={live && !error}
 			open={expanded}
 			onToggle={(e) => expand(e.currentTarget.open)}
 		>

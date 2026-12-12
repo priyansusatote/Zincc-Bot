@@ -4400,6 +4400,11 @@
               "type": "string"
             }
           },
+          "streamingRoutes": {
+            "type": "array",
+            "description": "Configured chat route IDs with incremental text support",
+            "items": { "type": "string" }
+          },
           "publicResearch": {
             "type": "boolean"
           },

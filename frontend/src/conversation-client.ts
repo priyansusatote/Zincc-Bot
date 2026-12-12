@@ -23,7 +23,10 @@ export async function directory(
 			(t) => typeof t.id === "string" && typeof t.title === "string",
 		) ||
 		!Array.isArray(data.routes) ||
-		!data.routes.every((r) => typeof r === "string")
+		!data.routes.every((r) => typeof r === "string") ||
+		(data.streamingRoutes !== undefined &&
+			(!Array.isArray(data.streamingRoutes) ||
+				!data.streamingRoutes.every((id) => data.routes.includes(id))))
 	)
 		throw Error("Invalid directory");
 	return data;

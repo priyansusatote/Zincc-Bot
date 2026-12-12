@@ -70,16 +70,25 @@ class ConversationApi {
 				workspace);
 	}
 
-	record Directory(List<ThreadInfo> threads, List<String> routes, java.util.Map<String, String> presets,
-			boolean publicResearch, String researchSource, boolean agentsEnabled, boolean knowledgeEnabled) {
+	record Directory(List<ThreadInfo> threads, List<String> routes, List<String> streamingRoutes,
+			java.util.Map<String, String> presets, boolean publicResearch, String researchSource, boolean agentsEnabled,
+			boolean knowledgeEnabled) {
 	}
 
 	@GetMapping
 	Directory list(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace) {
+		var routes = gateway.routes();
 		return new Directory(store.directory(scope(user, workspace)),
-				gateway.routes().stream().map(ModelGateway.Route::id).toList(),
+				routes.stream().map(ModelGateway.Route::id).toList(), streamingRoutes(routes),
 				gateway.selections(ModelGateway.Capability.TEXT), research.enabled(), research.sourceName(),
 				agentsEnabled, knowledgeEnabled);
+	}
+
+	static List<String> streamingRoutes(List<ModelGateway.Route> routes) {
+		return routes.stream()
+			.filter(r -> r.capabilities().contains(ModelGateway.Capability.TEXT_STREAM))
+			.map(ModelGateway.Route::id)
+			.toList();
 	}
 
 	@GetMapping("/{id}")

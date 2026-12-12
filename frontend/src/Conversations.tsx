@@ -14,6 +14,7 @@ import {
 	type ComponentType,
 	Suspense,
 	useCallback,
+	useLayoutEffect,
 	useEffect,
 	useRef,
 	useState,
@@ -52,6 +53,7 @@ const AnswerText = lazy<
 	ComponentType<{
 		text: string;
 		complete: boolean;
+		streaming?: boolean;
 		actions?: React.ReactNode;
 		progress?: string;
 	}>
@@ -455,6 +457,7 @@ export function Conversations({
 						{...props}
 						id={id}
 						routes={index.routes}
+						streamingRoutes={index.streamingRoutes}
 						newChatRoute={newChatRoute}
 						setNewChatRoute={setNewChatRoute}
 						presets={index.presets ?? {}}
@@ -654,6 +657,7 @@ function Thread({
 	refresh,
 	id,
 	routes,
+	streamingRoutes,
 	newChatRoute,
 	setNewChatRoute,
 	presets,
@@ -668,6 +672,7 @@ function Thread({
 }: Props & {
 	id: string;
 	routes: string[];
+	streamingRoutes?: string[];
 	newChatRoute: string;
 	setNewChatRoute: (route: string) => void;
 	presets: Record<string, string>;
@@ -700,7 +705,15 @@ function Thread({
 	const [question, setQuestion] = useState("");
 	const modelControl = useRef<HTMLSelectElement>(null);
 	const [needsModel, setNeedsModel] = useState(false);
-	const [sending, setSending] = useState(false);
+	const [pending, setPending] = useState<Command>();
+	const sending = !!pending;
+	const latest = view.turns.at(-1);
+	const awaitingStart =
+		pending &&
+		latest?.id !== pending.turnId &&
+		view.revision === pending.revision;
+	const writing = latest?.state === "running";
+	const drafting = writing || sending;
 	const [retry, setRetry] = useState<Command>();
 	const [choice, setChoice] = useState<string>();
 	const [lastRoute, setLastRoute] = useState<string>();
@@ -724,6 +737,12 @@ function Thread({
 		};
 	}, []);
 	const follow = existing || sending || !!retry;
+	const awaitingWholeReply = !!(
+		pending &&
+		!pending.assistance &&
+		streamingRoutes &&
+		!streamingRoutes.includes(pending.route)
+	);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reload requests an authoritative snapshot after a command.
 	useEffect(() => {
 		if (!follow) return;
@@ -731,6 +750,7 @@ function Thread({
 		let timer: ReturnType<typeof setTimeout>;
 		let state = empty;
 		let needsSnapshot = existing;
+		let quiet = 0;
 		async function read() {
 			try {
 				const next = needsSnapshot
@@ -743,6 +763,7 @@ function Thread({
 					next.turns.at(-1)?.state !== "running"
 				)
 					notifyTurn(session);
+				quiet = state.revision === next.revision ? quiet + 1 : 0;
 				state = next;
 				if (existing && needsSnapshot)
 					setLastRoute(
@@ -770,7 +791,13 @@ function Thread({
 			}
 			timer = setTimeout(
 				read,
-				state.turns.at(-1)?.state === "running" || !existing ? 300 : 2000,
+				sending || state.turns.at(-1)?.state === "running" || !existing
+					? awaitingWholeReply && state.turns.at(-1)?.state === "running"
+						? 1200
+						: quiet < 4
+							? 220
+							: 800
+					: 2000,
 			);
 		}
 		void read();
@@ -778,9 +805,20 @@ function Thread({
 			controller.abort();
 			clearTimeout(timer);
 		};
-	}, [workspace, id, existing, follow, reload, refresh, saved, session]);
+	}, [
+		workspace,
+		id,
+		existing,
+		follow,
+		awaitingWholeReply,
+		sending,
+		reload,
+		refresh,
+		saved,
+		session,
+	]);
 	async function send() {
-		if (!ready || sending || discovery.busy) return;
+		if (!ready || sending || discovery.busy || (writing && !retry)) return;
 		if (!retry && !route) {
 			setNeedsModel(true);
 			modelControl.current?.focus();
@@ -805,13 +843,13 @@ function Thread({
 			if (decision.handled) return;
 			cmd.assistance = decision.assistance;
 		}
-		setSending(true);
+		setPending(cmd);
+		if (!retry) setQuestion("");
 		try {
 			await submit(workspace, id, cmd, session);
 			saved(id, cmd.question.slice(0, 80));
 			if (!alive.current) return;
 			setRetry(undefined);
-			setQuestion("");
 			setReady(false);
 			setReload((n) => n + 1);
 		} catch (e) {
@@ -822,6 +860,7 @@ function Thread({
 			}
 			if (e instanceof ApiError && [400, 409, 422].includes(e.status)) {
 				setRetry(undefined);
+				setQuestion((draft) => draft || cmd.question);
 				setReload((n) => n + 1);
 				setError(
 					e.status === 409
@@ -835,7 +874,7 @@ function Thread({
 				setError("Delivery is uncertain. Retry the same message to check.");
 			}
 		} finally {
-			if (alive.current) setSending(false);
+			if (alive.current) setPending(undefined);
 		}
 	}
 	const fresh = !existing && !view.turns.length;
@@ -843,17 +882,22 @@ function Thread({
 	const transcript = useRef<HTMLDivElement>(null);
 	const followEnd = useRef(true);
 	const [awayFromLatest, setAwayFromLatest] = useState(false);
-	useEffect(() => {
+	// Follow content growth, including asynchronous Markdown and composer resizing.
+	const lastId = latest?.id;
+	const showTranscript = active && !usingApps && !discovery.morning && !home;
+	useLayoutEffect(() => {
 		const el = transcript.current;
-		if (!el || discovery.morning || !view.revision) return;
+		if (!el || !showTranscript) return;
 		const pin = () => {
 			if (followEnd.current) el.scrollTop = el.scrollHeight;
 		};
 		pin();
 		const observer = new ResizeObserver(pin);
-		if (el.lastElementChild) observer.observe(el.lastElementChild);
+		observer.observe(el);
+		const tail = el.lastElementChild;
+		if (tail && (lastId || sending)) observer.observe(tail);
 		return () => observer.disconnect();
-	}, [view.revision, discovery.morning]);
+	}, [showTranscript, lastId, sending]);
 	useEffect(() => {
 		if (discovery.visible && followEnd.current)
 			transcript.current
@@ -940,9 +984,9 @@ function Thread({
 						setAwayFromLatest(!followEnd.current);
 					}}
 				>
-					{sending && !view.turns.length && (
+					{!ready && !view.turns.length && !pending && (
 						<div role="status" className="reply-status">
-							Starting your request…
+							Opening conversation…
 						</div>
 					)}
 					{view.turns.map((t) => (
@@ -969,6 +1013,23 @@ function Thread({
 												)[t.assistance]
 											: t.route}
 									</small>
+									{t.state === "running" && (
+										<span role="status" className="live-state">
+											<i aria-hidden="true" />
+											{link
+												? "Reconnecting…"
+												: t.answer
+													? "Writing"
+													: t.progress
+														? "Working"
+														: t.assistance === "weather"
+															? "Checking conditions"
+															: streamingRoutes &&
+																	!streamingRoutes.includes(t.route)
+																? "Waiting for full reply"
+																: "Waiting for reply"}
+										</span>
+									)}
 								</h3>
 								{(t.answer || t.progress) && (
 									<Suspense
@@ -976,6 +1037,7 @@ function Thread({
 									>
 										<AnswerText
 											text={t.answer}
+											streaming={active && t.state === "running"}
 											actions={
 												active && t === view.turns.at(-1) ? (
 													<ReadAloud text={t.answer} />
@@ -986,31 +1048,44 @@ function Thread({
 										/>
 									</Suspense>
 								)}
-								{t.state !== "completed" && (
-									<small className="reply-status" role="status">
-										{t.state === "running"
-											? t.answer
-												? "Writing…"
-												: t.assistance === "research"
-													? "Checking public sources…"
-													: t.assistance === "analysis"
-														? "Comparing approaches…"
-														: t.assistance === "weather"
-															? "Checking local conditions…"
-															: "Responding…"
-											: (interruption[t.failure ?? ""] ??
-												"Response interrupted")}
-									</small>
+								{t.state === "interrupted" && (
+									<div className="interruption">
+										<small className="reply-status" role="status">
+											{interruption[t.failure ?? ""] ?? "Response interrupted"}
+										</small>
+										{!question && !drafting && !retry && !discovery.busy && (
+											<button
+												type="button"
+												onClick={() => {
+													setQuestion(t.question);
+													document.getElementById("chat-message")?.focus();
+												}}
+											>
+												Edit question
+											</button>
+										)}
+									</div>
 								)}
 							</div>
 						</article>
 					))}
+					{awaitingStart && (
+						<div className="pending-question">
+							<div className="user-message">{pending.question}</div>
+							<span className="live-state" role="status">
+								<i aria-hidden="true" />
+								Sending request
+							</span>
+						</div>
+					)}
 					{!usingApps && appsEnabled && autoApps && discovery.output}
 				</div>
 			)}
 			<div className={home ? "compose-area home-grid" : "compose-area"}>
 				<div className="composer-column">
-					{(view.turns.length > 1 || awayFromLatest) && (
+					{(view.turns.length > 1 ||
+						awayFromLatest ||
+						(writing && !!latest.answer)) && (
 						<div className="thread-controls">
 							{view.turns.length > 1 && (
 								<ThreadIndex
@@ -1040,6 +1115,18 @@ function Thread({
 									}}
 								/>
 							)}
+							{writing && latest.answer && !awayFromLatest && (
+								<button
+									type="button"
+									className="latest-reply"
+									onClick={() => {
+										followEnd.current = false;
+										setAwayFromLatest(true);
+									}}
+								>
+									Pause scrolling
+								</button>
+							)}
 							{awayFromLatest && !fresh && (
 								<button
 									className="latest-reply"
@@ -1056,7 +1143,13 @@ function Thread({
 							)}
 						</div>
 					)}
-					{link && <p role="status">{link}</p>}
+					{link && !writing && <p role="status">{link}</p>}
+					{retry && (
+						<details className="retry-preview">
+							<summary>Check original message</summary>
+							<p>{retry.question}</p>
+						</details>
+					)}
 					{error && <p role="alert">{error}</p>}
 					<form
 						className="composer"
@@ -1070,11 +1163,17 @@ function Thread({
 						</label>
 						<textarea
 							id="chat-message"
-							placeholder="Ask a question or describe a task…"
+							placeholder={
+								drafting
+									? "Draft your next message…"
+									: home
+										? "Ask a question or describe a task…"
+										: "Ask a follow-up…"
+							}
 							value={question}
 							maxLength={8000}
-							rows={home ? 3 : 2}
-							disabled={sending || discovery.busy || !!retry}
+							rows={home ? 3 : 1}
+							readOnly={discovery.busy || !!retry}
 							onChange={(e) => setQuestion(e.target.value)}
 							onKeyDown={(e) => {
 								if (
@@ -1102,6 +1201,11 @@ function Thread({
 							}}
 						/>
 						<div className="compose-tools">
+							{question.length >= 7200 && (
+								<small className="draft-limit">
+									{8000 - question.length} characters left
+								</small>
+							)}
 							{assignGoal && question.trim() && (
 								<button
 									className="apps-toggle"
@@ -1146,7 +1250,8 @@ function Thread({
 											discovery.reset();
 										}}
 									/>
-									Find apps automatically
+									<span>Find apps automatically</span>
+									<b aria-hidden="true">Auto</b>
 								</label>
 							)}
 							<div className="send-controls">
@@ -1186,15 +1291,39 @@ function Thread({
 														))}
 												</optgroup>
 											)}
-											<optgroup label="Configured routes">
-												<ModelOptions routes={routes} />
-											</optgroup>
+											{streamingRoutes?.length ? (
+												<>
+													<optgroup label="Streaming supported">
+														<ModelOptions routes={streamingRoutes} />
+													</optgroup>
+													{routes.length > streamingRoutes.length && (
+														<optgroup label="Whole replies">
+															<ModelOptions
+																routes={routes.filter(
+																	(id) => !streamingRoutes.includes(id),
+																)}
+															/>
+														</optgroup>
+													)}
+												</>
+											) : (
+												<optgroup
+													label={
+														streamingRoutes
+															? "Whole replies"
+															: "Configured routes"
+													}
+												>
+													<ModelOptions routes={routes} />
+												</optgroup>
+											)}
 										</select>
 										<ChevronDown size={13} />
 									</label>
 								)}
 								<button
 									className="send"
+									data-busy={!!(drafting || discovery.busy)}
 									title="Send message (Enter). Shift + Enter adds a line."
 									type="submit"
 									aria-label={
@@ -1214,7 +1343,13 @@ function Thread({
 												!question.trim()))
 									}
 								>
-									{retry ? "Retry" : <ArrowUp size={19} />}
+									{retry ? (
+										"Retry"
+									) : drafting || discovery.busy ? (
+										<span className="send-busy" aria-hidden="true" />
+									) : (
+										<ArrowUp size={19} />
+									)}
 								</button>
 							</div>
 						</div>
@@ -1253,11 +1388,15 @@ function Thread({
 							{existing && !choice && lastRoute === effectiveRoute
 								? "Continuing with "
 								: "Next message to "}
-							<strong>{effectiveRoute}</strong> · Includes recent completed
-							turns.{" "}
+							<strong>{effectiveRoute}</strong>
+							{streamingRoutes &&
+								(streamingRoutes.includes(effectiveRoute)
+									? " · Streaming supported"
+									: " · Whole reply")}{" "}
+							· Recent turns included.{" "}
 							{autoApps &&
 								appsEnabled &&
-								"Public lookups use live sources. App actions require review."}
+								"Public lookups go online. Review app actions."}
 						</small>
 					)}
 					{active &&

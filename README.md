@@ -1,5 +1,7 @@
 # Zincc
 
+[Chat and streaming](docs/modules/workbench.md#reading-and-drafting-in-chat) · [Live reply preview](docs/design/chat-stream.png) · [Focus reader](docs/design/chat-focus.png)
+
 [Open the local workbench](http://127.0.0.1:8080/workbench/) · [Desktop preview](docs/design/workspace-home.png) · [Phone preview](docs/design/home-phone.png) · [Motion, sound and thread navigation](docs/modules/workbench.md#workspace-controls-and-feedback)
 
 Try **[Chat](http://127.0.0.1:8080/workbench/)** with automatic app discovery enabled. Ask “What's the weather right now in Rajkot?”, “Which tools can you access?” or “Search the web for Typesense hybrid search”. After a weather answer, try “in Delhi” in the same chat to check another city. App requests can open a matched action or a multi-step review. Public queries can leave the device. [Routing, privacy and recovery](docs/modules/workbench.md#automatic-routing)

@@ -2353,6 +2353,8 @@ export interface components {
             };
             threads: components["schemas"]["ThreadInfo"][];
             routes: string[];
+            /** @description Configured chat route IDs with incremental text support */
+            streamingRoutes?: string[];
             publicResearch?: boolean;
             researchSource?: string;
             agentsEnabled?: boolean;

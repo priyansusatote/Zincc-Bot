@@ -58,7 +58,7 @@ await check("On-demand tool library CSS (gzip)", toolStyles, 2.25);
 const workspaceCss = css.filter((s) => s.includes("workspace-tools"));
 await check("On-demand workspace control styles", workspaceCss, 1.5);
 const answerCss = css.filter((s) => s.includes("/AnswerText-"));
-await check("On-demand Markdown styles (gzip)", answerCss, 1);
+await check("On-demand Markdown styles (gzip)", answerCss, 2.5);
 const inboxCss = manifest["src/AgentInbox.tsx"].css ?? [];
 await check(
 	"Base stylesheets (gzip)",

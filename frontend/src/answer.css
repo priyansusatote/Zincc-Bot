@@ -28,9 +28,54 @@
 .answer-code figcaption button { background: transparent; color: var(--muted); padding: .2em .5em; font-size: inherit; }
 .answer-code pre { white-space: pre; line-height: 1.5; overflow-wrap: normal; }
 .answer-table { max-width: 100%; overflow-x: auto; margin: 1em 0; border: 1px solid var(--line); border-radius: 9px; }
-.answer-table table { width: 100%; border-collapse: collapse; font-size: .92em; }
+.answer-table table { overflow-wrap:normal; word-break:normal; width: 100%; border-collapse: collapse; font-size: .92em; }
 .answer-table :is(th,td) { text-align: start; padding: .6em .9em; border-bottom: 1px solid var(--line); }
 .answer-table th { background: var(--inset); }
 .answer-table tr:last-child td { border-bottom: 0; }
 .answer-prose a { color: var(--mint); text-underline-offset: .17em; }
+.answer-code pre[data-wrap=true] {white-space:pre-wrap;overflow-wrap:anywhere;}
+.answer-code figcaption {gap:8px;}
+.answer-code figcaption > span {margin-right:auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.answer-code figcaption button[aria-pressed=true] {background:var(--soft);color:var(--mint);}
+.answer-copy,.answer-tools button {display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+.answer-code figcaption button {flex:none;}
+.shell .answer-tools {gap:4px;margin-top:12px;flex-wrap:wrap;}
+.shell .turn .answer-tools {border-top:none;padding:0;}
+.shell .answer-tools > button {border-radius:9px;font-size:12px;min-height:32px;padding:5px 9px;}
+.shell .answer-reader[open] {
+  display:flex;flex-direction:column;width:min(96vw,880px);height:min(91dvh,1050px);max-height:94dvh;
+  padding:0;color:var(--ink);background:var(--surface);border-radius:20px;
+  font:14px/1.55 "Inter Variable",system-ui,sans-serif;
+}
+.shell .answer-reader>header {display:flex;align-items:center;flex-flow:row wrap;gap:5px;border-bottom:1px solid var(--line);padding:12px 16px;background:var(--chrome);}
+.answer-reader>header strong {font-size:15px;margin-right:auto;}
+.shell .answer-reader>header button {min-height:34px;padding:6px 10px;font-size:12px;background:var(--inset);color:var(--ink);border:1px solid var(--line);}
+.shell .answer-reader>header button[aria-pressed=true] {color:var(--action-ink);background:var(--action);}
+.answer-reader>section {flex:1;overflow:auto;overscroll-behavior:contain;padding:clamp(18px,4vw,50px);outline-offset:-4px;}
+.answer-reader .answer-prose {margin:auto;font-size:1.05rem;line-height:1.75;overflow-wrap:anywhere;}
+.answer-reader [data-large=true] .answer-prose {font-size:1.28rem;}
+.shell .reply-sheet .work-log summary {display:flex;align-items:center;gap:10px;border:1px solid var(--line);line-height:1.5;list-style:none;}
+.work-log summary::after {content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:45deg;flex:none;margin:0 2px 3px 0;}
+.work-log[open] summary::after {rotate:225deg;margin-top:5px;}
+.shell .work-log ol {padding:3px 14px;line-height:1.8;margin:8px 14px 14px;border-left:1px solid var(--line);}
+.work-log ol li::before {margin-left:-17.5px;}
+.work-log li:last-child {color:var(--ink);}
+.shell .reply-sheet[data-state=running] .answer-prose>:is(p,h4,h5,h6):last-child::after {
+ content:"";display:inline-block;width:6px;height:.92em;margin-left:4px;border-radius:3px;background:var(--mint);vertical-align:-.08em;
+}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes caret {to{opacity:.2}}
+ .reply-sheet[data-state=running] .answer-prose>:last-child::after {animation:caret .68s alternate infinite;}
+}
+@media(min-width:761px){
+ .turn .reply-sheet .answer-prose,.turn .reply-sheet .work-log,.turn .reply-sheet .answer-tools {margin-inline-start:34px;}
+ .turn .answer-reader .answer-prose {margin:auto;}
+ .reply-sheet .answer-prose {font-size:1rem;line-height:1.72;}
+}
+@media(max-width:460px){
+ .shell .answer-reader>header {padding:9px;gap:4px;}
+ .answer-reader>header strong {display:none;}
+ .answer-table :is(th,td) {padding:.55em .7em;}
+ .answer-reader>header button:last-child {margin-left:auto;}
+}
 .answer-prose hr { border: 0; border-top: 1px solid var(--line); margin: 1.4em 0; }

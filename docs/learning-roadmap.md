@@ -2,6 +2,7 @@
 
 | Topic | Coverage |
 | --- | --- |
+| Streaming presentation, replay cadence and draft isolation | Implemented and evaluated locally. [Streaming Chat](learning-notes/100-streaming-chat.md) |
 | Browser rendering, resource lifetime and accessible feedback | Implemented and evaluated locally. [Workbench feedback](learning-notes/099-workbench-feedback.md) |
 | Conversational tool continuity and revision checks | Implemented and evaluated in Chat. [Weather follow-ups](learning-notes/098-weather-follow-ups.md) |
 | Scope-aware routing, parallel planning and tab continuity | Implemented and evaluated locally. [Chat routing](learning-notes/096-chat-routing.md) |
