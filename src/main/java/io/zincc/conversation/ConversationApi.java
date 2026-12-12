@@ -142,7 +142,8 @@ class ConversationApi {
 		try {
 			if (assistance != null && cmd.assistance() != null) {
 				var result = assistance.assist(workspace, scope.principal(), cmd.assistance(), cmd.question(),
-						cmd.route(), label -> store.progress(scope, id, cmd.turnId(), label));
+						cmd.route(), previousAssistance(reservation.get()),
+						label -> store.progress(scope, id, cmd.turnId(), label));
 				if (!result.answer().isBlank()) {
 					store.append(scope, id, cmd.turnId(), "completed", result.answer());
 					return;
@@ -187,6 +188,15 @@ class ConversationApi {
 		catch (ModelGateway.GatewayException ex) {
 			store.append(scope, id, cmd.turnId(), "interrupted", pending.toString(), ex.usage(), ex.failure());
 		}
+	}
+
+	// Never trust a discovery hint for dispatch. Use this thread's revision-locked
+	// predecessor.
+	static String previousAssistance(List<Turn> turns) {
+		if (turns.isEmpty())
+			return null;
+		var last = turns.getLast();
+		return "completed".equals(last.state()) ? last.assistance() : null;
 	}
 
 	// Keep recent complete exchanges intact with a bounded model input.

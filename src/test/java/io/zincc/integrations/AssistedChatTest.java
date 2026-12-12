@@ -27,6 +27,22 @@ class AssistedChatTest {
 	}
 
 	@Test
+	void locationChangesRequireWeatherContext() {
+		assertThat(AssistedChat.direct("what's the weather currently at pune")).isEqualTo("weather");
+		assertThat(AssistedChat.direct("in delhi", "weather")).isEqualTo("weather");
+		assertThat(CurrentWeather.city("in delhi", "weather")).isEqualTo("delhi");
+		assertThat(CurrentWeather.city("What about New Delhi?", "weather")).isEqualTo("New Delhi");
+		assertThat(CurrentWeather.city("and in São Paulo instead", "weather")).isEqualTo("São Paulo");
+		assertThat(CurrentWeather.city("for Mumbai right now", "weather")).isEqualTo("Mumbai");
+		assertThat(AssistedChat.direct("in delhi")).isEmpty();
+		assertThat(AssistedChat.direct("in delhi", "research")).isEmpty();
+		for (var other : List.of("in Hindi", "in a table", "and send an email", "at my home", "in Delhi tomorrow",
+				"what about humidity?", "what about my password", "and in Delhi then share it",
+				"in Delhi &token=secret", "in Paris or Pune", "and explain this"))
+			assertThat(CurrentWeather.city(other, "weather")).as(other).isEmpty();
+	}
+
+	@Test
 	void readingMustBeFreshAndComplete() {
 		var city = json.readTree("{\"name\":\"Kochi\",\"country\":\"India\"}");
 		var reading = json.readTree(

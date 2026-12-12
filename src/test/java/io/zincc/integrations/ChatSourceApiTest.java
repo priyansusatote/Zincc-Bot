@@ -80,6 +80,8 @@ class ChatSourceApiTest {
 					"Create an agent to check Gmail, Slack and GitHub every morning and draft replies", "plain"));
 			assertThat(recurring.kind()).isEqualTo("morning");
 			assertThat(recurring.targets()).extracting(ChatDiscovery.Target::provider).containsOnly("gmail");
+			var followUp = new ChatDiscovery.Request("in delhi", "plain", null, "weather");
+			assertThat(discovery.discover(null, workspace, followUp).kind()).isEqualTo("weather");
 			verify(models, never()).text(any(), any());
 			when(models.text(eq("plain"), anyString())).thenAnswer(inv -> {
 				String prompt = inv.getArgument(1);

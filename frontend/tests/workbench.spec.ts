@@ -2942,6 +2942,65 @@ test("tab return preserves a draft and invalidates it on a principal change", as
 	await expect(box).toHaveValue("");
 });
 
+test("a reopened weather turn routes a location change without forwarding the previous answer", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	const id = "10000000-0000-4000-8000-000000000011";
+	await page.route("**/conversations", (r) =>
+		r.fulfill({
+			json: {
+				threads: [{ id, title: "Pune weather" }],
+				routes: ["desk"],
+				agentsEnabled: true,
+			},
+		}),
+	);
+	const prior = {
+		id: "old",
+		state: "completed",
+		question: "what's the weather currently at pune",
+		answer: "Private synthetic reading",
+		assistance: "weather",
+		route: "desk",
+	};
+	const turns = [prior];
+	await page.route("**/conversations/" + id, (r) =>
+		r.fulfill({ json: { revision: 2 * turns.length, turns } }),
+	);
+	await page.route("**/conversations/*/events?*", (r) =>
+		r.fulfill({ contentType: "text/event-stream", body: "retry: 1500\n\n" }),
+	);
+	await page.route("**/integrations/chat-discovery", (r) => {
+		expect(r.request().postDataJSON()).toEqual({
+			question: "in delhi",
+			route: "desk",
+			previousAssistance: "weather",
+		});
+		return r.fulfill({ json: { kind: "weather", targets: [] } });
+	});
+	await page.route("**/conversations/*/turns", (r) => {
+		const cmd = r.request().postDataJSON();
+		expect(cmd).toMatchObject({
+			question: "in delhi",
+			assistance: "weather",
+			revision: 2,
+		});
+		turns.push({
+			...prior,
+			id: cmd.turnId,
+			question: cmd.question,
+			answer: "Delhi, India",
+		});
+		return r.fulfill({ status: 204 });
+	});
+	await page.goto("/workbench/");
+	await page.locator(".history button").first().click();
+	await expect(page.getByText(prior.answer)).toBeVisible();
+	await page.locator("#chat-message").fill("in delhi");
+	await page.locator("#chat-message").press("Enter");
+	await expect(page.getByText("Delhi, India")).toBeVisible();
+});
 test("automatic research survives a tab return with live progress and rendered citations", async ({
 	page,
 }) => {

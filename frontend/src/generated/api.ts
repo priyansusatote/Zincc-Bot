@@ -3025,6 +3025,11 @@ export interface components {
         DiscoveryRequest: {
             question: string;
             route: string;
+            /**
+             * @description Discovery hint from the last completed turn. The server rechecks the thread at execution.
+             * @enum {string}
+             */
+            previousAssistance?: "weather";
             /** @description Prior connected repository target in this chat, for contextual follow-ups. */
             previousTarget?: string;
         };

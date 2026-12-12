@@ -2,6 +2,7 @@
 
 | Topic | Coverage |
 | --- | --- |
+| Conversational tool continuity and revision checks | Implemented and evaluated in Chat. [Weather follow-ups](learning-notes/098-weather-follow-ups.md) |
 | Scope-aware routing, parallel planning and tab continuity | Implemented and evaluated locally. [Chat routing](learning-notes/096-chat-routing.md) |
 | Encrypted outbox, Temporal replay and uncertain external effects | Implemented and evaluated with PostgreSQL and two live public reads. [Plan recovery](learning-notes/097-tool-recovery.md) |
 | Local UI state, review invalidation and responsive interaction | Implemented and checked in Edge with controlled workspaces. [Morning workspace](learning-notes/079-morning-workspace.md) |

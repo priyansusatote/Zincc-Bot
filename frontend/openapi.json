@@ -6923,6 +6923,11 @@
           "route": {
             "type": "string"
           },
+          "previousAssistance": {
+            "type": "string",
+            "enum": ["weather"],
+            "description": "Discovery hint from the last completed turn. The server rechecks the thread at execution."
+          },
           "previousTarget": {
             "type": "string",
             "description": "Prior connected repository target in this chat, for contextual follow-ups."

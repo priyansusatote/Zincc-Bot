@@ -19,9 +19,9 @@ class ChatDiscovery {
 	record Target(String provider, String id, String label, boolean sample, boolean ready) {
 	}
 
-	record Request(String question, String route, String previousTarget) {
+	record Request(String question, String route, String previousTarget, String previousAssistance) {
 		Request(String question, String route) {
-			this(question, route, null);
+			this(question, route, null, null);
 		}
 	}
 
@@ -80,7 +80,7 @@ class ChatDiscovery {
 				principals.resolve(user).orElseThrow(IntegrationStore::missing));
 		var targets = catalog(scope);
 		String text = cmd.question().toLowerCase(Locale.ROOT);
-		var direct = AssistedChat.direct(text);
+		var direct = AssistedChat.direct(text, cmd.previousAssistance());
 		if (cmd.question().strip().matches("[A-Z][A-Z0-9]+_[A-Z0-9_]+"))
 			return new Decision("catalog", List.of());
 		if (!direct.isEmpty())

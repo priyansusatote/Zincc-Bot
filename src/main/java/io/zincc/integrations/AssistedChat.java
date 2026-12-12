@@ -46,13 +46,17 @@ public class AssistedChat {
 	}
 
 	public static String direct(String message) {
+		return direct(message, null);
+	}
+
+	static String direct(String message, String previousAssistance) {
 		var q = message.toLowerCase(Locale.ROOT).strip();
 		if (q.matches("(?s).*\\b(tools?|capabilities|integrations|connectors|plugins)\\b.*") && q.matches(
 				"(?s).*\\b(how many|what|which|list|access|accessible|avail\\w*|enabled|connected|can you use)\\b.*")
 				&& q.matches(
 						"(?s).*\\b(you|your|yourself|zincc|here|available|enabled|how many|accessible|connected)\\b.*"))
 			return "inventory";
-		if (!CurrentWeather.city(q).isEmpty())
+		if (!CurrentWeather.city(q, previousAssistance).isEmpty())
 			return "weather";
 		if (publicQuery(message) != null)
 			return "research";
@@ -79,6 +83,11 @@ public class AssistedChat {
 
 	public Assistance assist(UUID workspace, UUID actor, String kind, String goal, String route,
 			Consumer<String> trace) {
+		return assist(workspace, actor, kind, goal, route, null, trace);
+	}
+
+	public Assistance assist(UUID workspace, UUID actor, String kind, String goal, String route,
+			String previousAssistance, Consumer<String> trace) {
 		var scope = new IntegrationStore.Scope(workspace, actor);
 		store.scoped(scope, () -> true);
 		if (!capacity.tryAcquire())
@@ -89,7 +98,7 @@ public class AssistedChat {
 				return answer(inventory(scope));
 			}
 			if ("weather".equals(kind)) {
-				var city = CurrentWeather.city(goal);
+				var city = CurrentWeather.city(goal, previousAssistance);
 				if (!web.enabled())
 					return answer("Live weather is disabled by this workspace’s research policy.");
 				if (city.isEmpty())

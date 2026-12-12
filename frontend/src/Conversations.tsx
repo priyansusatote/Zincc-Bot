@@ -790,7 +790,12 @@ function Thread({
 		};
 		setError("");
 		if (!retry && appsEnabled && autoApps) {
-			const decision = await discovery.discover(cmd.question, cmd.route);
+			const prior = view.turns.at(-1);
+			const decision = await discovery.discover(
+				cmd.question,
+				cmd.route,
+				prior?.state === "completed" ? prior.assistance : undefined,
+			);
 			if (!alive.current) return;
 			if (decision.delivered) setQuestion("");
 			if (decision.handled) return;

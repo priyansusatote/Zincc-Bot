@@ -1,6 +1,6 @@
 # Zincc
 
-Try **[Chat](http://127.0.0.1:8080/workbench/)** with automatic app discovery enabled. Ask “What's the weather right now in Rajkot?”, “Which tools can you access?” or “Search the web for Typesense hybrid search”. App requests can open a matched action or a multi-step review. Public queries can leave the device. [Routing, privacy and recovery](docs/modules/workbench.md#automatic-routing)
+Try **[Chat](http://127.0.0.1:8080/workbench/)** with automatic app discovery enabled. Ask “What's the weather right now in Rajkot?”, “Which tools can you access?” or “Search the web for Typesense hybrid search”. After a weather answer, try “in Delhi” in the same chat to check another city. App requests can open a matched action or a multi-step review. Public queries can leave the device. [Routing, privacy and recovery](docs/modules/workbench.md#automatic-routing)
 
 In **[Agent inbox](http://127.0.0.1:8080/workbench/) → Plan actions**, enter a goal such as “Find recent solar research and news, then draft a Slack update.” Review the plan, adjust destinations, and approve each prepared group of calls. Once queued, the approved group continues on the server. Reopen **Plan actions → Resume a plan** for results and dependent steps. **Private memory → Search by meaning** finds saved notes through the local embedding worker. [Guide](docs/modules/workbench.md#plan-actions) · [Synthetic example](docs/design/action-plan.png) · [Retrieval evaluation](docs/research/typesense.md)
 

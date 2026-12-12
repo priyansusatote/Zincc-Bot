@@ -1,5 +1,9 @@
 # Zincc status
 
+## Chat weather follow-ups · 12 December 2026
+
+**Completed locally.** Chat routes short location changes using a minimal prior-mode hint and rechecks the preceding completed turn against saved history. On the installed workbench “what's the weather currently at pune” followed by “in delhi” returned two distinct Open-Meteo readings. Reopening the same chat and asking “what about Mumbai?” produced a third. Frontend build and all 45 Edge checks passed. The focused Java suite passed 11 checks with one AG-UI test skipped. This covers Chat weather continuity, not arbitrary tool transfer across conversations. [Learning note](learning-notes/098-weather-follow-ups.md)
+
 ## Chat routing and durable approvals · 12 December 2026
 
 **Completed for the local batch.** Ordinary chat and native agent conversations can discover app actions and plans. Inventory reads configuration. Direct city weather, parallel public research, independent planning and critique, eligible agent team selection, progress replay and quiet tab revalidation share the existing workspace. Approved groups continue in Temporal. The encrypted checkpoint includes remaining dependent tasks. [Guide](modules/workbench.md#automatic-routing) · [Decision](architecture-decisions/0035-assistance-and-durable-plans.md) · [Chat learning note](learning-notes/096-chat-routing.md) · [Recovery learning note](learning-notes/097-tool-recovery.md)

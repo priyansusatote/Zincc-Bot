@@ -127,7 +127,11 @@ export function useDiscoveredApps(
 		}
 	}
 
-	async function discover(question: string, route: string) {
+	async function discover(
+		question: string,
+		route: string,
+		prior?: string | null,
+	) {
 		let assistance: string | undefined;
 		let handled = true;
 		let delivered = false;
@@ -159,6 +163,8 @@ export function useDiscoveredApps(
 				body: {
 					question,
 					route,
+					previousAssistance:
+						!card && prior === "weather" ? "weather" : undefined,
 					previousTarget: card?.kind === "github" ? card.target.id : undefined,
 				},
 			});

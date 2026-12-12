@@ -20,6 +20,24 @@ final class CurrentWeather {
 	private static final Pattern CITY = Pattern.compile(
 			"(?iu)^(?:(?:what(?:'s| is)|how(?:'s| is)|show(?: me)?|get|check|tell me|give me|please|the|today'?s?|current|live|right now)\\s+)*(?:weather|temperature)(?:\\s+(?:right now|now|today|like|currently|in|for|at))*\\s+([\\p{L}][\\p{L}.' -]{1,55}?)(?:\\s+(?:right now|now|today|please|currently))*[?.!]*$");
 
+	// A location fragment is meaningful only immediately after a weather turn.
+	private static final Pattern FOLLOW_UP = Pattern.compile(
+			"(?iu)^(?:(?:and|what about|how about|same|now)\\s+(?:(?:in|at|for)\\s+)?|(?:in|at|for)\\s+)([\\p{L}][\\p{L}.' -]{1,55}?)(?:\\s+(?:please|right now|currently|instead|now|today))*[?!.]*$");
+
+	static String city(String question, String previousAssistance) {
+		var explicit = city(question);
+		if (!explicit.isEmpty() || !"weather".equals(previousAssistance) || question.length() > 128)
+			return explicit;
+		var match = FOLLOW_UP.matcher(question.strip());
+		if (!match.matches())
+			return "";
+		String place = match.group(1).strip();
+		if (place.matches(
+				"(?iu).*\\b(?:this|that|it|what|about|why|how|please|english|hindi|gujarati|marathi|spanish|french|german|celsius|fahrenheit|degrees|kelvin|detail|brief|table|json|code|python|mail|inbox|calendar|slack|compare|humidity|rain|wind|tonight|week|yours|same|write|show|explain|check|at|to)\\b.*"))
+			return "";
+		return city("weather in " + place);
+	}
+
 	static String city(String question) {
 		var q = question.strip().replace('’', '\'');
 		if (q.length() > 128 || q.matches("(?is).*\\b(?:send|post|share|email|password|token|secret)\\b.*"))
