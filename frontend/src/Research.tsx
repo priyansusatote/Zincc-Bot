@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import "./workspace-tools.css";
 import { ToolLauncher } from "./ToolLauncher";
 import { client, type Session } from "./client";
 import type { components } from "./generated/api";
@@ -18,6 +19,9 @@ export function Research({
 	onSelectCitation?: (url: string, quote: string) => void;
 	initialQuery?: string;
 }) {
+	const [saved, collect] = useState<
+		components["schemas"]["ResearchAnswer"]["citations"]
+	>([]);
 	const [query, setQuery] = useState(initialQuery);
 	const [fresh, setFresh] = useState(false);
 	const [result, setResult] =
@@ -85,7 +89,61 @@ export function Research({
 		}
 	}
 	return (
-		<section aria-label="Research sources">
+		<section aria-label="Research sources" className="research-desk">
+			<header className="library-row">
+				<div>
+					<strong>Source collection</strong>
+					<small>
+						{saved.length} saved in this tab · cleared when you leave
+					</small>
+				</div>
+				<button
+					type="button"
+					disabled={!saved.length}
+					onClick={() => {
+						const link = document.createElement("a");
+						link.href = URL.createObjectURL(
+							new Blob(
+								[
+									saved
+										.map((item, i) =>
+											[
+												i + 1 + ". " + item.title,
+												item.quote,
+												item.finalUrl,
+												item.observedAt,
+											].join("\n"),
+										)
+										.join("\n\n"),
+								],
+								{ type: "text/plain" },
+							),
+						);
+						link.download = "zincc-sources.txt";
+						link.click();
+						setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+					}}
+				>
+					Export sources
+				</button>
+			</header>
+			{!!saved.length && (
+				<details>
+					<summary>Review saved passages</summary>
+					{saved.map((e) => (
+						<article key={e.finalUrl}>
+							<strong>{e.title}</strong>
+							<blockquote>{e.quote}</blockquote>
+							<button
+								type="button"
+								onClick={() => collect(saved.filter((item) => item !== e))}
+							>
+								Remove passage
+							</button>
+						</article>
+					))}
+				</details>
+			)}
 			<ToolLauncher
 				session={session}
 				workspace={workspace}
@@ -157,6 +215,18 @@ export function Research({
 									</>
 								)}
 							</figcaption>
+							<button
+								type="button"
+								disabled={
+									saved.some((s) => s.finalUrl === e.finalUrl) ||
+									saved.length >= 30
+								}
+								onClick={() => collect([...saved, e])}
+							>
+								{saved.some((s) => s.finalUrl === e.finalUrl)
+									? "Saved"
+									: "Save passage"}
+							</button>
 							{onSelectCitation && (
 								<button
 									type="button"

@@ -227,7 +227,7 @@ export default function AgentInbox({
 	}
 	async function submit() {
 		if (!agent || !draft || pending.current || !canSubmit) return;
-		if (draft.mode === "catalog") {
+		if (draft.mode === "catalog" || draft.mode === "plan") {
 			if (manageApps) setMatch(true);
 			return;
 		}
@@ -417,6 +417,7 @@ export default function AgentInbox({
 								route={agent.route}
 								initial={draft.goal}
 								match={match}
+								plan={match && draft.mode === "plan"}
 								onClose={() => setMatch(false)}
 							/>
 						)}
@@ -551,6 +552,7 @@ export default function AgentInbox({
 						{appTarget === agent.id && apps.output}
 					</div>
 					<Recall
+						session={session}
 						key={agent.id}
 						workspace={workspace}
 						goal={draft.goal}
@@ -617,6 +619,7 @@ export default function AgentInbox({
 								<option value="auto-team">Auto team</option>
 								{manageApps && <option value="apps">Connected apps</option>}
 								{manageApps && <option value="catalog">Tool library</option>}
+								{manageApps && <option value="plan">Plan actions</option>}
 								<option value="list">List tasks</option>
 								<option value="recall">Recall memory locally</option>
 							</select>
@@ -664,12 +667,17 @@ export default function AgentInbox({
 										? "Retry"
 										: draft.mode === "apps"
 											? "Run with apps"
-											: draft.mode === "catalog"
-												? "Find action"
-												: "Send"}
+											: draft.mode === "plan"
+												? "Open plan"
+												: draft.mode === "catalog"
+													? "Find action"
+													: "Send"}
 								<ArrowUp size={15} />
 							</button>
 						</footer>
+						{draft.mode === "plan" && (
+							<small>Review a multi-app plan before sending any calls.</small>
+						)}
 						{draft.mode === "catalog" && (
 							<small>
 								Composio ranks your request. {agent.route} can draft inputs. You
@@ -678,8 +686,8 @@ export default function AgentInbox({
 						)}
 						{draft.mode === "auto-team" && (
 							<small>
-								Up to two of your agents on {agent.route} review only this
-								message. {agent.name} combines their answers. Up to three runs,
+								Up to three of your agents on {agent.route} review only this
+								message. {agent.name} combines their answers. Up to four runs,
 								no tools.
 							</small>
 						)}

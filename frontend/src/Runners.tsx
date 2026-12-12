@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import "./workspace-tools.css";
 import { check, client, type Session } from "./client";
 import type { components } from "./generated/api";
 type View = components["schemas"]["RunnerView"];
@@ -64,6 +65,7 @@ export function Runners({ workspace, session }: Props) {
 	const [code, setCode] = useState("");
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
+	const [device, setDevice] = useState("");
 	const [revision, reload] = useState(0);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: refresh after commands
 	useEffect(() => {
@@ -119,7 +121,7 @@ export function Runners({ workspace, session }: Props) {
 		}
 	}
 	return (
-		<section aria-label="Device activity">
+		<section aria-label="Device activity" className="device-desk">
 			{view && (
 				<>
 					<strong>
@@ -141,7 +143,7 @@ export function Runners({ workspace, session }: Props) {
 					</label>
 				</>
 			)}
-			<details open={!view?.devices.length}>
+			<details open={!!code || !view?.devices.length}>
 				<summary>Pair a computer or local AI subscription</summary>
 				<p>
 					On your computer run{" "}
@@ -183,7 +185,7 @@ export function Runners({ workspace, session }: Props) {
 								d[grant as "paint" | "folder" | "browser"]),
 				)
 				.map((d) => (
-					<p key={d.id}>
+					<article key={d.id} data-online={d.online && d.state === "active"}>
 						<strong>Runner {d.id.slice(0, 8)}</strong> · {d.state}
 						{d.state === "active" && (d.online ? " · online" : " · offline")}{" "}
 						{d.state === "active" && (
@@ -249,27 +251,46 @@ export function Runners({ workspace, session }: Props) {
 								Revoke runner
 							</button>
 						)}
+						<button
+							type="button"
+							onClick={() => setDevice(device === d.id ? "" : d.id)}
+						>
+							{device === d.id ? "Show all receipts" : "View receipts"}
+						</button>
+					</article>
+				))}
+			{device && (
+				<header className="library-row">
+					<strong>Receipts for {device.slice(0, 8)}</strong>
+					<button type="button" onClick={() => setDevice("")}>
+						Clear filter
+					</button>
+				</header>
+			)}
+			{device && !view?.jobs.some((j) => j.device === device) && (
+				<small>No recent jobs for this device.</small>
+			)}
+			{Boolean(view?.jobs.length) && <h3>Runner receipts</h3>}
+			{view?.jobs
+				.filter((j) => !device || device === j.device)
+				.map((j) => (
+					<p key={j.id}>
+						Runner {j.device.slice(0, 8)} ·{" "}
+						{j.kind === "paint"
+							? "Paint drawing"
+							: j.kind === "browser"
+								? "Priority review"
+								: "File count"}{" "}
+						· {j.state} {jobGuidance(j)}
+						{j.state === "complete" &&
+							typeof j.result === "number" &&
+							(j.kind === "paint"
+								? " · Saved image verified locally"
+								: j.kind === "browser"
+									? ` · ${["Low", "Normal", "High"][j.result]}`
+									: ` · ${j.result} files`)}
 					</p>
 				))}
-			{Boolean(view?.jobs.length) && <h3>Runner receipts</h3>}
-			{view?.jobs.map((j) => (
-				<p key={j.id}>
-					Runner {j.device.slice(0, 8)} ·{" "}
-					{j.kind === "paint"
-						? "Paint drawing"
-						: j.kind === "browser"
-							? "Priority review"
-							: "File count"}{" "}
-					· {j.state} {jobGuidance(j)}
-					{j.state === "complete" &&
-						typeof j.result === "number" &&
-						(j.kind === "paint"
-							? " · Saved image verified locally"
-							: j.kind === "browser"
-								? ` · ${["Low", "Normal", "High"][j.result]}`
-								: ` · ${j.result} files`)}
-				</p>
-			))}
 		</section>
 	);
 }

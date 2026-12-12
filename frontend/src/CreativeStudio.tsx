@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
+import "./workspace-tools.css";
 import { Eye, SlidersHorizontal } from "lucide-react";
 import type { Session } from "./client";
 import {
@@ -288,6 +289,58 @@ export function CreativeStudio({
 	}
 	return (
 		<section className="creative-studio" aria-label="Creative Studio">
+			{!source.title && !unsaved && (
+				<div className="scene-starts">
+					{(["Slide", "Social", "Scene"] as const).map((type, i) => {
+						const base = example();
+						const title = [
+							"Launch briefing",
+							"Event announcement",
+							"Motion study",
+						][i];
+						const accent = ["#ffc478", "#cbdcff", "#f6a9b8"][i];
+						const template: Source = {
+							...base,
+							title,
+							accent,
+							brand: "",
+							copy: "",
+							background: ["#21233e", "#23403c", "#471b36"][i],
+							layers: base.layers.map((l, k) => ({
+								...l,
+								shape: i === 0 ? l.shape : i === 1 ? "square" : "circle",
+								color: k === 0 ? accent : l.color,
+								x: 80 - k * 12,
+								endY: 22 + k * 26,
+							})),
+						};
+						return (
+							<button
+								key={type}
+								type="button"
+								disabled={!!busy}
+								onClick={() => {
+									edit(template);
+									setFormat(type);
+									setPosition(0);
+								}}
+							>
+								<img
+									alt=""
+									src={
+										"data:image/svg+xml;charset=utf-8," +
+										encodeURIComponent(svg(template, type, 0, 0))
+									}
+								/>
+								<strong>{title}</strong>
+								<small>
+									{type} · {dimensions[type].join(" × ")}
+								</small>
+							</button>
+						);
+					})}
+				</div>
+			)}
 			<div className="studio-library">
 				<label>
 					Project
@@ -617,7 +670,10 @@ export function CreativeStudio({
 										max="1"
 										step=".01"
 										value={position}
-										onChange={(e) => setPosition(Number(e.target.value))}
+										onChange={(e) => {
+											play(false);
+											setPosition(Number(e.target.value));
+										}}
 									/>
 								</label>
 								<label>

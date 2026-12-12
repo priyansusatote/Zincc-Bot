@@ -15,6 +15,16 @@ public final class SandboxBroker {
 	}
 
 	public static Handle knowledge(String image, String operation) throws IOException {
+		if ("memory-embed".equals(operation))
+			return launch(image, false, List.of("--kill-after=2s", "65s", "python", "-I", "-B", "-c",
+					"""
+							import runpy,sys,json
+							batch=json.load(sys.stdin)
+							if not isinstance(batch,list) or not 1<=len(batch)<=65 or any(not isinstance(x,str) or len(x)>2000 for x in batch):
+							    raise ValueError()
+							vectors=runpy.run_path('/app/worker.py')['embed'](batch)
+							json.dump({'vectors':vectors},sys.stdout,allow_nan=False)
+							"""));
 		if (!Set.of("parse", "aggregate", "embed").contains(operation))
 			throw new IllegalArgumentException();
 		return launch(image, false, List.of(operation));
@@ -44,7 +54,7 @@ public final class SandboxBroker {
 				"--user=65532:65532", "--pids-limit=" + (small ? 12 : 48), "--memory=" + memory,
 				"--memory-swap=" + memory, "--cpus=" + (small ? "0.5" : "1"), "--tmpfs",
 				"/tmp:rw,noexec,nosuid,nodev,size=24m", "--log-driver=none"));
-		if (small)
+		if (small || program.getFirst().equals("--kill-after=2s"))
 			args.add("--entrypoint=/usr/bin/timeout");
 		args.add(image);
 		args.addAll(program);

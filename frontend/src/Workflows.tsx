@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import "./workspace-tools.css";
 import { BookingOffers } from "./BookingOffers";
 import { Research } from "./Research";
 import { ArrowLeft, ArrowUpRight, Search } from "lucide-react";
@@ -70,6 +71,7 @@ export function Workflows({
 	const [pending, setPending] = useState(false);
 	const [attempt, newAttempt] = useState(() => crypto.randomUUID());
 	const [retry, setRetry] = useState(0);
+	const [connected, onlyConnected] = useState(false);
 	const [queue, setQueue] = useState("recent");
 	const [focus, setFocus] = useState("");
 	const params = { path: { workspaceId: workspace } };
@@ -115,10 +117,18 @@ export function Workflows({
 	}, [workspace, retry]);
 	const pack = view?.catalog.find((p) => p.id === selected);
 	const matches =
-		view?.catalog.filter((p) =>
-			(p.name + " " + p.description)
-				.toLowerCase()
-				.includes(filter.trim().toLowerCase()),
+		view?.catalog.filter(
+			(p) =>
+				(!connected || !!view.providers[p.id]) &&
+				(
+					p.name +
+					" " +
+					p.description +
+					" " +
+					(view.providers[p.id]?.label ?? "")
+				)
+					.toLowerCase()
+					.includes(filter.trim().toLowerCase()),
 		) ?? [];
 	function choosePack(id: string, caseId = "") {
 		select(id);
@@ -277,17 +287,39 @@ export function Workflows({
 								))}
 						</section>
 					)}
-					<h3>Start a workflow</h3>
+					<header className="library-row">
+						<div>
+							<strong>Start a workflow</strong>
+							<small>
+								{matches.length} available · {view.cases.length} recent cases
+							</small>
+						</div>
+						<button
+							type="button"
+							aria-pressed={connected}
+							onClick={() => onlyConnected(!connected)}
+						>
+							Connected destinations
+						</button>
+					</header>
 					<div className="workflow-choices">
 						{matches.map((p) => (
 							<button
 								type="button"
 								data-workflow={p.id}
+								aria-label={p.name}
+								aria-describedby={
+									"description-" + p.id + " destination-" + p.id
+								}
 								key={p.id}
 								onClick={() => choosePack(p.id)}
 							>
 								<strong>{p.name}</strong>
-								<span>{p.description}</span>
+								<span id={"description-" + p.id}>{p.description}</span>
+								<small id={"destination-" + p.id}>
+									{view.providers[p.id]?.label ?? "Workspace"} ·{" "}
+									{view.cases.filter((c) => c.pack === p.id).length} cases
+								</small>
 								<ArrowUpRight size={15} />
 							</button>
 						))}

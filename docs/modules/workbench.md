@@ -1,5 +1,18 @@
 # Web workbench
 
+## Plan actions
+
+1. In **Agent inbox** select **Plan actions**, type a goal and select **Open plan**. You can also open **Find a tool → Plan actions**. **Create plan** sends the goal to the selected route for decomposition. **Plan manually** lets you choose individual tasks.
+2. Inspect up to four steps. Choose Composio for app actions, a Context.dev source for public search, or a registered MCP server for an exact action name. For independent actions you can approve the group together. Mark **Pause before this action** whenever an earlier outcome should affect the next step.
+3. **Prepare actions** sends the active tasks to discovery and can use the model to draft arguments. Check each tool, edit its JSON and choose **Review calls**. For private apps, finish the necessary link under **Browse apps**. Switching tabs inside the library preserves the plan.
+4. **Approve and run** submits only the reviewed group, in order. Stay in the dialog. Previously completed actions remain completed on interruption. If an outcome is uncertain, inspect **Activity** and the external destination before trying again. There is no automatic replay or rollback.
+5. At a pause, inspect the receipts and results. For a dependent Composio task, **Use an earlier result** inserts an editable excerpt for the drafting route. Remove private details before preparing the next action. Check all drafted arguments again. **Prepare combined brief** collects excerpts for review. **Summarize excerpts** uses the last receipt's single explanation allowance.
+6. Closing the library or leaving the workspace clears the plan and results. Only submitted-call metadata persists. [Example review](../design/action-plan.png)
+
+## Local memory search
+
+Write your question in the composer. Open **Private memory** and choose **Search by meaning**. The browser sends the draft to the Zincc backend. The local worker embeds your question and current notes with networking disabled. If unavailable, Zincc labels the keyword fallback. Inserting a note creates a reviewable draft. External model use still depends on the selected task and route.
+
 ## Tool library
 
 1. In **Agent inbox**, choose **Tool library** in the composer. Describe the goal and app, then choose **Find action**. Only this request goes to Composio for discovery. For an available public or linked action, your chosen route may receive the request and selected input schema to draft inputs. Use **Other matches** for alternatives. An uppercase action identifier such as `HACKERNEWS_GET_TOP_STORIES` skips ranking.
@@ -14,10 +27,11 @@ Use **Remember** or **Evaluate or remember** on a completed run to write a priva
 
 ### Workspace controls
 
-- **Documents & dashboards** can rank chart groups by absolute value and search source rows. The saved report governs totals and CSV export.
-- **Creative Studio** has three art directions and a timed preview with pause. Playing starts at the beginning.
-- **My devices** filters online devices by browser, folder or Paint capability. Expand pairing for setup.
-- **Workflow packs** filters the recent queue by state, reference, summary or pack ID. Select a case to continue.
+- **Public web research** can save up to 30 passages from multiple queries. Export sources as text before leaving the view.
+- **Documents & dashboards** can filter library cards by filename, open a PDF and rank chart groups by absolute value and search source rows. The saved report governs totals and CSV export.
+- **Creative Studio** has editable slide, social and motion starters, three art directions and a timed preview with pause. Playing starts at the beginning.
+- **My devices** groups receipts by device on request and filters online devices by browser, folder or Paint capability. Expand pairing for setup.
+- **Workflow packs** can isolate packs with connected destinations and filters the recent queue by state, reference, summary or pack ID. Select a case to continue.
 
 ## Agent inbox
 
@@ -26,7 +40,7 @@ Use **Remember** or **Evaluate or remember** on a completed run to write a priva
 3. The conversation shows your latest 20 runs for this agent. Conversation turns share a bounded history within your account, workspace and agent version. To include material from another run explicitly, choose **Quote reply** or **Pass to**. The quoted result appears in the recipient’s editor. Check its contents and mode, add your instructions and send. The complete goal must fit in 2,000 characters.
 4. Drafts survive switching agents and opening other tools within the mounted workspace. Reloading the browser or switching workspaces clears drafts. Accepted runs remain on the server. If delivery is uncertain, **Retry** reuses the original request ID.
 5. **Review pending action** opens the oldest decision for that agent, even if newer tasks have displaced it from the conversation. The existing review screen handles approval, cancellation and receipt checks.
-6. Select **Auto team** to send only your current message to up to two of your own agents on the same route. The lead combines their independent reviews. You need at least one eligible reviewer and quota for the lead and each reviewer. Use **Agents and runs** to choose reviewers manually.
+6. Select **Auto team** to send only your current message to up to three of your own agents on the same route. The lead combines their independent reviews. You need at least one eligible reviewer and quota for the lead and each reviewer. Use **Agents and runs** to choose reviewers manually.
 7. Expand **Activity** to inspect a recorded run. The newest active run streams updates. Older runs show a snapshot on demand. A completed team or task action shows applicable execution checks. Times are relative to the first event. Pre-V23 runs without recorded events have no trace.
 8. Select **Connected apps** and ask for recent commits or an inbox summary. Shortcuts fill the editor. **Run with apps** performs discovery and may ask you to select an account. This direct request uses your connections and the agent’s model route for interpretation. Its result card is temporary. An issue draft still needs approval. App data never automatically enters conversation context.
 

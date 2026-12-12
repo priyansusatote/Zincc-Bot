@@ -2067,6 +2067,14 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/agents/memory/search": {
+      "post":{
+        "operationId":"semanticMemory",
+        "parameters":[{"name":"workspaceId","in":"path","required":true,"schema":{"type":"string","format":"uuid"}}],
+        "requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}}}},
+        "responses":{"200":{"description":"Private memory matches","content":{"application/json":{"schema":{"type":"object","required":["method","notes"],"properties":{"method":{"type":"string"},"notes":{"type":"array","items":{"$ref":"#/components/schemas/MemoryNote"}}}}}}}}
+      }
+    },
     "/api/workspaces/{workspaceId}/agents/memory": {
       "get": {
         "operationId": "recallMemory",
@@ -4832,6 +4840,7 @@
               "unlink",
               "preview",
               "execute",
+              "plan",
               "explain",
               "draft"
             ]
@@ -4892,6 +4901,8 @@
       "ToolReply": {
         "type": "object",
         "properties": {
+          "servers":{"type":"array","items":{"type":"string"}},
+          "steps":{"type":"array","items":{"type":"object","required":["task","source","dependent"],"properties":{"task":{"type":"string"},"source":{"type":"string"},"dependent":{"type":"boolean"}}}},
           "links": {
             "type": "array",
             "items": {

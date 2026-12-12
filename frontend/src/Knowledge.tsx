@@ -1,5 +1,6 @@
 /** biome-ignore-all lint/suspicious/noArrayIndexKey: PDF page fragments and table columns use immutable source positions. */
 import { useEffect, useState } from "react";
+import "./workspace-tools.css";
 import { ApiError, check, client, type Session } from "./client";
 import type { components } from "./generated/api";
 
@@ -30,6 +31,7 @@ function requestError(error: unknown) {
 }
 
 export function Knowledge({ workspace, session, onAsk }: Auth & AskProps) {
+	const [filterFiles, filter] = useState("");
 	const [documents, setDocuments] = useState<Doc[]>([]);
 	const [selected, setSelected] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -71,7 +73,53 @@ export function Knowledge({ workspace, session, onAsk }: Auth & AskProps) {
 	}
 	const doc = documents.find((item) => item.id === selected);
 	return (
-		<section aria-label="Private documents">
+		<section aria-label="Private documents" className="file-desk">
+			<header className="library-row">
+				<div>
+					<strong>Document library</strong>
+					<small>
+						{documents.filter((d) => d.state === "ready").length} ready ·{" "}
+						{documents.length} files
+					</small>
+				</div>
+				<button type="button" disabled={busy} onClick={() => void act(refresh)}>
+					Refresh library
+				</button>
+			</header>
+			{!doc && documents.length > 0 && (
+				<>
+					<input
+						type="search"
+						aria-label="Search PDF library"
+						placeholder="Filter by file name…"
+						value={filterFiles}
+						onChange={(e) => filter(e.target.value)}
+					/>
+					<div className="file-list">
+						{documents
+							.filter((d) =>
+								d.name.toLowerCase().includes(filterFiles.trim().toLowerCase()),
+							)
+							.slice(0, 12)
+							.map((d) => (
+								<button
+									type="button"
+									key={d.id}
+									onClick={() => setSelected(d.id)}
+								>
+									<small>PDF · {d.state}</small>
+									<strong>{d.name}</strong>
+									<span>{d.pages ?? 0} pages</span>
+								</button>
+							))}
+					</div>
+				</>
+			)}
+			{doc && (
+				<button type="button" onClick={() => setSelected("")}>
+					← All documents
+				</button>
+			)}
 			<form
 				onSubmit={(event) => {
 					event.preventDefault();
@@ -447,6 +495,13 @@ function DocumentPanel({
 								</a>
 							</p>
 							<Chart report={report} />
+							<div className="library-row">
+								<strong>{report.rows.length} rows</strong>
+								<span>
+									{report.groups.length} groups · {report.missing} missing
+									values
+								</span>
+							</div>
 							<label>
 								Find source rows
 								<input

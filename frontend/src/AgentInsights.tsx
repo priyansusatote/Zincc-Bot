@@ -5,24 +5,51 @@ type S = components["schemas"];
 type Props = { session: Session; workspace: string; run: S["AgentRun"] };
 const memory = "/api/workspaces/{workspaceId}/agents/memory";
 export function Recall({
+	session,
 	workspace,
 	goal,
 	disabled,
 	insert,
 }: {
 	workspace: string;
+	session: Session;
 	goal: string;
 	disabled: boolean;
 	insert: (fact: string) => void;
 }) {
 	const [notes, set] = useState<S["MemoryNote"][]>([]);
 	const [error, fail] = useState("");
+	const [method, mark] = useState("");
 	const [busy, lock] = useState(false);
-	async function recall() {
+	async function recall(semantic = false) {
+		if (busy) return;
 		lock(true);
+		mark("");
 		fail("");
 		set([]);
 		try {
+			if (semantic) {
+				const r = await client.POST(
+					"/api/workspaces/{workspaceId}/agents/memory/search",
+					{
+						params: { path: { workspaceId: workspace } },
+						body: { query: goal },
+						headers: { [session.csrfHeader]: session.csrfToken },
+					},
+				);
+				check(r.response);
+				if (!r.data) throw Error();
+				set(r.data.notes);
+				mark(
+					r.data.method === "hybrid"
+						? "Local semantic + keyword matches"
+						: r.data.method === "empty"
+							? "No saved notes"
+							: "Worker unavailable · keyword results",
+				);
+				if (!r.data.notes.length) fail("No matching notes.");
+				return;
+			}
 			const r = await client.GET(memory, {
 				params: { path: { workspaceId: workspace } },
 			});
@@ -59,10 +86,17 @@ export function Recall({
 		>
 			<summary>Private memory</summary>
 			<small>
-				Ranked against your draft on this device. Adding a note switches to a
-				one-off task. Review before sending.
+				Search by meaning uses your draft and notes in the local worker. Adding
+				a note prepares a one-off draft.
 			</small>
-			{busy ? "Loading…" : error}
+			<button
+				type="button"
+				disabled={busy || !goal.trim() || goal.length > 2000}
+				onClick={() => void recall(true)}
+			>
+				Search by meaning
+			</button>
+			<small role="status">{busy ? "Searching…" : method + " " + error}</small>
 			{notes.map((n) => (
 				<button
 					key={n.id}

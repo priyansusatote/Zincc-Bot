@@ -801,6 +801,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/agents/memory/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["semanticMemory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/agents/memory": {
         parameters: {
             query?: never;
@@ -2460,7 +2476,7 @@ export interface components {
         };
         ToolCommand: {
             /** @enum {string} */
-            operation: "status" | "search" | "browse" | "inspect" | "connect" | "verify" | "unlink" | "preview" | "execute" | "explain" | "draft";
+            operation: "status" | "search" | "browse" | "inspect" | "connect" | "verify" | "unlink" | "preview" | "execute" | "plan" | "explain" | "draft";
             query?: string;
             app?: string;
             slug?: string;
@@ -2477,6 +2493,12 @@ export interface components {
             publicTool: boolean;
         };
         ToolReply: {
+            servers?: string[];
+            steps?: {
+                task: string;
+                source: string;
+                dependent: boolean;
+            }[];
             links?: string[];
             composio?: boolean;
             context?: boolean;
@@ -4363,6 +4385,37 @@ export interface operations {
                     "application/json": {
                         /** Format: uuid */
                         id: string;
+                    };
+                };
+            };
+        };
+    };
+    semanticMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    query: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Private memory matches */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        method: string;
+                        notes: components["schemas"]["MemoryNote"][];
                     };
                 };
             };

@@ -197,6 +197,27 @@ class AgentHarnessTest {
 	}
 
 	@Test
+	void threeSpecialistsReceiveDistinctAssignmentsAndJoin() {
+		for (var name : List.of("analyst", "architect", "tester"))
+			store.save(s, UUID.randomUUID(), new Definition(name, name, "model", false, false, null, 0));
+		var id = store.start(s, agent, new Start(UUID.randomUUID(), "review architecture", "auto-team", 1));
+		var children = store.scoped(s, () -> store.teams.members(id));
+		assertThat(children).hasSize(3);
+		var route = models.routes().getFirst();
+		when(models.text(eq("model"), anyString()))
+			.thenReturn(Mono.just(new ModelGateway.Result(route, "Checked", null, "stop")));
+		for (var child : children) {
+			assertThat(tick(id)).isEqualTo("joining");
+			assertThat(tick(child.childId())).isEqualTo("completed");
+			store.dispatched(new Work(workspace, owner, child.childId()));
+		}
+		assertThat(tick(id)).isEqualTo("completed");
+		verify(models).text(eq("model"), contains("validation plan"));
+		verify(models, times(4)).text(eq("model"), anyString());
+		store.dispatched(new Work(workspace, owner, id));
+	}
+
+	@Test
 	void semanticJudgeRequiresVerbatimEvidenceAndMemoryRanksTopics() {
 		var output = json.createObjectNode()
 			.put("verdict", "partial")
@@ -563,7 +584,15 @@ class AgentHarnessTest {
 				assertThat(future.get()).extracting(AgentMemory.Note::fact).containsExactly("USD");
 		}
 		assertThat(mem.loads.sum() - before).isOne();
+		var worker = mock(io.zincc.knowledge.KnowledgeWorker.class);
+		var local = java.util.Optional.of(worker);
+		when(worker.embedNotes(anyList())).thenReturn(new double[][] { { 1, 0 }, { 1, 0 } });
+		assertThat(mem.related(s, "billing unit", local).notes()).extracting(AgentMemory.Note::fact)
+			.containsExactly("USD");
+		assertThat(mem.related(s, "currency", java.util.Optional.empty()).method()).isEqualTo("keyword");
 		var foreign = new Scope(workspace, other);
+		assertThat(mem.related(foreign, "billing unit", local).notes()).isEmpty();
+		verify(worker, times(1)).embedNotes(anyList());
 		assertThat(mem.recall(foreign, "currency")).isEmpty();
 		assertThatThrownBy(() -> mem.edit(foreign, new AgentMemory.Edit(UUID.randomUUID(), "x", "y", source, 0)))
 			.hasMessageContaining("404");

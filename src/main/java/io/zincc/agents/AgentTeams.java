@@ -88,7 +88,7 @@ final class AgentTeams {
 							ORDER BY ts_rank(to_tsvector('simple',v.name || ' ' || v.instructions),plainto_tsquery('simple',?)) DESC,
 							(SELECT count(*) FROM (SELECT DISTINCT word FROM regexp_split_to_table(lower(?),'[^[:alnum:]]+') word
 							WHERE length(word)>3 AND strpos(lower(v.name || ' ' || v.instructions),word)>0) matched) DESC,
-							a.id LIMIT 2
+							a.id LIMIT 3
 							""",
 					(rs, n) -> new Candidate(rs.getObject(1, UUID.class), rs.getInt(2)), lead,
 					leadAccess.version().route(), req.goal(), req.goal());

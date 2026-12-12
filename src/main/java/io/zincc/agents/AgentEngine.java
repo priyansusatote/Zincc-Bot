@@ -95,9 +95,16 @@ class AgentEngine implements AgentWorkflow.Steps {
 			if (parent.mode().equals("auto-team")) {
 				var members = store.teams.members(parent.id());
 				if (members.size() > 1)
-					lens = members.getFirst().childId().equals(id)
-							? "Propose the strongest solution with supporting facts."
-							: "Independently stress-test assumptions and identify missing evidence.";
+					lens = switch (members.stream()
+						.filter(m -> m.childId().equals(id))
+						.findFirst()
+						.orElseThrow()
+						.slot()) {
+						case 1 -> "Propose the strongest solution with supporting facts.";
+						case 2 -> "Independently stress-test assumptions and identify missing evidence.";
+						default ->
+							"Design a practical validation plan with measurable acceptance criteria and failure cases.";
+					};
 			}
 			return new Stage(r, a, "opinion", r.steps() + 1, lens);
 		}

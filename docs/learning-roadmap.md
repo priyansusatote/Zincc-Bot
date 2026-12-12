@@ -296,3 +296,11 @@ Implemented and locally evaluated in the tool library batch on 12 December 2026
 - [Context.dev](learning-notes/088-research-mcp.md) covers MCP initialization, transport limits and protocol errors.
 - [Agent improvements](learning-notes/089-memory-team-evaluation.md) cover lexical memory, two-reviewer coordination and evidence-checked model judging.
 - [Workspace controls](learning-notes/090-workspace-controls.md) cover derived state, animation timing and capability filters.
+
+Implemented and locally evaluated in the reviewed action planning batch on 12 December 2026
+
+- [Action plans](learning-notes/091-action-plans.md) cover dependencies, one-time claims and partial failure.
+- [Semantic memory](learning-notes/092-semantic-memory.md) covers local embeddings, similarity, revision checks and keyword fallback. [Typesense](research/typesense.md) was studied and deferred.
+- [MCP registration](learning-notes/093-mcp-registration.md) covers operator trust, pagination and protocol isolation.
+- [Three-reviewer teams](learning-notes/094-review-teams.md) cover quotas and join barriers.
+- [Workspace journeys](learning-notes/095-workspace-journeys.md) cover state-derived controls and accessible names.

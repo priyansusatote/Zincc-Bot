@@ -15,7 +15,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 @Component
 @Profile("knowledge")
-class KnowledgeWorker {
+public class KnowledgeWorker {
 
 	static final int INPUT_LIMIT = 8 * 1024 * 1024;
 	static final String EMBEDDING_REVISION = "all-MiniLM-L6-v2@1110a243fdf4706b3f48f1d95db1a4f5529b4d41:quint8:256:mean-l2";
@@ -37,7 +37,7 @@ class KnowledgeWorker {
 
 	enum Operation {
 
-		PARSE("parse"), EMBED("embed"), AGGREGATE("aggregate");
+		PARSE("parse"), EMBED("embed"), MEMORY("memory-embed"), AGGREGATE("aggregate");
 
 		final String command;
 
@@ -45,6 +45,29 @@ class KnowledgeWorker {
 			this.command = command;
 		}
 
+	}
+
+	public double[][] embedNotes(java.util.List<String> input) {
+		var result = run(Operation.MEMORY, json.writeValueAsBytes(input)).path("vectors");
+		if (!result.isArray() || result.size() != input.size())
+			throw unavailable();
+		var matrix = new double[input.size()][384];
+		for (int i = 0; i < input.size(); i++) {
+			var row = result.get(i);
+			if (!row.isArray() || row.size() != 384)
+				throw unavailable();
+			double norm = 0;
+			for (int j = 0; j < 384; j++) {
+				if (!row.get(j).isNumber())
+					throw unavailable();
+				var x = row.get(j).asDouble();
+				norm += x * x;
+				matrix[i][j] = x;
+			}
+			if (!Double.isFinite(norm) || Math.abs(norm - 1) > 0.001)
+				throw unavailable();
+		}
+		return matrix;
 	}
 
 	String revision() {

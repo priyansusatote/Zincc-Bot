@@ -49,6 +49,56 @@ final class AgentMemory {
 		});
 	}
 
+	record Recall(String method, List<Note> notes) {
+	}
+
+	Recall related(Scope scope, String query, java.util.Optional<io.zincc.knowledge.KnowledgeWorker> worker) {
+		if (!text(query, 2000))
+			throw bad();
+		List<Note> notes = recall(scope, "");
+		if (notes.isEmpty())
+			return new Recall("empty", notes);
+		if (worker.isEmpty())
+			return new Recall("keyword", recall(scope, query));
+		var texts = new ArrayList<String>();
+		texts.add(query);
+		for (var note : notes)
+			texts.add(note.topic + " " + note.fact);
+		double[][] vectors;
+		try {
+			vectors = worker.get().embedNotes(texts);
+		}
+		catch (org.springframework.web.server.ResponseStatusException unavailable) {
+			return new Recall("keyword", recall(scope, query));
+		}
+		var ranked = hybrid(notes, query, vectors);
+		// Inference runs outside the transaction. Never serve a stale revision after it.
+		if (!notes.equals(recall(scope, "")))
+			throw conflict();
+		return new Recall("hybrid", ranked);
+	}
+
+	static List<Note> hybrid(List<Note> notes, String query, double[][] vectors) {
+		record Hit(Note note, double score) {
+		}
+		var hits = new ArrayList<Hit>();
+		var words = terms(query);
+		for (int i = 0; i < notes.size(); i++) {
+			double cosine = 0;
+			for (int j = 0; j < vectors[0].length; j++)
+				cosine += vectors[0][j] * vectors[i + 1][j];
+			var note = notes.get(i);
+			int lexical = score(words, note);
+			if (lexical > 0 || cosine >= 0.32)
+				hits.add(new Hit(note, cosine + 0.4 * lexical / (lexical + 6.0)));
+		}
+		return hits.stream()
+			.sorted(Comparator.comparingDouble(Hit::score).reversed().thenComparing(h -> h.note.topic))
+			.limit(8)
+			.map(Hit::note)
+			.toList();
+	}
+
 	private static final Set<String> STOP = Set.of("a", "an", "to", "in", "on", "the", "is", "are", "my", "and", "for",
 			"can", "do", "does", "how", "what", "with", "you", "please", "remember", "we", "about", "our", "me", "of",
 			"should", "did", "this", "from", "use");

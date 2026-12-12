@@ -9,6 +9,7 @@ export function ToolLauncher(props: {
 	initial?: string;
 	research?: boolean;
 	match?: boolean;
+	plan?: boolean;
 	onClose?: () => void;
 }) {
 	const [open, set] = useState(false);

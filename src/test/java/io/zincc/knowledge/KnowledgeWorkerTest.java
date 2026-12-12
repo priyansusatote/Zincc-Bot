@@ -17,6 +17,19 @@ class KnowledgeWorkerTest {
 	private final KnowledgeWorker worker = new KnowledgeWorker(System.getenv("ZINCC_KNOWLEDGE_TEST_IMAGE"), json);
 
 	@Test
+	void memoryBatchRanksParaphraseWithoutKeywordOverlap() {
+		var vectors = worker.embedNotes(java.util.List.of("repair my automobile", "Get the car fixed by the mechanic",
+				"The accounting report is due Friday"));
+		assertThat(vectors.length).isEqualTo(3);
+		double car = 0, report = 0;
+		for (int i = 0; i < 384; i++) {
+			car += vectors[0][i] * vectors[1][i];
+			report += vectors[0][i] * vectors[2][i];
+		}
+		assertThat(car).isGreaterThan(0.32).isGreaterThan(report);
+	}
+
+	@Test
 	void parserAndLocalEmbeddingsRankAnUnseenParaphrase() throws Exception {
 		var pdf = worker.run(PARSE, Files.readAllBytes(Path.of("target/p4-invoices.pdf")));
 		assertThat(pdf.path("error").isMissingNode()).as("Worker result: %s", pdf.path("error")).isTrue();

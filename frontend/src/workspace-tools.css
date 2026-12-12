@@ -1,0 +1,22 @@
+.tool-view .library-row {display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:12px;margin:0 0 20px}
+.tool-view .library-row strong {font-size:18px;font-weight:600;letter-spacing:-.03em}
+.tool-view .library-row small {display:block;color:var(--muted);margin-top:5px}
+.tool-view .library-row button[aria-pressed=true]{background:var(--action);color:var(--action-ink)}
+.tool-view :is(.file-list,.scene-starts){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(174px,100%),1fr));gap:12px;margin:14px 0 24px}
+.stage .tool-view :is(.file-list,.scene-starts) button {padding:12px;display:grid;gap:6px;justify-items:start;align-content:start;text-align:left;min-width:0;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);overflow-wrap:anywhere;white-space:normal}
+.stage .tool-view :is(.file-list,.scene-starts) button:hover {background:var(--inset);border-color:var(--action)}
+.scene-starts img {object-fit:cover;border-radius:8px;width:100%;aspect-ratio:1.8;margin-bottom:6px}
+.stage .tool-view .file-list small {padding:4px 7px;border-radius:6px;background:var(--inset);font-size:11px;color:var(--mint)}
+.stage .tool-view .file-desk>form:first-of-type {padding:22px;border:1px dashed var(--control-border);background:var(--bg);border-radius:16px}
+.tool-view .research-desk>form {display:grid;gap:14px;margin-top:22px}
+.tool-view .research-desk>form button {justify-self:start}
+.tool-view .research-desk figure {margin:18px 0;border-radius:14px;box-shadow:inset 3px 0 var(--action);padding:16px 22px;background:var(--bg);overflow-wrap:anywhere}
+.research-desk blockquote {margin:0 0 14px;font-size:16px;line-height:1.6}
+.research-desk figcaption {font-size:12px;margin-bottom:12px}
+.stage .device-desk>article {display:flex;align-items:center;flex-wrap:wrap;gap:10px;background:var(--bg);padding:18px;margin:16px 0;border-radius:14px;font-size:14px;line-height:1.6}
+.device-desk>article>strong:before {display:inline-block;content:"";width:9px;height:9px;background:var(--muted);border-radius:50%;margin-right:9px}
+.device-desk>article[data-online=true]>strong:before {background:#229873}
+.device-desk>article>span {flex-basis:100%;color:var(--muted)}
+.stage .workflow-choices button small {font-size:12px;color:var(--mint);grid-column:1}
+.stage .workflow-choices button {border-radius:16px;min-height:136px}
+@media(max-width:600px){.tool-view .scene-starts{display:flex;overflow:auto;scroll-snap-type:x mandatory}.tool-view .scene-starts button{flex:0 0 74%;scroll-snap-align:start}}

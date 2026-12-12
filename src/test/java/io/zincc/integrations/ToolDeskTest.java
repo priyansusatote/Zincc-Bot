@@ -18,6 +18,18 @@ class ToolDeskTest {
 	final JsonMapper json = new JsonMapper();
 
 	@Test
+	void plannerCannotSpecifyAnExecutionOrInventSources() {
+		var plan = json.readTree(
+				"""
+						{"steps":[{"task":"find grant papers","source":"scholar-search","dependent":false},{"task":"prepare a Slack draft","source":"apps","dependent":true}]}
+						""");
+		assertThat(steps(plan)).hasSize(2);
+		for (var invalid : List.of(plan.toString().replace("false", "true"), plan.toString().replace("apps", "unknown"),
+				"{\"steps\":[]}"))
+			assertThatThrownBy(() -> steps(json.readTree(invalid))).hasMessageContaining("502");
+	}
+
+	@Test
 	void validateSchemaAndProtocol() {
 		var schema = json.readTree("{\"properties\":{\"name\":{\"type\":\"string\"}},\"required\":[\"name\"]}");
 		validate(schema, json.readTree("{\"name\":\"ok\"}"));

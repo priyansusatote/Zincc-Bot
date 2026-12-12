@@ -24,7 +24,11 @@ class AgentApi {
 
 	private final RunTrace trace;
 
-	AgentApi(SessionPrincipal principals, AgentStore store, AgentRuntime runtime, AgentEngine engine) {
+	private final java.util.Optional<io.zincc.knowledge.KnowledgeWorker> embeddings;
+
+	AgentApi(SessionPrincipal principals, AgentStore store, AgentRuntime runtime, AgentEngine engine,
+			java.util.Optional<io.zincc.knowledge.KnowledgeWorker> embeddings) {
+		this.embeddings = embeddings;
 		this.principals = principals;
 		this.store = store;
 		this.runtime = runtime;
@@ -121,6 +125,15 @@ class AgentApi {
 	Map<String, UUID> team(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace, @PathVariable UUID id,
 			@RequestBody AgentTeams.Request command) {
 		return Map.of("id", store.teams.start(scope(user, workspace), id, command));
+	}
+
+	record Search(String query) {
+	}
+
+	@PostMapping("/memory/search")
+	AgentMemory.Recall related(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace,
+			@RequestBody Search request) {
+		return store.memory.related(scope(user, workspace), request.query(), embeddings);
 	}
 
 	@GetMapping("/memory")

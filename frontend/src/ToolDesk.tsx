@@ -2,6 +2,8 @@ import { useState, useEffect, useRef } from "react";
 import { client, check, ApiError, type Session } from "./client";
 import type { components } from "./generated/api";
 import { AnswerText } from "./AnswerText";
+import { lazy, Suspense } from "react";
+const ActionPlan = lazy(() => import("./ActionPlan"));
 import "./tool-desk.css";
 
 type S = components["schemas"];
@@ -15,6 +17,7 @@ type Props = {
 	initial?: string;
 	research?: boolean;
 	match?: boolean;
+	plan?: boolean;
 	close: () => void;
 };
 const researchTools = [
@@ -177,6 +180,7 @@ export default function ToolDesk({
 	initial = "",
 	research = false,
 	match,
+	plan,
 	close,
 }: Props) {
 	const modal = useRef<HTMLDialogElement>(null);
@@ -184,7 +188,10 @@ export default function ToolDesk({
 	const [goal, setGoal] = useState(initial);
 	const [query, setQuery] = useState("");
 	const [app, setApp] = useState("");
-	const [mode, setMode] = useState(research ? "research" : "find");
+	const [mode, setMode] = useState(
+		plan ? "plan" : research ? "research" : "find",
+	);
+	const [keepPlan, preserve] = useState(!!plan);
 	const [matches, show] = useState<Reply>();
 	const [spec, select] = useState<Reply>();
 	const [args, edit] = useState("{}");
@@ -201,6 +208,7 @@ export default function ToolDesk({
 	const canPlan = !!tool && (tool.publicTool || linked);
 	const target = { app: tool?.app, slug: tool?.slug };
 	async function request(body: Command) {
+		abort.current?.signal.throwIfAborted();
 		const r = await client.POST(
 			"/api/workspaces/{workspaceId}/integrations/tools",
 			{
@@ -251,7 +259,7 @@ export default function ToolDesk({
 		dialog?.showModal();
 		void work("Checking connections", async () => {
 			const current = await statusCheck();
-			if (match && current.composio) await rank(current);
+			if (match && !plan && current.composio) await rank(current);
 		});
 		return () => {
 			abort.current?.abort();
@@ -270,6 +278,7 @@ export default function ToolDesk({
 	function change(next: string) {
 		reset();
 		setMode(next);
+		if (next === "plan") preserve(true);
 		show(undefined);
 		setQuery("");
 		setApp("");
@@ -315,7 +324,7 @@ export default function ToolDesk({
 				app: t.app,
 				slug: t.slug,
 			});
-			edit(pretty(r.arguments ?? "{}"));
+			edit(r.arguments ?? "{}");
 		}
 	}
 	function browse(id: string, term: string, cursor?: string) {
@@ -336,7 +345,7 @@ export default function ToolDesk({
 		});
 	}
 	function find() {
-		if (mode === "browse") {
+		if (mode === "browse" || mode.startsWith("mcp.")) {
 			browse(app, query);
 			return;
 		}
@@ -358,7 +367,13 @@ export default function ToolDesk({
 			<header>
 				<div>
 					<small>Zincc / {route ?? "Workspace"}</small>
-					<h2>{research ? "Research sources" : "Tool library"}</h2>
+					<h2>
+						{research
+							? "Research sources"
+							: mode === "plan"
+								? "Plan actions"
+								: "Tool library"}
+					</h2>
 				</div>
 				<button type="button" onClick={close}>
 					Close
@@ -372,7 +387,9 @@ export default function ToolDesk({
 								? [["research", "Context.dev MCP"]]
 								: [
 										["find", "Match a task"],
+										...(route ? [["plan", "Plan actions"]] : []),
 										["browse", "Browse apps"],
+										...(status.servers ?? []).map((id) => [id, id]),
 										["research", "Context.dev MCP"],
 										["links", "Activity"],
 									]
@@ -384,6 +401,7 @@ export default function ToolDesk({
 									onClick={() => {
 										change(id);
 										if (id === "browse") browse("", "");
+										if (id.startsWith("mcp.")) browse(id, "");
 										if (id === "links")
 											void work("Refreshing", async () => {
 												await statusCheck();
@@ -394,7 +412,7 @@ export default function ToolDesk({
 								</button>
 							))}
 						</nav>
-						{mode === "links" ? (
+						{mode === "plan" ? null : mode === "links" ? (
 							<>
 								<h3>Account links & pending consent</h3>
 								{!status.links?.length && (
@@ -469,7 +487,7 @@ export default function ToolDesk({
 							</>
 						) : (
 							<>
-								{app && (
+								{app && !mode.startsWith("mcp.") && (
 									<button type="button" onClick={() => browse("", "")}>
 										← All apps · {app}
 									</button>
@@ -518,13 +536,14 @@ export default function ToolDesk({
 									className="primary"
 									type="button"
 									disabled={
-										!status.composio || (mode === "find" && !goal.trim())
+										(!status.composio && !mode.startsWith("mcp.")) ||
+										(mode === "find" && !goal.trim())
 									}
 									onClick={find}
 								>
 									{mode === "find" ? "Find best action" : "Search"}
 								</button>
-								{!busy && !status.composio && (
+								{!busy && !status.composio && !mode.startsWith("mcp.") && (
 									<p>Composio is disabled in this profile.</p>
 								)}
 								{matches && (
@@ -633,11 +652,13 @@ export default function ToolDesk({
 								<h3>Review this call</h3>
 								<p>
 									{tool.publicTool
-										? "Hosted tool"
+										? tool.app.startsWith("mcp.")
+											? tool.app
+											: "Hosted tool"
 										: "Linked " + tool.app + " account"}{" "}
 									· {review.action}
 								</p>
-								<pre>{pretty(review.arguments ?? "")}</pre>
+								<pre>{review.arguments}</pre>
 								<p>
 									This may change external data or consume credits. Approval
 									expires in five minutes.
@@ -779,6 +800,19 @@ export default function ToolDesk({
 							</>
 						)}
 					</>
+				)}
+				{route && keepPlan && (
+					<div hidden={mode !== "plan" || !!spec}>
+						<Suspense fallback="Opening planner…">
+							<ActionPlan
+								route={route}
+								initial={goal}
+								request={request}
+								work={work}
+								status={status}
+							/>
+						</Suspense>
+					</div>
 				)}
 			</fieldset>
 			{busy && <p role="status">{busy}…</p>}

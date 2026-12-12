@@ -1,0 +1,21 @@
+.action-plan {display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.action-plan header {display:flex;align-items:baseline;justify-content:space-between}
+.action-plan progress {appearance:none;width:100%;height:4px;border:none;border-radius:12px;overflow:hidden;background:var(--line)}
+.action-plan progress::-webkit-progress-bar {background:var(--line)}
+.action-plan progress::-webkit-progress-value {background:var(--action);transition:width .25s}
+.action-plan ol {margin:0;padding:0;list-style:none;counter-reset:steps}
+.action-plan li {position:relative;border-bottom:1px solid var(--line);padding:18px 0 18px 40px;counter-increment:steps;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.action-plan li::before {position:absolute;top:18px;left:0;content:counter(steps, decimal-leading-zero);background:var(--inset);color:var(--ink);border-radius:50%;font-size:12px;font-weight:650;width:30px;height:30px;display:grid;place-items:center}
+.action-plan li[data-ready=true]::before {content:"✓";background:var(--action);color:var(--action-ink)}
+.action-plan li label {display:flex;align-items:center;font-size:13px;font-weight:450}
+.action-plan select {width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line);padding:9px;border-radius:10px}
+.tool-desk .action-plan input[type=checkbox] {width:auto;accent-color:var(--action)}
+.tool-desk .action-plan button {margin:0}
+.action-plan details {overflow-wrap:anywhere}
+.action-plan textarea {min-width:0;resize:vertical}
+.tool-desk .action-plan li pre {min-width:0;resize:none;margin:0;background:var(--bg);font:13px/1.55 ui-monospace,monospace}
+.tool-desk .action-plan li strong:first-letter{text-transform:uppercase}
+.tool-desk .action-plan li{padding-block:12px}
+.tool-desk .action-plan li:before{top:12px}
+.tool-desk .action-plan .primary {width:100%;text-align:center;padding:12px}
+.action-plan [role=status] {position:sticky;bottom:0;z-index:1}

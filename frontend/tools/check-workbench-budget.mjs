@@ -33,18 +33,36 @@ await check(
 	60,
 	false,
 );
+const plan = manifest["src/ActionPlan.tsx"];
+if (startup.has(plan.file)) throw Error("Action planner must stay lazy");
+await check("On-demand action planner (gzip)", [plan.file], 4);
+await check(
+	"Workspace JavaScript excluding on-demand planner (gzip)",
+	assets.filter((s) => s.endsWith(".js") && s !== plan.file),
+	224,
+);
 await check(
 	"All JavaScript (gzip)",
 	assets.filter((s) => s.endsWith(".js")),
-	220,
+	228,
 );
 const css = assets.filter((s) => s.endsWith(".css"));
-const toolStyles = manifest["src/ToolDesk.tsx"].css ?? [];
-await check("On-demand tool library CSS (gzip)", toolStyles, 1.5);
+const toolStyles = [
+	...(manifest["src/ToolDesk.tsx"].css ?? []),
+	...(plan.css ?? []),
+];
+await check("On-demand tool library CSS (gzip)", toolStyles, 2.25);
+const workspaceCss = css.filter((s) => s.includes("workspace-tools"));
+await check("On-demand workspace control styles", workspaceCss, 1.5);
 const inboxCss = manifest["src/AgentInbox.tsx"].css ?? [];
 await check(
 	"Base stylesheets (gzip)",
-	css.filter((s) => !inboxCss.includes(s) && !toolStyles.includes(s)),
+	css.filter(
+		(s) =>
+			!inboxCss.includes(s) &&
+			!toolStyles.includes(s) &&
+			!workspaceCss.includes(s),
+	),
 	12,
 );
 await check("On-demand agent inbox CSS (gzip)", inboxCss, 2.5);

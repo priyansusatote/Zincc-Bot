@@ -118,14 +118,29 @@ test("agent context, reviewer timeline and app reads stay separate", async ({
 	);
 	await page.getByLabel("Message agent").fill("Trial");
 	await page.getByText("Private memory", { exact: true }).click();
-	const firstNote = page.locator(".recall-drawer button").first();
+	const firstNote = page
+		.locator(".recall-drawer button")
+		.filter({ hasText: "Four weeks" })
+		.first();
 	await expect(firstNote).toContainText("Four weeks");
+	await page.route(root + "/agents/memory/search", (r) =>
+		r.fulfill({
+			json: {
+				method: "hybrid",
+				notes: [{ id: "test", topic: "Duration", fact: "Four weeks" }],
+			},
+		}),
+	);
+	await page.getByRole("button", { name: "Search by meaning" }).click();
+	await expect(
+		page.getByText("Local semantic + keyword matches"),
+	).toBeVisible();
 	await firstNote.click();
 	await expect(mode).toHaveValue("model");
 	await expect(page.getByLabel("Message agent")).toHaveValue(/Four weeks/);
 	await page.getByLabel("Message agent").fill("");
 	await mode.selectOption("auto-team");
-	await expect(page.getByText(/Up to two of your agents/)).toBeVisible();
+	await expect(page.getByText(/Up to three of your agents/)).toBeVisible();
 	await mode.selectOption("apps");
 	await page.route(root + "/integrations/chat-discovery", (r) =>
 		r.fulfill({
@@ -181,6 +196,111 @@ test("agent context, reviewer timeline and app reads stay separate", async ({
 			.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
 	).toBe(true);
 });
+
+for (const fail of [false, true])
+	test(
+		"reviewed multi-app plan " +
+			(fail ? "stops on uncertain call" : "pauses before dependent task"),
+		async ({ page }, info) => {
+			await ready(page, [first]);
+			const root = "**/api/workspaces/" + first.workspaceId;
+			const agent = { id: "a", name: "Chief", route: "desk", version: 1 };
+			await page.route(root + "/conversations", (r) =>
+				r.fulfill({
+					json: { threads: [], routes: ["desk"], agentsEnabled: true },
+				}),
+			);
+			await page.route(root + "/agents/inbox**", (r) =>
+				r.fulfill({ json: { agents: [agent], selected: "a", runs: [] } }),
+			);
+			const sent: string[] = [];
+			const draft: string[] = [];
+			const item = {
+				app: "slack",
+				slug: "SLACK_DRAFT",
+				name: "Create draft",
+				publicTool: false,
+			};
+			await page.route(root + "/integrations/tools", (r) => {
+				const b = r.request().postDataJSON();
+				if (b.operation === "execute") {
+					sent.push(b.slug);
+					if (fail) return r.fulfill({ status: 502 });
+				}
+				if (b.operation === "draft") draft.push(b.arguments ?? "");
+				if (b.operation === "search") expect(b.query).toBe("Slack draft");
+				const responses: Record<string, unknown> = {
+					status: { context: true, composio: true, links: ["slack"] },
+					plan: {
+						steps: [
+							{ task: "solar panels", source: "web-search", dependent: false },
+							{
+								task: "solar panels",
+								source: "scholar-search",
+								dependent: false,
+							},
+							{ task: "Slack draft", source: "apps", dependent: true },
+						],
+					},
+					search: { items: [item] },
+					inspect: {
+						tool:
+							b.app === "context.dev"
+								? { app: b.app, slug: b.slug, name: b.slug, publicTool: true }
+								: item,
+						schema: { properties: { query: { type: "string" } } },
+					},
+					draft: { arguments: '{"query":"summary"}' },
+					preview: { ticket: b.slug, action: b.slug, arguments: b.arguments },
+					execute: { receipt: b.ticket, result: "test evidence" },
+				};
+				return r.fulfill({ json: responses[b.operation] });
+			});
+			await page.goto("/workbench/");
+			const click = (name: string) =>
+				page.getByRole("button", { name, exact: true }).click();
+			await click("Agent inbox");
+			await page
+				.getByLabel("Message agent")
+				.fill("Research solar panels and draft an update");
+			await page.getByLabel("Agent task mode").selectOption("plan");
+			await click("Open plan");
+			await click("Create plan");
+			await click("Prepare actions");
+			await click("Review calls");
+			await expect(page.getByText("Approve and run 2 calls")).toBeVisible();
+			expect(sent).toEqual([]);
+			await click("Activity");
+			await click("Plan actions");
+			await page.screenshot({ path: info.outputPath("plan.png") });
+			await click("Approve and run 2 calls");
+			if (fail) {
+				await expect(page.getByText("Plan stopped")).toBeVisible();
+				expect(sent).toEqual(["web-search"]);
+				await expect(
+					page.getByRole("button", { name: /Approve and run/ }),
+				).toHaveCount(0);
+				return;
+			}
+			await expect(page.getByText("Use an earlier result")).toBeVisible();
+			expect(sent).toEqual(["web-search", "scholar-search"]);
+			expect(draft).toEqual([]);
+			await page.getByText("Use an earlier result").click();
+			await click("Insert web-search");
+			await page.getByLabel(/Review excerpt for desk/).fill("edited excerpt");
+			await click("Prepare actions");
+			await click("Review calls");
+			await click("Approve and run 1 call");
+			await expect(page.getByText("Plan completed")).toBeVisible();
+			expect(draft).toEqual(["edited excerpt"]);
+			expect(sent).toEqual(["web-search", "scholar-search", "SLACK_DRAFT"]);
+			await page.setViewportSize({ width: 390, height: 810 });
+			const dialog = page.getByRole("dialog", { name: "Tool library" });
+			expect(
+				await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+			).toBe(true);
+		},
+	);
 
 test("ranked tool discovery drafts only the top schema and waits for explicit approval", async ({
 	page,
@@ -1853,6 +1973,15 @@ test("workbench resolves presets and shows public source coverage", async ({
 	await expect(
 		page.getByText("Read 1 of 4 discovered pages. Attempted 3."),
 	).toBeVisible();
+	await page.getByRole("button", { name: "Save passage" }).click();
+	const download = page.waitForEvent("download");
+	await page.getByRole("button", { name: "Export sources" }).click();
+	expect((await download).suggestedFilename()).toBe("zincc-sources.txt");
+	await page.getByText("Review saved passages").click();
+	await page.getByRole("button", { name: "Remove passage" }).click();
+	await expect(
+		page.getByRole("button", { name: "Export sources" }),
+	).toBeDisabled();
 	await expect(page.getByRole("link", { name: "Earth" })).toHaveAttribute(
 		"href",
 		"https://en.wikipedia.org/wiki/Earth",
@@ -2129,6 +2258,9 @@ test("workflow extraction preserves a date the model cannot fill and explains a 
 		.fill("unavailable workflow");
 	await expect(page.getByText("No matching workflows.")).toBeVisible();
 	await page.getByRole("searchbox", { name: "Find a workflow" }).fill("Sales");
+	await page.getByRole("button", { name: "Connected destinations" }).click();
+	await expect(page.getByText("No matching workflows.")).toBeVisible();
+	await page.getByRole("button", { name: "Connected destinations" }).click();
 	await page.getByRole("button", { name: "Sales", exact: true }).click();
 	await page.getByLabel("Follow-up date").fill("2027-01-01");
 	await page.getByText("Draft fields from a brief", { exact: true }).click();

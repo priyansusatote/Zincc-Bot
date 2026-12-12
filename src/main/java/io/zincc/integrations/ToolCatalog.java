@@ -109,6 +109,17 @@ class ToolCatalog {
 	}
 
 	Page browse(String app, String query, String cursor) {
+		if (app.startsWith("mcp.")) {
+			var server = transport.server(app);
+			var rows = new ArrayList<Item>();
+			for (var t : new ContextTools(transport, server).tools()) {
+				var item = mcpSpec(server, t).tool();
+				if ((item.name + " " + item.slug + " " + item.description).toLowerCase(Locale.ROOT)
+					.contains(query.toLowerCase(Locale.ROOT)))
+					rows.add(item);
+			}
+			return new Page(rows, "", rows.size());
+		}
 		if (!transport.enabled(false))
 			throw conflict("Composio unavailable");
 		String params = "?limit=12" + (query.isBlank() ? "" : "&search=" + encode(query))
@@ -177,7 +188,23 @@ class ToolCatalog {
 				shortText(str(n, "description"), 300), n.path("no_auth").asBoolean(false));
 	}
 
+	private Spec mcpSpec(ToolTransport.Server s, JsonNode tool) {
+		var slug = str(tool, "name");
+		return new Spec(new Item(s.app(), slug, tool.path("title").asString(slug),
+				shortText(str(tool, "description"), 300), true), tool.path("inputSchema"), "2025-11-25 · " + s.url());
+	}
+
 	Spec spec(String app, String action) {
+		if (app.startsWith("mcp.")) {
+			var server = transport.server(app);
+			if (!server.tools().contains(action))
+				throw missing();
+			for (var t : new ContextTools(transport, server).tools()) {
+				if (action.equals(str(t, "name")))
+					return mcpSpec(server, t);
+			}
+			throw unavailable();
+		}
 		boolean mcp = "context.dev".equals(app);
 		if (!transport.enabled(mcp))
 			throw conflict("Provider disabled");
@@ -232,6 +259,8 @@ class ToolCatalog {
 	}
 
 	JsonNode execute(Item tool, Link link, JsonNode args) {
+		if (tool.app.startsWith("mcp."))
+			return new ContextTools(transport, transport.server(tool.app)).call(tool.slug, args);
 		if (tool.app.equals("context.dev"))
 			return new ContextTools(transport).call(tool.slug, args);
 		if (tool.publicTool)

@@ -1,5 +1,17 @@
 # Zincc status
 
+## Reviewed multi-app plans and hybrid memory · 12 December 2026
+
+**Completed locally for this authorized batch.** The agent composer now supports plans of up to four actions. The browser runs each reviewed group in order and pauses at dependencies. Operator-approved MCP servers are scoped to one workspace. Semantic note search uses the pinned local worker, with keyword fallback. Automatic teams can assign three distinct reviewers. The five workspace screens add source export, PDF navigation, scene starters, device-specific receipts and workflow destination filters. [Guide](modules/workbench.md#plan-actions) · [Preview](design/action-plan.png) · [Decision](architecture-decisions/0034-action-plans-and-local-recall.md)
+
+**Verification.** Java ran 364 tests with 354 passing, 10 skipped and zero failures. Edge passed 42 scenarios, including a lost response, a redacted dependency handoff and source export. Type checks, lint, contract generation, packaging, migration validation and local health checks passed. The initial JavaScript budget remains 95 KiB compressed, with 94.3 KiB measured. The aggregate budget increased from 220 to 228 KiB for the additional on-demand UI. The measured total was 224.7 KiB including a 3.0 KiB planner. All five installed workspace screens opened and an unsaved motion starter rendered.
+
+**Live results.** A free model selected the correct two sources and exact Hacker News action. The test normalized inputs and reviewed both before submitting. The installed workbench completed a Composio public top-stories call and Context.dev web search with two receipts. Separately the existing GitHub connector returned a successful read of pull requests from the authorized test repository. No external business records were modified. A six-query comparison used four temporary private notes, removed afterward. [Retrieval results and Typesense decision](research/typesense.md)
+
+**Limits and pending work.** The plan coordinator requires the open browser. Partial successes are not undone. A new provider account or a new live write still needs separate consent. Custom MCP registration passed against a loopback HTTP fixture, with no new remote servers configured. The three-reviewer path used controlled model replies. Accuracy improvements beyond the small local retrieval sample are unproven. Hosted deployments, unattended generic actions and server-side recovery of the entire plan remain unqualified.
+
+[Action plans](learning-notes/091-action-plans.md) · [Memory](learning-notes/092-semantic-memory.md) · [MCP](learning-notes/093-mcp-registration.md) · [Teams](learning-notes/094-review-teams.md) · [Workspace controls](learning-notes/095-workspace-journeys.md)
+
 ## Tool library, memory and workspace controls · 12 December 2026
 
 **Authorized batch.** Expand the generic connector path, Context.dev research, user-controlled long-term memory, reviewer coordination and answer evaluation. Improve the five named work areas. Preserve local-only mode, narrow existing connectors, explicit consent and server-side dispatch. [Guide](modules/workbench.md#tool-library) · [Decision](architecture-decisions/0033-lazy-tool-routing.md) · [Research and references](research/tool-library.md) · [Synthetic screenshot](design/tool-preview.png)

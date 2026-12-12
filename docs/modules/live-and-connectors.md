@@ -1,8 +1,22 @@
 # Live actions, connectors, plugins, and automations
 
+## Operator MCP registration
+
+An operator can supply `ZINCC_MCP_SERVERS` as a JSON array and restart the service. Each server belongs to exactly one workspace, with a unique lowercase identifier, endpoint and allowed tool names. Example for a loopback test server
+
+```json
+[{"id":"catalog","workspace":"00000000-0000-4000-8000-000000000001","url":"http://127.0.0.1:9000/mcp","tools":["lookup"]}]
+```
+
+Replace the example workspace and URL with the intended registration. If needed provide the service's bearer token through `ZINCC_MCP_CATALOG_TOKEN` on the backend. No token is required for a trusted unauthenticated local server. Never include credentials in URLs. The identifier must match `[a-z][a-z0-9_]{0,30}`. Use only service accounts whose allowed operations can be shared with every member of that workspace. Rotate the token or remove the registration and restart to change access.
+
+Open **Tool library → mcp.catalog** to list tools, or use the exact action in a manual plan. The adapter supports up to 12 registrations, 100 allowed tools per registration and eight pages of discovery. It uses HTTP JSON-RPC with the 2025-11-25 protocol, and handles bounded JSON replies or simple finite SSE bodies. It does not provide stdio installation, OAuth negotiation or persistent streaming. External servers require HTTPS. In local-only mode use only a trusted literal 127.0.0.1 endpoint that independently enforces offline processing. [MCP transports](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports) · [Tool listing](https://modelcontextprotocol.io/specification/2025-11-25/server/tools)
+
+**Plan actions** adds a plan operation to the same API. It proposes tasks and dependency pauses. Browser dispatch uses the same individual preview and execute commands, with no model access to tokens or tickets. [User flow](workbench.md#plan-actions)
+
 **12 December 2026 · Local implementation.** [Tool library](workbench.md#tool-library) adds dynamic catalog calls alongside existing typed connections. [ADR 0033](../architecture-decisions/0033-lazy-tool-routing.md) describes the dispatch boundary. The `agents` and `oidc` profiles require migrations through V25. Set `COMPOSIO_API_KEY` and/or `CONTEXT_DEV_API_KEY` server-side. The local-only flag disables both. Tool metadata, session management and session execution need project permissions. Provider consent, scopes and account availability vary by action. The catalog does not confer access.
 
-POST `/api/workspaces/{workspaceId}/integrations/tools` requires authentication, workspace membership and CSRF. Use status, search, browse, inspect, connect, verify, unlink, draft, preview, execute and explain as documented in the OpenAPI contract. The limits are eight concurrent requests per process, 120 previews per caller/workspace per rolling hour, 16,000 input characters for arguments and 32,000 response characters plus truncation marker. Ordinary forms cover the first ten supported scalar fields. The server checks required and top-level argument types and rejects credential-shaped keys recursively. Provider validation handles deeper constraints. This is a synchronous JSON integration. Async jobs, uploads, arbitrary MCP hosts and unattended generic dispatch remain outside this path.
+POST `/api/workspaces/{workspaceId}/integrations/tools` requires authentication, workspace membership and CSRF. Use status, search, browse, inspect, connect, verify, unlink, draft, preview, execute and explain as documented in the OpenAPI contract. The limits are eight concurrent requests per process, 120 previews per caller/workspace per rolling hour, 16,000 input characters for arguments and 32,000 response characters plus truncation marker. Ordinary forms cover the first ten supported scalar fields. The server checks required and top-level argument types and rejects credential-shaped keys recursively. Provider validation handles deeper constraints. This is a synchronous JSON integration. Async jobs, uploads, user-supplied MCP URLs and unattended generic dispatch remain outside this path.
 
 **P5 implementation.** Read the [local connections and routines guide](phase-five-integrations.md) for the verified slice and OAuth setup. The following sections describe the broader product design.
 

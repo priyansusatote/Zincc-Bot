@@ -37,5 +37,6 @@ The table tracks adoption by component. Initial research was completed on 14 Nov
 | [0031](0031-morning-agent.md) | Bind morning reviews to approved sources and a model route | Adopted in the local workbench |
 | [0032](0032-agent-continuity.md) | Pin conversation history, bound review teams and replay scoped events | Adopted in the local workbench |
 | [0033](0033-lazy-tool-routing.md) | Retrieve a small tool shortlist and bind each dispatch to a reviewed ticket | Adopted in the local workbench |
+| [0034](0034-action-plans-and-local-recall.md) | Group reviewed calls, scope MCP registrations and rank private notes offline | Adopted in the local workbench |
 
 Future ADRs must state context/problem, decision, alternatives, trade-offs, consequences, and verification. A library name alone is not a design decision.

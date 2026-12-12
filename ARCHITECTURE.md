@@ -1,5 +1,7 @@
 # Zincc architecture
 
+[ADR 0034](docs/architecture-decisions/0034-action-plans-and-local-recall.md) covers the browser's reviewed groups of up to four calls, workspace MCP registrations and hybrid memory retrieval. Each call reuses the V24 ticket boundary. A client plan is transient. Long-running Temporal team runs retain their own lifecycle. AgentEngine can assign proposal, challenge and validation work across three reviewers. Private note retrieval reuses the pinned, offline knowledge image and rechecks the note snapshot after inference.
+
 [ADR 0033](docs/architecture-decisions/0033-lazy-tool-routing.md) covers Tool library discovery, isolated Composio links, Context.dev MCP and V24 single-use dispatch tickets. ToolDesk handles these explicit operations outside the conversation ledger. Raw provider output is transient. V25 records a single explanation claim per completed ticket. Only an explicitly reviewed excerpt may be sent from the result viewer for a tool-free explanation. AgentMemory ranks source-linked notes locally. Automatic review assigns complementary perspectives to two reviewers when available. AgentEngine checks the evidence in optional answer evaluations. None of these signals can grant execution rights.
 
 [ADR 0032](docs/architecture-decisions/0032-agent-continuity.md) describes how the inbox pins conversation context at admission, keeps reviewer assignments tool-free, and streams committed activity. V23 adds bounded history to each run and a row-secured event table. App discovery uses a separate, explicit input path.

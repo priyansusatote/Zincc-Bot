@@ -21,11 +21,68 @@ class ToolTransport {
 
 	private final JsonMapper json;
 
+	record Server(String id, UUID workspace, URI url, Set<String> tools) {
+		Server {
+			if (id == null || !id.matches("[a-z][a-z0-9_]{0,30}") || workspace == null || url == null
+					|| url.getHost() == null || url.getUserInfo() != null || url.getFragment() != null
+					|| url.getQuery() != null
+					|| !(url.getScheme().equals("https")
+							|| url.getScheme().equals("http") && url.getHost().equals("127.0.0.1"))
+					|| tools == null || tools.isEmpty() || tools.size() > 100
+					|| tools.stream().anyMatch(t -> !t.matches("[a-zA-Z0-9_.-]{1,128}")))
+				throw new IllegalArgumentException("Invalid MCP registration");
+			tools = Set.copyOf(tools);
+		}
+
+		String app() {
+			return "mcp." + id;
+		}
+	}
+
+	private final Map<String, Server> configured;
+
 	private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(6)).build();
 
 	ToolTransport(Environment env, JsonMapper json) {
 		this.env = env;
 		this.json = json;
+		try {
+			var registry = new LinkedHashMap<String, Server>();
+			for (var s : json.readValue(env.getProperty("ZINCC_MCP_SERVERS", "[]"), Server[].class)) {
+				if (registry.put(s.app(), s) != null || registry.size() > 12)
+					throw new IllegalArgumentException();
+			}
+			configured = Map.copyOf(registry);
+		}
+		catch (RuntimeException ex) {
+			throw new IllegalArgumentException("Invalid ZINCC_MCP_SERVERS");
+		}
+	}
+
+	List<String> servers(UUID workspace) {
+		return configured.values()
+			.stream()
+			.filter(s -> s.workspace.equals(workspace) && available(s))
+			.map(Server::app)
+			.sorted()
+			.toList();
+	}
+
+	private boolean available(Server s) {
+		return !env.getProperty("zincc.local-only", Boolean.class, false) || s.url.getHost().equals("127.0.0.1");
+	}
+
+	Server server(String app) {
+		var s = configured.get(app);
+		if (s == null || !available(s))
+			throw IntegrationStore.missing();
+		return s;
+	}
+
+	Reply mcp(Server s, Object body, String session) {
+		if (!server(s.app()).equals(s))
+			throw IntegrationStore.missing();
+		return send(true, "POST", "", body, session, s);
 	}
 
 	boolean enabled(boolean mcp) {
@@ -40,7 +97,7 @@ class ToolTransport {
 	}
 
 	JsonNode composio(String method, String path, Object body) {
-		return send(false, method, path, body, null).data();
+		return send(false, method, path, body, null, null).data();
 	}
 
 	JsonNode session(String method, String path, Object body) {
@@ -48,20 +105,23 @@ class ToolTransport {
 	}
 
 	Reply context(Object request, String session) {
-		return send(true, "POST", "/mcp", request, session);
+		return send(true, "POST", "/mcp", request, session, null);
 	}
 
-	private Reply send(boolean mcp, String method, String path, Object body, String session) {
-		if (!enabled(mcp))
+	private Reply send(boolean mcp, String method, String path, Object body, String session, Server server) {
+		if (server == null && !enabled(mcp))
 			throw IntegrationStore.conflict("Hosted provider disabled");
 		try {
 			String host = mcp ? "https://mcp.context.dev" : "https://backend.composio.dev";
-			var req = HttpRequest.newBuilder(URI.create(host + path))
+			var req = HttpRequest.newBuilder(server == null ? URI.create(host + path) : server.url)
 				.timeout(Duration.ofSeconds(35))
 				.header("Content-Type", "application/json");
 			if (mcp) {
-				req.header("Authorization", "Bearer " + env.getRequiredProperty(key(true)))
-					.header("Accept", "application/json, text/event-stream");
+				String token = server == null ? env.getRequiredProperty(key(true)) : env
+					.getProperty("ZINCC_MCP_" + server.id.toUpperCase(Locale.ROOT).replace('-', '_') + "_TOKEN", "");
+				if (!token.isBlank())
+					req.header("Authorization", "Bearer " + token);
+				req.header("Accept", "application/json, text/event-stream");
 				if (session != null) {
 					req.header("MCP-Protocol-Version", "2025-11-25");
 					if (!session.isEmpty())
