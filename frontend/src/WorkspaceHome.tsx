@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Activity, ArrowUpRight, Bot, Inbox } from "lucide-react";
 import { check, client } from "./client";
+import { AgentFace } from "./AgentFace";
 import type { components } from "./generated/api";
 
 type Home = components["schemas"]["WorkspaceHome"];
@@ -148,9 +149,7 @@ export function WorkspaceHome({
 				{value.agents.length ? (
 					value.agents.map((a) => (
 						<button key={a.id} type="button" onClick={() => open({ agent: a })}>
-							<span className="desk-monogram" aria-hidden="true">
-								{Array.from(a.name.trim())[0]?.toUpperCase()}
-							</span>
+							<AgentFace agent={a} />
 							<span>
 								<strong>{a.name}</strong>
 								<small>Version {a.version}</small>

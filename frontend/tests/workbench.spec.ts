@@ -522,7 +522,10 @@ test("agent inbox keeps context explicit, isolates drafts and retries the same a
 	await expect(
 		page.getByRole("heading", { name: "Friday priorities" }),
 	).toBeVisible();
-	await page.screenshot({ path: info.outputPath("agent-inbox.png") });
+	await page.screenshot({
+		path: info.outputPath("agent-inbox.png"),
+		animations: "disabled",
+	});
 	await editor.fill("My private draft");
 	await page.getByRole("button", { name: "Chat", exact: true }).click();
 	await page.getByRole("button", { name: "Agent inbox", exact: true }).click();
@@ -564,7 +567,10 @@ test("agent inbox keeps context explicit, isolates drafts and retries the same a
 			.locator(".agent-dialogue")
 			.evaluate((el) => el.scrollWidth - el.clientWidth),
 	).toBeLessThanOrEqual(1);
-	await page.screenshot({ path: info.outputPath("agent-inbox-phone.png") });
+	await page.screenshot({
+		path: info.outputPath("agent-inbox-phone.png"),
+		animations: "disabled",
+	});
 	await page.getByRole("button", { name: "Back to agents" }).click();
 	await expect(directory).toBeVisible();
 });
@@ -692,7 +698,10 @@ test("workspace starts with current work and opens the exact agent or review", a
 		activityReader.getByRole("button", { name: "Approve exact task" }),
 	).toBeVisible();
 	await activityReader.scrollIntoViewIfNeeded();
-	await page.screenshot({ path: info.outputPath("run-reader.png") });
+	await page.screenshot({
+		path: info.outputPath("run-reader.png"),
+		animations: "disabled",
+	});
 	await page
 		.getByRole("navigation", { name: "Workspace tools" })
 		.getByRole("button", { name: "Chat", exact: true })
@@ -1622,6 +1631,97 @@ test("GitHub saves a preview before dispatch and renders the approved issue rece
 		"href",
 		proposal.url || "https://github.com/demo/test/issues/1",
 	);
+});
+
+test("the question index moves focus and returns to the latest reply without losing a draft", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	const id = "10000000-0000-4000-8000-000000000011";
+	const turns = Array.from({ length: 12 }, (_, i) => ({
+		id: String(i),
+		question: "Question number " + (i + 1),
+		answer: "Test response",
+		state: "completed",
+		route: "desk",
+	}));
+	await page.route("**/conversations", (r) =>
+		r.fulfill({
+			json: { threads: [{ id, title: "Long conversation" }], routes: ["desk"] },
+		}),
+	);
+	await page.route("**/conversations/" + id, (r) =>
+		r.fulfill({ json: { revision: 24, turns } }),
+	);
+	await page.route("**/conversations/*/events?*", (r) =>
+		r.fulfill({ contentType: "text/event-stream", body: "retry: 1500\n\n" }),
+	);
+	await page.goto("/workbench/");
+	await page.locator(".history button").first().click();
+	await page.locator("#chat-message").fill("Next question");
+	await page.getByRole("button", { name: "12 questions" }).click();
+	const picker = page.getByRole("dialog", { name: "Jump to a question" });
+	await picker.getByRole("button", { name: /Question number 2$/ }).click();
+	await expect(picker).toBeHidden();
+	await expect(page.locator(".turn").nth(1)).toBeFocused();
+	await expect(page.locator(".turn").nth(1)).toBeInViewport();
+	await page.getByRole("button", { name: "Latest reply" }).click();
+	await expect(page.locator(".turn").last()).toBeInViewport();
+	await expect(page.locator("#chat-message")).toHaveValue("Next question");
+});
+
+test("motion respects the OS, sound requires consent and chat survives missing WebGL", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	await page.route("**/api/workspaces/*/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: ["local"], presets: {} } }),
+	);
+	await page.addInitScript(() => {
+		Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+			value: () => null,
+		});
+		const create = AudioContext.prototype.createOscillator;
+		AudioContext.prototype.createOscillator = function () {
+			document.body.dataset.notes = String(
+				Number(document.body.dataset.notes || 0) + 1,
+			);
+			return create.call(this);
+		};
+	});
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto("/workbench/");
+	const sound = page.getByRole("button", { name: "Interface sounds" }),
+		motion = page.getByRole("button", { name: "Interface motion" });
+	await expect(page.locator(".sculpture")).toBeAttached();
+	await expect(page.locator(".sculpture")).toHaveCSS("opacity", "0");
+	await page.getByLabel("Message", { exact: true }).fill("Test draft");
+	await expect(sound).toHaveAttribute("aria-pressed", "false");
+	await motion.click();
+	await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
+	await expect(page.locator("body")).not.toHaveAttribute("data-notes", /.+/);
+	await sound.click();
+	await expect(sound).toHaveAttribute("aria-pressed", "true");
+	await expect(page.locator("body")).toHaveAttribute("data-notes", "3");
+	await page.getByRole("button", { name: "Hide sidebar" }).click();
+	await expect(page.locator("body")).toHaveAttribute("data-notes", "4");
+	await expect(page.getByLabel("Message", { exact: true })).toHaveValue(
+		"Test draft",
+	);
+	await page.reload();
+	await expect(motion).toHaveAttribute("aria-pressed", "false");
+	await expect(sound).toHaveAttribute("aria-pressed", "false");
+	await motion.click();
+	await expect(page.locator("html")).toHaveAttribute("data-motion", "on");
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await expect(motion).toBeDisabled();
+	await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
+	await page.setViewportSize({ width: 320, height: 700 });
+	expect(
+		await page.evaluate(
+			() => document.documentElement.scrollWidth <= innerWidth,
+		),
+	).toBeTruthy();
 });
 
 test("workspace navigation keeps the chat draft and fits a phone", async ({
@@ -2858,7 +2958,10 @@ test("connector picker scopes setup and approval copy to the selected app", asyn
 	await expect(page.getByLabel("Public channel ID")).toHaveCount(0);
 	await page.getByRole("radio", { name: /Google Calendar/ }).check();
 	await expect(page.getByLabel("Use sample account")).not.toBeChecked();
-	await page.screenshot({ path: info.outputPath("app-library.png") });
+	await page.screenshot({
+		path: info.outputPath("app-library.png"),
+		animations: "disabled",
+	});
 	await page.getByText("Page sections", { exact: true }).click();
 	await page
 		.getByRole("navigation", { name: "Page sections" })

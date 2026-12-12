@@ -80,22 +80,6 @@
 .agent-inbox nav :is(small, span:last-child) { grid-column: 2/-1; font-size: 12px; }
 .agent-inbox nav [data-review="true"] { color: var(--amber); font-weight: 650; }
 .agent-inbox time { font-size: 11px; color: var(--muted); }
-.agent-face {
-	flex: none;
-	grid-row: 1/3;
-	display: block;
-	width: 36px;
-	aspect-ratio: 1;
-	border-radius: 48% 58% 48% 36%;
-	transform: rotate(-9deg);
-	background: radial-gradient(ellipse 2px 4px at 45% 43%, #23172b 90%, transparent),
-		radial-gradient(ellipse 2px 4px at 67% 43%, #23172b 90%, transparent),
-		linear-gradient(145deg,#e8c7ff,#9270f9);
-}
-.agent-face[data-tone="1"] { filter: hue-rotate(120deg); border-radius: 50%; }
-.agent-face[data-tone="2"] { filter: hue-rotate(265deg); border-radius: 33%; transform: rotate(6deg); }
-.agent-face[data-tone="3"] { filter: hue-rotate(55deg); border-radius: 56% 48% 25% 34%; }
-.agent-face[data-tone="4"] { filter: hue-rotate(205deg); transform: rotate(9deg); }
 .agent-dialogue { background: var(--bg); min-width: 0; }
 .agent-dialogue > header {
 	background: var(--surface);

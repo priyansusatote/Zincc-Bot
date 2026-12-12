@@ -780,16 +780,6 @@ select option {
 .agent-roster button[aria-pressed="true"] {
 	border-color: var(--purple);
 }
-.agent-icon {
-	display: grid;
-	place-items: center;
-	flex: none;
-	background: #6e5e862d;
-	color: var(--purple);
-	width: 35px;
-	height: 35px;
-	border-radius: 11px;
-}
 .agent-caption {
 	min-width: 0;
 }

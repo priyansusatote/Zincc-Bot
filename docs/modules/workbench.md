@@ -1,5 +1,16 @@
 # Web workbench
 
+## Workspace controls and feedback
+
+- Use the orbit button in the top bar to pause motion. Zincc remembers the preference in this browser when storage is available. System reduced motion overrides it. The color scheme follows your device.
+- The speaker button enables short interface tones until you mute them or reload the page. These acknowledge clicks. Look at the receipt for the actual outcome of a tool call. Dictation and read-aloud are separate.
+- Move the pointer over the **New conversation** banner to tilt the 3D surface. Browsers without WebGL 2 show local artwork. There are no external assets or sound downloads.
+- Once Chat has two questions, use **N questions** above the composer to jump to an earlier message. The current draft stays in place. **Latest reply** returns to the end. The list covers loaded turns in this thread only.
+- Agent faces match across saved agents, the roster and the inbox. Different agents can share a face. Check the name and version when delegating.
+- A check mark in the app picker identifies the current choice. **Connected accounts** shows actual access. Selecting an app does not grant it permission.
+
+[Synthetic home](../design/workspace-home.png) · [Phone](../design/home-phone.png) · [Agent conversation](../design/agent-inbox.png) · [App selection](../design/app-library.png) · [Implementation and tests](../learning-notes/099-workbench-feedback.md)
+
 ## Automatic routing
 
 Use **Chat** with **Find apps automatically** on. Try a current city weather question, “Which tools are available here?”, “Search the web for battery recycling research” or “Find my pages in Notion”. Discovery sees the current message and can receive a weather hint from the preceding completed chat turn. After asking “What’s the weather currently at Pune?”, try “in Delhi” or “what about Mumbai?” in the same chat. Each city gets a new lookup. Reopening the thread preserves this context. An unrelated or interrupted turn ends it. The selected model can route to an app, a plan, an independent critique and planner, or a normal response. Turn discovery off for text-only chat. A prompt asking for access lists configured actions and ready sources. Account consent can expire and catalog size is dynamic.

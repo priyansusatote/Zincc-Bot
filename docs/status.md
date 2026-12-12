@@ -1,5 +1,11 @@
 # Zincc status
 
+## Workbench design and interactions · 12 December 2026
+
+**Completed locally.** The authorized frontend batch covers shared controls, chat, agent conversations and runs, connectors, tools, workflows, research, documents, Studio and devices. Added browser-only sound and motion controls, a lazy interactive 3D welcome scene with local fallback, shared agent avatars and question navigation in Chat. No tool grants, routing behavior or provider configuration changed in this batch.
+
+Production build, offline packaging and 47 Edge browser checks passed. The two focused inbox and navigation checks passed three more times each. The signed-in localhost check visited all nine workspace destinations, retained a draft, changed motion settings, checked a phone viewport and forced graphics loss. Screenshots use synthetic data. Physical mobile devices, screen readers and battery impact remain unverified. [Guide](modules/workbench.md#workspace-controls-and-feedback) · [Learning note](learning-notes/099-workbench-feedback.md) · [Decision](architecture-decisions/0036-workbench-feedback.md)
+
 ## Chat weather follow-ups · 12 December 2026
 
 **Completed locally.** Chat routes short location changes using a minimal prior-mode hint and rechecks the preceding completed turn against saved history. On the installed workbench “what's the weather currently at pune” followed by “in delhi” returned two distinct Open-Meteo readings. Reopening the same chat and asking “what about Mumbai?” produced a third. Frontend build and all 45 Edge checks passed. The focused Java suite passed 11 checks with one AG-UI test skipped. This covers Chat weather continuity, not arbitrary tool transfer across conversations. [Learning note](learning-notes/098-weather-follow-ups.md)

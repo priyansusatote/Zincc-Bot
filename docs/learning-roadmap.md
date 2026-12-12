@@ -2,6 +2,7 @@
 
 | Topic | Coverage |
 | --- | --- |
+| Browser rendering, resource lifetime and accessible feedback | Implemented and evaluated locally. [Workbench feedback](learning-notes/099-workbench-feedback.md) |
 | Conversational tool continuity and revision checks | Implemented and evaluated in Chat. [Weather follow-ups](learning-notes/098-weather-follow-ups.md) |
 | Scope-aware routing, parallel planning and tab continuity | Implemented and evaluated locally. [Chat routing](learning-notes/096-chat-routing.md) |
 | Encrypted outbox, Temporal replay and uncertain external effects | Implemented and evaluated with PostgreSQL and two live public reads. [Plan recovery](learning-notes/097-tool-recovery.md) |

@@ -15,6 +15,7 @@ import { needsDecision, RunAnswer, stateLabels } from "./RunAnswer";
 import { RunTimeline } from "./RunTimeline";
 import { useDiscoveredApps } from "./DiscoveredApps";
 import "./agent-inbox.css";
+import { AgentFace } from "./AgentFace";
 import { ToolLauncher } from "./ToolLauncher";
 import { ReviewAnswer, Recall } from "./AgentInsights";
 
@@ -31,12 +32,6 @@ type Props = {
 	manageApps?: () => void;
 	open: (target?: AgentDestination) => void;
 };
-
-function Avatar({ agent }: { agent: Agent }) {
-	const tone =
-		[...agent.id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 5;
-	return <span aria-hidden="true" className="agent-face" data-tone={tone} />;
-}
 
 function sentAt(value?: string | null) {
 	if (!value) return null;
@@ -388,7 +383,7 @@ export default function AgentInbox({
 							aria-current={id === a.id ? "true" : undefined}
 							onClick={() => choose(a)}
 						>
-							<Avatar agent={a} />
+							<AgentFace agent={a} />
 							<strong>{a.name}</strong>
 							{sentAt(a.createdAt)}
 							<small>{a.preview || "Start a conversation"}</small>
@@ -420,7 +415,7 @@ export default function AgentInbox({
 						>
 							<ArrowLeft size={18} />
 						</button>
-						<Avatar agent={agent} />
+						<AgentFace agent={agent} />
 						<div>
 							<h2>{agent.name}</h2>
 							<small>
@@ -474,7 +469,7 @@ export default function AgentInbox({
 								<article key={run.id}>
 									<div className="user-message">{run.goal}</div>
 									<header>
-										<Avatar agent={agent} />
+										<AgentFace agent={agent} />
 										<strong>{agent.name}</strong>
 										<small>v{run.version}</small>
 										{sentAt(run.createdAt)}

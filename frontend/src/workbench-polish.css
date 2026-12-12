@@ -3,48 +3,49 @@
 	--radius-panel: 18px;
 	--radius-control: 10px;
 	--quick: 140ms;
-	--chrome: #15141d;
-	--inset: #292733;
-	--control-border: #696477;
-	--action: #ccbdff;
-	--action-ink: #211337;
-	--purple: #c9b5ff;
-	--soft: #302a40;
-	--mint: #baadf5;
-	--amber: #efbc90;
-	--iris: #a6bdff;
+	--chrome: #111919;
+	--inset: #202c2c;
+	--control-border: #627775;
+	--action: #85efd0;
+	--action-ink: #062c28;
+	--purple: #75e3c8;
+	--soft: #173b35;
+	--mint: #85e5ca;
+	--amber: #ffb778;
+	--iris: #a6c7ff;
 	--review-ink: #ffd4a8;
 	--review-bg: #392c23;
-	--done-ink: #b8e2cf;
-	--done-bg: #22362e;
-	--bg: #18171e;
-	--rail: #16151d;
-	--surface: #201f29;
-	--line: #3c3948;
-	--ink: #f6f3fa;
-	--muted: #b7b2c4;
+	--done-ink: #b8efd8;
+	--done-bg: #17352e;
+	--bg: #0c1314;
+	--surface: #151f20;
+	--line: #2d3c3e;
+	--ink: #f0f6f5;
+	--muted: #abbaBC;
+	--lift: 0 12px 34px -16px #0008;
 }
 @media (prefers-color-scheme: light) {
 	:root {
-		--chrome: #fff;
-		--inset: #f1eff5;
-		--control-border: #9892a4;
-		--action: #5432a3;
+		--chrome: #fcfdfc;
+		--inset: #f1f5f4;
+		--control-border: #8b9d99;
+		--action: #006552;
 		--action-ink: #fff;
-		--soft: #efe9fa;
-		--purple: #6545ab;
-		--mint: #61429d;
-		--amber: #885324;
-		--iris: #405e9c;
+		--soft: #e1f4ed;
+		--purple: #006d59;
+		--mint: #006551;
+		--amber: #974b13;
+		--iris: #375fa1;
 		--review-ink: #79420f;
 		--review-bg: #fff1dd;
-		--done-ink: #235849;
-		--done-bg: #e0f1e9;
-		--bg: #f6f5f8;
+		--done-ink: #195443;
+		--done-bg: #dcf6ec;
+		--bg: #f4f6f5;
 		--surface: #fff;
-		--line: #dfdce5;
-		--ink: #24212c;
-		--muted: #615d6d;
+		--line: #dce4e1;
+		--ink: #112222;
+		--muted: #536663;
+		--lift: 0 12px 35px -16px #16392e29;
 	}
 }
 .appbar {
@@ -161,6 +162,7 @@
 }
 .signin-landscape {
 	background: #151324 url("./assets/zincc-titanium.webp") 79% center / cover;
+	filter: hue-rotate(-88deg);
 }
 .rail .new-chat,
 .action-primary,
@@ -282,20 +284,22 @@ kbd {
 	min-height: clamp(195px, 22vh, 265px);
 	padding: 24px clamp(20px, 3vw, 42px) 42px;
 	border-radius: 20px;
-	background: linear-gradient(90deg,#141221 5%,#141221a6 47%,transparent 68%), url("./assets/zincc-titanium.webp") center / cover;
+	position: relative;
+	overflow: hidden;
+	isolation: isolate;
 	color: #fff;
 	gap: 12px;
 }
 .welcome h2 {
 	max-width: 70%;
 	margin: 0;
-	font-size: clamp(34px, 4.65vw, 70px);
+	font-size: clamp(32px, 5.6cqw, 62px);
 	font-weight: 570;
 	letter-spacing: -.067em;
 	line-height: 1.05;
 }
 .welcome time {
-	color: #ddd4ec;
+	color: #b8ded9;
 	font-size: 12px;
 	font-weight: 550;
 	letter-spacing: .025em;
@@ -307,10 +311,10 @@ kbd {
 	min-height: 36px;
 	border-radius: 20px;
 	color: #fff;
-	background: #282237;
-	border: 1px solid #7a6e91;
+	background: #ffffff12;
+	border: 1px solid #9dd6c06e;
 }
-.welcome .morning-start:hover { background: #48365f; }
+.welcome .morning-start:hover:not(:disabled) { background: #22524e; color: white; }
 .thread.empty:has(.welcome) .compose-area {
 	width: min(calc(100% - 34px), 1046px);
 	margin-top: -24px;
@@ -602,16 +606,6 @@ kbd {
 .agent-roster button[aria-pressed="true"] {
 	background: color-mix(in srgb, var(--mint) 9%, var(--surface));
 	border-color: var(--purple);
-}
-.agent-roster button:nth-child(3n + 2) .agent-icon {
-	color: var(--amber);
-}
-.agent-roster button:nth-child(3n) .agent-icon {
-	color: var(--iris);
-}
-.agent-icon {
-	color: var(--mint);
-	background: color-mix(in srgb, currentColor 12%, var(--surface));
 }
 .run-state::before {
 	content: "";
@@ -1078,28 +1072,24 @@ kbd {
 	.workstation[data-compact="true"] .rail { display: none; }
 }
 .rail {
-	--ink: #f3f0fa;
-	--muted: #aaa4b9;
-	--line: #363340;
-	--inset: #312c3e;
-	--purple: #d1bcff;
-	--mint: #c6b3ef;
-	--amber: #e9bd8f;
-	--iris: #abbeed;
-	--action: #d6c4ff;
-	--action-ink: #261b39;
+	--ink: #f0faf8;
+	--muted: #9bb5af;
+	--line: #2a4240;
+	--inset: #233c38;
+	--purple: #85efce;
+	--mint: #99dfca;
+	--amber: #ffca99;
+	--iris: #aecbf7;
+	--action: #aaf7de;
+	--action-ink: #0b362f;
 	color: var(--ink);
-	background: #18161f;
+	background: linear-gradient(165deg,#142b2a,#0c191c 84%);
+	border-right: 1px solid var(--line);
 }
-.rail .nav-group h2, .history small { color: var(--muted); }
-.rail .nav-group h2 { font-size: 11px; letter-spacing: .07em; text-transform: uppercase; }
-.rail nav button { color: #d3cedf; }
-.rail nav button[aria-current="page"] { box-shadow: none; background: #393046; }
-.rail .new-chat { justify-content: center; min-height: 42px; border-radius: 12px; }
-.brand .mark, .mini-mark {
-	background: linear-gradient(145deg, #e5d8ff 0%, #bb9af4 52%, #9385c5);
-	color: #2a1c38;
-}
+.rail .nav-group h2 { font-size: 10px; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+.rail nav button { color: #d4e4df; }
+.rail nav button[aria-current="page"] { box-shadow: inset 0 0 0 1px #a8ffde24; background: #254942; }
+.rail .new-chat { justify-content: center; min-height: 42px; border-radius: 12px; background: var(--action); color: var(--action-ink); font-weight: 650; }
 .activity-column { display: grid; align-content: start; gap: 12px; }
 .work-desk > section, .work-desk .activity-column > section {
 	background: var(--surface);
@@ -1120,10 +1110,12 @@ kbd {
 	padding: clamp(18px, 2.5vw, 30px);
 	border-radius: var(--radius-panel);
 	color: #fff;
-	background: linear-gradient(90deg, #151324 25%, #18162bda 66%, #15132466), url("./assets/zincc-titanium.webp") 70% 53% / cover;
+	position: relative;
+	isolation: isolate;
+	background: linear-gradient(114deg,#0a1c21 20%,var(--landscape,#205853));
 }
-.stage .tool-intro p { color: #dfd9ea; }
-.stage .tool-intro .tool-symbol { color: #e6dbff; background: #ffffff16; }
+.stage .tool-intro p { color: #e2efef; }
+.stage .tool-intro .tool-symbol { color: #f2fffa; background: #ffffff16; }
 .agent-console .roster-head, .connections-hub .hub-switcher { flex-wrap: wrap; }
 .stage .tool-view > section { border: 1px solid var(--line); }
 .stage .hub-switcher button[aria-pressed="true"] { background: var(--soft); color: var(--mint); border-color: var(--line); }
@@ -1382,17 +1374,6 @@ kbd {
 	color: var(--muted);
 	margin-top: 3px;
 }
-.desk-monogram {
-	display: grid;
-	place-items: center;
-	flex: none;
-	width: 25px;
-	height: 25px;
-	border-radius: 8px;
-	background: var(--soft);
-	color: var(--mint);
-	font-weight: 600;
-}
 .desk-all {
 	font-size: 12px;
 	text-decoration: underline;
@@ -1513,7 +1494,7 @@ kbd {
 		padding: 18px 14px 32px;
 		background-position: 59% center;
 		gap: 9px;
-		background-image: linear-gradient(90deg,#141221 4%,#141221ac 52%,transparent),url("./assets/zincc-titanium.webp");
+
 	}
 	.welcome h2 { max-width: 92%; }
 	.thread.empty:has(.welcome) .compose-area { width: calc(100% - 12px); margin-top: -17px; }
@@ -1609,18 +1590,12 @@ kbd {
 .page-sections nav button { display: block; width: 100%; text-align: start; border: 0; color: var(--ink); background: transparent; }
 .page-sections nav button:hover { background: var(--soft); }
 .step-detail pre { white-space: pre-wrap; overflow-wrap: anywhere; }
-.agent-icon[data-tone] { color: var(--iris); background: var(--inset); font-weight: 750; }
-.agent-icon[data-tone="1"] { color: var(--done-ink); background: var(--done-bg); }
-.agent-icon[data-tone="2"] { color: var(--review-ink); background: var(--review-bg); }
-.agent-icon[data-tone="3"] { color: var(--mint); background: var(--soft); }
 .connector-picker legend { font-size: 1.3rem; }
 .tool-view .connector-search { display: flex; align-items: center; gap: 8px; padding-inline-start: 12px; background: var(--bg); border: 1px solid var(--control-border); border-radius: 10px; }
 .connector-search:focus-within { outline: 2px solid var(--purple); }
 .tool-view .connector-search input[type="search"] { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; }
 .tool-view .connector-options label { flex-direction: column; align-items: flex-start; padding: 16px; }
 .connector-options label:has(:checked)::after { content: "✓"; position: absolute; inset: 10px 12px auto auto; color: var(--mint); }
-.stage .tool-intro[data-destination="research"], .stage .tool-intro[data-destination="workflows"] { background-position: center, center 26%; }
-.stage .tool-intro[data-destination="studio"], .stage .tool-intro[data-destination="knowledge"] { background-position: center, center 78%; }
 @media(max-width: 760px) {
 	.tool-intro:has(.page-sections) { flex-wrap: wrap; }
 	.tool-intro .page-sections { margin-inline-start: 0; }

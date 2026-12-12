@@ -26,25 +26,28 @@ async function check(label, paths, kib, compress = true) {
 	console.log(label + " " + (bytes / 1024).toFixed(1) + " / " + kib + " KiB");
 	if (bytes > kib * 1024) throw Error(label + " exceeds its budget");
 }
-await check("Initial JavaScript (gzip)", [...startup], 95);
+await check("Initial JavaScript (gzip)", [...startup], 98);
 await check(
 	"Workspace masthead",
 	assets.filter((s) => s.includes("zincc-titanium") && s.endsWith(".webp")),
 	60,
 	false,
 );
+const art = manifest["src/Sculpture.tsx"];
+if (startup.has(art.file)) throw Error("Decorative 3D must stay lazy");
+await check("On-demand 3D scene (gzip)", [art.file], 3);
 const plan = manifest["src/ActionPlan.tsx"];
 if (startup.has(plan.file)) throw Error("Action planner must stay lazy");
 await check("On-demand action planner (gzip)", [plan.file], 4);
 await check(
-	"Workspace JavaScript excluding on-demand planner (gzip)",
-	assets.filter((s) => s.endsWith(".js") && s !== plan.file),
-	224,
+	"Workspace JavaScript excluding planner and 3D (gzip)",
+	assets.filter((s) => s.endsWith(".js") && s !== plan.file && s !== art.file),
+	227,
 );
 await check(
 	"All JavaScript (gzip)",
 	assets.filter((s) => s.endsWith(".js")),
-	228,
+	234,
 );
 const css = assets.filter((s) => s.endsWith(".css"));
 const toolStyles = [
@@ -66,7 +69,7 @@ await check(
 			!toolStyles.includes(s) &&
 			!workspaceCss.includes(s),
 	),
-	12,
+	17,
 );
 await check("On-demand agent inbox CSS (gzip)", inboxCss, 2.5);
 await check(

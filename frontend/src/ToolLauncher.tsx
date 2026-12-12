@@ -1,3 +1,4 @@
+import { Layers } from "lucide-react";
 import { createPortal } from "react-dom";
 import { lazy, Suspense, useState } from "react";
 import type { Session } from "./client";
@@ -15,7 +16,13 @@ export function ToolLauncher(props: {
 	const [open, set] = useState(false);
 	return (
 		<>
-			<button type="button" onClick={() => set(true)}>
+			<button
+				type="button"
+				className="launch-tools"
+				aria-haspopup="dialog"
+				onClick={() => set(true)}
+			>
+				<Layers size={15} aria-hidden="true" />
 				{props.research
 					? "Web, papers & news · Context.dev"
 					: props.route

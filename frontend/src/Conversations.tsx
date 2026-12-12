@@ -18,6 +18,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { ThreadIndex } from "./ThreadIndex";
 import { WorkspaceSearch } from "./WorkspaceSearch";
 import { WorkspaceHome, type AgentDestination } from "./WorkspaceHome";
 import { ToolBoundary } from "./ToolBoundary";
@@ -81,6 +82,9 @@ const Runners = lazy(() =>
 );
 const Agents = lazy(() =>
 	import("./Agents").then((m) => ({ default: m.Agents })),
+);
+const Sculpture = lazy(() =>
+	import("./Sculpture").catch(() => ({ default: () => <></> })),
 );
 const AgentInbox = lazy(() => import("./AgentInbox"));
 const DashboardChat = lazy(() =>
@@ -899,6 +903,7 @@ function Thread({
 		<div className={home || (fresh && usingApps) ? "thread empty" : "thread"}>
 			{fresh && usingApps ? null : home ? (
 				<div className="welcome">
+					<Suspense fallback={null}>{active && <Sculpture />}</Suspense>
 					<time dateTime={new Date().toLocaleDateString("en-CA")}>
 						<span aria-hidden="true" />
 						{new Intl.DateTimeFormat(undefined, {
@@ -941,7 +946,7 @@ function Thread({
 						</div>
 					)}
 					{view.turns.map((t) => (
-						<article key={t.id} className="turn">
+						<article key={t.id} className="turn" tabIndex={-1}>
 							<div className="user-message">
 								<h3 className="sr-only">You</h3>
 								<p>{t.question}</p>
@@ -1005,21 +1010,52 @@ function Thread({
 			)}
 			<div className={home ? "compose-area home-grid" : "compose-area"}>
 				<div className="composer-column">
-					{awayFromLatest && !fresh && (
-						<button
-							className="latest-reply"
-							type="button"
-							onClick={() => {
-								const el = transcript.current;
-								if (el) el.scrollTop = el.scrollHeight;
-								followEnd.current = true;
-								setAwayFromLatest(false);
-							}}
-						>
-							<ArrowDown size={14} /> Latest reply
-						</button>
+					{(view.turns.length > 1 || awayFromLatest) && (
+						<div className="thread-controls">
+							{view.turns.length > 1 && (
+								<ThreadIndex
+									turns={view.turns}
+									jump={(index) => {
+										const el = transcript.current;
+										const target =
+											el?.querySelectorAll<HTMLElement>(":scope > .turn")[
+												index
+											];
+										if (!el || !target) return;
+										// Closing the modal restores focus to the composer. Let that finish
+										// before moving focus and the scroll anchor into the transcript.
+										followEnd.current = false;
+										requestAnimationFrame(() => {
+											if (el !== transcript.current || !target.isConnected)
+												return;
+											target.focus({ preventScroll: true });
+											target.scrollIntoView({
+												block: "start",
+												behavior: "instant",
+											});
+											followEnd.current =
+												el.scrollHeight - el.scrollTop - el.clientHeight < 90;
+											setAwayFromLatest(!followEnd.current);
+										});
+									}}
+								/>
+							)}
+							{awayFromLatest && !fresh && (
+								<button
+									className="latest-reply"
+									type="button"
+									onClick={() => {
+										const el = transcript.current;
+										if (el) el.scrollTop = el.scrollHeight;
+										followEnd.current = true;
+										setAwayFromLatest(false);
+									}}
+								>
+									<ArrowDown size={14} /> Latest reply
+								</button>
+							)}
+						</div>
 					)}
-
 					{link && <p role="status">{link}</p>}
 					{error && <p role="alert">{error}</p>}
 					<form
@@ -1115,7 +1151,10 @@ function Thread({
 							)}
 							<div className="send-controls">
 								{routes.length > 0 && (
-									<label className="model-control">
+									<label
+										className="model-control"
+										title={effectiveRoute || "Choose a model"}
+									>
 										<Layers size={15} />
 										<span className="sr-only">Model route</span>
 										<select

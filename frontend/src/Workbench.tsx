@@ -1,3 +1,4 @@
+import { Feedback } from "./Feedback";
 import { ClientSettings } from "./DeviceClient";
 import { ZinccEmblem } from "./ZinccEmblem";
 import {
@@ -291,6 +292,7 @@ export function Workbench() {
 					)}
 					{current && <span className="role">{current.role}</span>}
 				</div>
+				<Feedback />
 				{ready && (
 					<button
 						type="button"

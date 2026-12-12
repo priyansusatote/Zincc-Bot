@@ -7,6 +7,7 @@ import { VersionHistory } from "./VersionHistory";
 import { EnginePicker } from "./EnginePicker";
 import type { AgentDestination } from "./WorkspaceHome";
 import { client, check, type Session } from "./client";
+import { AgentFace } from "./AgentFace";
 import type { components } from "./generated/api";
 const base = "/api/workspaces/{workspaceId}/agents" as const;
 type View = components["schemas"]["AgentView"];
@@ -216,13 +217,7 @@ export function Agents({
 							attempt.current = "";
 						}}
 					>
-						<span
-							className="agent-icon"
-							data-tone={a.id.charCodeAt(0) % 4}
-							aria-hidden="true"
-						>
-							{Array.from(a.name.trim())[0]?.toUpperCase()}
-						</span>
+						<AgentFace agent={a} />
 						<span className="agent-caption">
 							<strong>{a.name}</strong>
 							<small>
