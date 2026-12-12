@@ -315,6 +315,7 @@ export function useDiscoveredApps(
 							<IssueList
 								repository={card.target.label}
 								assignee={card.answer.assignee}
+								kind={card.answer.kind}
 								issues={card.answer.issues}
 							/>
 						))}

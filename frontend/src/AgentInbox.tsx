@@ -12,6 +12,8 @@ import { check, client, type Session } from "./client";
 import type { components } from "./generated/api";
 import type { AgentDestination } from "./WorkspaceHome";
 import { needsDecision, RunAnswer, stateLabels } from "./RunAnswer";
+import { RunTimeline } from "./RunTimeline";
+import { useDiscoveredApps } from "./DiscoveredApps";
 import "./agent-inbox.css";
 
 type Inbox = components["schemas"]["AgentInbox"];
@@ -23,6 +25,7 @@ type Props = {
 	session: Session;
 	drafts: InboxDrafts;
 	setDrafts: React.Dispatch<React.SetStateAction<InboxDrafts>>;
+	manageApps?: () => void;
 	open: (target?: AgentDestination) => void;
 };
 
@@ -117,6 +120,7 @@ function useInbox(workspaceId: string, agentId: string, revision: number) {
 export default function AgentInbox({
 	workspace,
 	session,
+	manageApps,
 	open,
 	drafts,
 	setDrafts,
@@ -140,8 +144,37 @@ export default function AgentInbox({
 	const runs = loaded && inbox ? inbox.runs : [];
 	const draft =
 		agent &&
-		(drafts[agent.id] ?? { goal: "", mode: "model", version: agent.version });
+		(drafts[agent.id] ?? { goal: "", mode: "thread", version: agent.version });
+	const apps = useDiscoveredApps(
+		workspace,
+		session,
+		!!manageApps,
+		manageApps ?? (() => {}),
+		agent ? [agent.route] : [],
+	);
+	const [appTarget, setAppTarget] = useState("");
+	const meter =
+		loaded &&
+		inbox?.context &&
+		(draft?.mode === "compact"
+			? inbox.context.compact
+			: draft?.mode === "thread"
+				? inbox.context.recent
+				: null);
+	const active = runs.find((r) =>
+		["queued", "running", "approved", "dispatching"].includes(r.state),
+	);
+	const waitingForTurn = runs.some(
+		(r) =>
+			r.version === agent?.version &&
+			["thread", "compact", "fresh"].includes(r.mode) &&
+			["queued", "running"].includes(r.state),
+	);
 	const canSubmit =
+		!apps.busy &&
+		(!waitingForTurn ||
+			!["thread", "compact", "fresh"].includes(draft?.mode ?? "") ||
+			draft?.attempt) &&
 		loaded &&
 		!sending &&
 		draft &&
@@ -152,13 +185,18 @@ export default function AgentInbox({
 		if (
 			log.current &&
 			follow.current &&
-			runs.length &&
+			(runs.length || apps.visible || apps.busy) &&
 			(reading || log.current.clientHeight)
 		)
 			log.current.scrollTop = log.current.scrollHeight;
-	}, [reading, runs]);
+	}, [reading, runs, apps.visible, apps.busy]);
 
 	function choose(target: Agent) {
+		if (apps.busy) return;
+		if (target.id !== id) {
+			apps.reset();
+			setAppTarget("");
+		}
 		select(target.id);
 		setReading(true);
 		setError("");
@@ -177,7 +215,7 @@ export default function AgentInbox({
 			.map((line) => "> " + line)
 			.join("\n");
 		change(target, {
-			mode: existing?.mode ?? "model",
+			mode: existing?.mode ?? "thread",
 			version: existing?.version ?? target.version,
 			goal: previous + (previous ? "\n\n" : "") + quoted + "\n\n",
 		});
@@ -189,6 +227,22 @@ export default function AgentInbox({
 		select(agent.id);
 		pending.current = true;
 		setSending(true);
+		if (draft.mode === "apps") {
+			try {
+				setAppTarget(agent.id);
+				follow.current = true;
+				const result = await apps.discover(draft.goal, agent.route);
+				if (!result.handled)
+					setError(
+						"No matching app. Try a different request or choose Conversation.",
+					);
+				if (result.delivered) change(agent, { ...draft, goal: "" });
+			} finally {
+				pending.current = false;
+				setSending(false);
+			}
+			return;
+		}
 		const attempt = draft.attempt ?? crypto.randomUUID();
 		change(agent, { ...draft, attempt });
 		try {
@@ -208,7 +262,9 @@ export default function AgentInbox({
 			if (response.response.status === 409) {
 				change(agent, { ...draft, attempt: undefined });
 				setError(
-					"The agent or task changed. Review the latest version before trying again.",
+					draft.mode === "auto-team"
+						? "A team needs another agent you own on this route and a free team slot. Check agent versions."
+						: "Check the agent version or wait for the current turn to finish.",
 				);
 			} else if (response.response.status === 429) {
 				change(agent, { ...draft, attempt: undefined });
@@ -396,6 +452,13 @@ export default function AgentInbox({
 											{stateLabels[run.state] ?? run.state} · {run.steps}{" "}
 											{run.steps === 1 ? "step" : "steps"}
 										</div>
+										{run.traceAvailable && (
+											<RunTimeline
+												workspace={workspace}
+												run={run.id}
+												live={active?.id === run.id}
+											/>
+										)}
 										<RunAnswer run={run} />
 										{run.mode === "recall" && run.state === "completed" && (
 											<button
@@ -460,6 +523,7 @@ export default function AgentInbox({
 									</div>
 								</article>
 							))}
+						{appTarget === agent.id && apps.output}
 					</div>
 					<form
 						onSubmit={(e) => {
@@ -508,20 +572,111 @@ export default function AgentInbox({
 									change(agent, { ...draft, mode: e.target.value })
 								}
 							>
-								<option value="model">Agent decides</option>
+								<option value="thread">Conversation</option>
+								<option value="compact">Compact context</option>
+								<option value="fresh">Start fresh</option>
+								<option value="model">One-off task</option>
+								<option value="auto-team">Auto team</option>
+								{manageApps && <option value="apps">Connected apps</option>}
 								<option value="list">List tasks</option>
 								<option value="recall">Recall memory locally</option>
 							</select>
-							<small>
-								{draft.goal.length > 2000
-									? "Shorten by " + (draft.goal.length - 2000)
-									: "Quote replies for context"}
-							</small>
+							{draft.goal.length > 2000 ? (
+								<small>Shorten by {draft.goal.length - 2000}</small>
+							) : meter ? (
+								<details className="thread-meter">
+									<summary>
+										<meter
+											aria-label="Conversation history budget"
+											value={meter.characters}
+											max={meter.limit}
+										/>
+										{meter.turns} {meter.turns === 1 ? "turn" : "turns"} ·{" "}
+										{Math.ceil((meter.characters / meter.limit) * 100)}%{" "}
+										{meter.trimmed ? " · Trimmed" : ""}
+									</summary>
+									<p>
+										{meter.characters.toLocaleString()} /{" "}
+										{meter.limit.toLocaleString()} characters for history on{" "}
+										{agent.route}. Only completed conversation turns from this
+										version without tool results. Older turns drop
+										automatically.
+									</p>
+									<button
+										type="button"
+										disabled={sending || !!draft.attempt}
+										onClick={() =>
+											change(agent, {
+												...draft,
+												mode: draft.mode === "thread" ? "compact" : "thread",
+											})
+										}
+									>
+										{draft.mode === "thread"
+											? "Compact next turn"
+											: "Use full history budget"}
+									</button>
+								</details>
+							) : null}
 							<button type="submit" disabled={!canSubmit}>
-								{sending ? "Sending…" : draft.attempt ? "Retry" : "Send"}
+								{sending
+									? "Sending…"
+									: draft.attempt
+										? "Retry"
+										: draft.mode === "apps"
+											? "Run with apps"
+											: "Send"}
 								<ArrowUp size={15} />
 							</button>
 						</footer>
+						{draft.mode === "auto-team" && (
+							<small>
+								Up to two of your agents on {agent.route} review only this
+								message. {agent.name} combines their answers. Up to three runs,
+								no tools.
+							</small>
+						)}
+						{draft.mode === "fresh" && (
+							<small>
+								Sending starts a new context. Earlier replies stay visible.
+							</small>
+						)}
+						{waitingForTurn && (
+							<small>
+								Waiting for the current reply before continuing this
+								conversation.
+							</small>
+						)}
+						{draft.mode === "apps" && (
+							<div className="app-prompts">
+								<small>
+									Only this request goes to app discovery on {agent.route}.
+									Results stay out of history.
+								</small>
+								{[
+									"Open pull requests",
+									"Recent commits",
+									"Open issues",
+									"Check Gmail, Slack and Calendar",
+								].map((goal) => (
+									<button
+										key={goal}
+										disabled={sending || apps.busy}
+										type="button"
+										onClick={() => change(agent, { ...draft, goal })}
+									>
+										{goal}
+									</button>
+								))}
+								<button
+									type="button"
+									disabled={sending || apps.busy}
+									onClick={manageApps}
+								>
+									Manage apps
+								</button>
+							</div>
+						)}
 					</form>
 				</section>
 			)}

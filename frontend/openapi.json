@@ -791,6 +791,46 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/agents/runs/{id}/trace": {
+      "get": {
+        "operationId": "agentTrace",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Server-sent events. Each data frame is an ordered snapshot of the run and its reviewers.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RunTraceEvent"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/agents/runs/{id}/decision": {
       "post": {
         "operationId": "decideRun",
@@ -4191,6 +4231,14 @@
               }
             ]
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "issues",
+              "pulls",
+              "commits"
+            ]
+          },
           "needsAssignee": {
             "type": "boolean"
           },
@@ -4624,6 +4672,7 @@
           "resource"
         ],
         "properties": {
+          "traceAvailable": { "type": "boolean" },
           "createdAt": { "type": "string", "format": "date-time" },
           "id": {
             "type": "string",
@@ -4675,6 +4724,61 @@
           }
         }
       },
+      "RunTraceEvent": {
+        "type": "object",
+        "required": [
+          "seq",
+          "at",
+          "step",
+          "event",
+          "slot",
+          "agent"
+        ],
+        "properties": {
+          "seq": {
+            "type": "integer"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "step": {
+            "type": "integer"
+          },
+          "event": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "integer"
+          },
+          "agent": {
+            "type": "string"
+          }
+        }
+      },
+      "ContextMeter": {
+        "type": "object",
+        "required": [
+          "characters",
+          "limit",
+          "turns",
+          "trimmed"
+        ],
+        "properties": {
+          "characters": {
+            "type": "integer"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "turns": {
+            "type": "integer"
+          },
+          "trimmed": {
+            "type": "boolean"
+          }
+        }
+      },
       "AgentInbox": {
         "type": "object",
         "required": [
@@ -4683,6 +4787,22 @@
           "runs"
         ],
         "properties": {
+          "context": {
+            "type": "object",
+            "required": [
+              "recent",
+              "compact"
+            ],
+            "properties": {
+              "recent": {
+                "$ref": "#/components/schemas/ContextMeter"
+              },
+              "compact": {
+                "$ref": "#/components/schemas/ContextMeter"
+              }
+            },
+            "nullable": true
+          },
           "agents": {
             "items": {
               "type": "object",

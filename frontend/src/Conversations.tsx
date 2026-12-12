@@ -542,6 +542,11 @@ export function Conversations({
 					<ToolBoundary>
 						<Suspense fallback={<p role="status">Opening agent inbox…</p>}>
 							<AgentInbox
+								manageApps={
+									enabled.integrations
+										? () => navigate("integrations")
+										: undefined
+								}
 								drafts={inboxDrafts}
 								setDrafts={setInboxDrafts}
 								workspace={workspace}

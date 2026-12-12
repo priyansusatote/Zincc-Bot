@@ -37,7 +37,7 @@ const apps = [
 	{
 		id: "github",
 		name: "GitHub",
-		action: "List issues · Create with approval",
+		action: "Issues, pull requests and commits · Create issues with approval",
 		Icon: GitFork,
 	},
 ] as const;

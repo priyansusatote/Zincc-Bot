@@ -45,7 +45,14 @@ export function RunAnswer({ run }: { run: Run }) {
 				</details>
 			)}
 			{run.outcome && !listIsAnswer && (
-				<AnswerText text={run.outcome} complete={run.state === "completed"} />
+				<AnswerText
+					text={
+						["thread", "compact", "fresh", "model"].includes(run.mode)
+							? run.outcome.replace(/^Model response: /, "")
+							: run.outcome
+					}
+					complete={run.state === "completed"}
+				/>
 			)}
 		</>
 	);

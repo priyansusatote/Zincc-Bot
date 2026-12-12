@@ -282,3 +282,10 @@ Bounded SQL projections, authorization across summary and detail views, and resp
 Live tool feedback, stable run selection, and Markdown rendering from authoritative results were implemented and locally evaluated in [conversations and tool activity](learning-notes/081-conversations-and-tool-activity.md).
 
 Per-agent read models, row-level security for delegated work, explicit context transfer and idempotent task admission were implemented and locally evaluated in [agent inbox](learning-notes/082-agent-inbox.md).
+
+Implemented and evaluated locally on 12 December 2026
+
+- [Conversation windows](learning-notes/083-conversation-window.md) cover context budgeting, role preservation and retries.
+- [Automatic reviews](learning-notes/084-automatic-reviews.md) cover the coordination portion of L-MAS-01. Equal-budget answer quality benchmarking remains open.
+- [Run traces](learning-notes/085-run-traces.md) cover durable execution events and deterministic workflow checks.
+- [Connector reads](learning-notes/086-connector-reads.md) cover model routing and account-bound tool authorization.

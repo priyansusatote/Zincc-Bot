@@ -102,6 +102,98 @@ class AgentHarnessTest {
 		}
 	}
 
+	@Test
+	void conversationIsPrivatePinnedResettableAndBudgeted() {
+		when(models.text(eq("model"), anyString()))
+			.thenAnswer(i -> Mono.just(new ModelGateway.Result(models.routes().getFirst(),
+					"{\"action\":\"finish\",\"value\":\"Blue jay\"}", null, "stop")));
+		var first = store.start(s, agent, new Start(UUID.randomUUID(), "Name the bird", "thread"));
+		assertThatThrownBy(() -> start("thread")).hasMessageContaining("409");
+		assertThat(tick(first)).isEqualTo("completed");
+		var command = new Start(UUID.randomUUID(), "What color?", "compact", 1);
+		var follow = store.start(s, agent, command);
+		assertThat(tick(follow)).isEqualTo("completed");
+		verify(models).text(eq("model"), contains("Blue jay"));
+		assertThat(store.start(s, agent, command)).isEqualTo(follow);
+		assertThat(store.inbox(s, agent).context().recent().turns()).isEqualTo(2);
+		var trace = new RunTrace(store);
+		assertThat(trace.snapshot(s, follow)).extracting(RunTrace.Event::event)
+			.containsExactly("queued", "running", "history", "model", "completed");
+		assertThatThrownBy(() -> trace.snapshot(new Scope(workspace, other), follow)).hasMessageContaining("404");
+		var fresh = start("fresh");
+		assertThat(tick(fresh)).isEqualTo("completed");
+		assertThat(store.inbox(s, agent).context().recent().turns()).isEqualTo(1);
+		store.save(s, agent, definition(1, true, other));
+		assertThat(store.inbox(s, agent).context().recent().turns()).isZero();
+		assertThat(store.inbox(new Scope(workspace, other), agent).context().recent().turns()).isZero();
+		for (var id : List.of(first, follow, fresh))
+			store.dispatched(new Work(workspace, owner, id));
+	}
+
+	@Test
+	void nativeThreadWithoutToolsUsesRealChatRolesAndNeverParsesActions() {
+		store.save(s, agent, new Definition("Editor", "Edit briefly", "model", false, false, null, 1));
+		var result = new ModelGateway.Result(models.routes().getFirst(), "Plain English", null, "stop");
+		when(models.answer(eq("model"), any())).thenReturn(Mono.just(result));
+		var first = start("thread");
+		assertThat(tick(first)).isEqualTo("completed");
+		var second = start("compact");
+		assertThat(tick(second)).isEqualTo("completed");
+		verify(models).answer(eq("model"),
+				argThat(i -> i.history().equals(List.of(new ModelGateway.Exchange("Buy apples", "Plain English")))));
+		verify(models, never()).text(any(), any());
+		store.dispatched(new Work(workspace, owner, first));
+		store.dispatched(new Work(workspace, owner, second));
+	}
+
+	@Test
+	void compactPreservesLatestTurnAndHandlesEscapedOversizedInputs() {
+		var latest = new ThreadContext.Turn("Latest", "Answer");
+		var huge = new ThreadContext.Turn("\n".repeat(1900), "💡".repeat(990));
+		var batch = ThreadContext.pack(List.of(latest, huge), 1800);
+		assertThat(batch.meter().trimmed()).isTrue();
+		assertThat(batch.history()).contains("Latest").doesNotContain("💡");
+		var clipped = ThreadContext.pack(List.of(huge), 1800);
+		assertThat(clipped.meter().characters()).isEqualTo(clipped.history().length()).isLessThanOrEqualTo(1800);
+		assertThat(json.readTree(clipped.history()).size()).isEqualTo(1);
+	}
+
+	@Test
+	void automaticReviewsJoinOnceAndRetainAttribution() {
+		for (var topic : List.of("contract", "payment")) {
+			store.save(s, UUID.randomUUID(), new Definition(topic, "Review " + topic, "model", false, false, null, 0));
+		}
+		var request = new Start(UUID.randomUUID(), "Review contract payment", "auto-team", 1);
+		UUID id = store.start(s, agent, request);
+		assertThat(store.start(s, agent, request)).isEqualTo(id);
+		assertThat(tick(id)).isEqualTo("joining");
+		var children = store.scoped(s, () -> store.teams.members(id));
+		assertThat(children).hasSize(2);
+		when(models.text(eq("model"), anyString())).thenAnswer(i -> {
+			String prompt = i.getArgument(1);
+			if (prompt.contains("Reviews (JSON)")) {
+				assertThat(prompt).contains("contract fact", "payment fact");
+				return Mono.just(new ModelGateway.Result(models.routes().getFirst(), "Merged answer", null, "stop"));
+			}
+			return Mono.just(new ModelGateway.Result(models.routes().getFirst(),
+					prompt.contains("Role: Review contract") ? "contract fact" : "payment fact", null, "stop"));
+		});
+		for (var child : children) {
+			assertThat(tick(child.childId())).isEqualTo("completed");
+			store.dispatched(new Work(workspace, owner, child.childId()));
+		}
+		assertThat(tick(id)).isEqualTo("completed");
+		assertThat(tick(id)).isEqualTo("completed");
+		assertThat(run(id).outcome()).isEqualTo("Merged answer");
+		verify(models, times(3)).text(anyString(), anyString());
+		var events = new RunTrace(store).snapshot(s, id);
+		assertThat(events).extracting(RunTrace.Event::slot).contains(0, 1, 2);
+		assertThat(events).extracting(RunTrace.Event::event)
+			.containsSubsequence("delegated", "review", "synthesis", "completed");
+		assertThat(events.toString()).doesNotContain("Merged answer", "payment fact");
+		store.dispatched(new Work(workspace, owner, id));
+	}
+
 	UUID start(String mode) {
 		return store.start(s, agent, new Start(UUID.randomUUID(), "Buy apples", mode));
 	}
@@ -404,7 +496,7 @@ class AgentHarnessTest {
 		}
 		assertThat(tick(combined)).isEqualTo("waiting");
 		store.decision(s, combined, "select", "all");
-		assertThat(run(combined).outcome()).isEqualTo("Reviewer 1 � Wording mismatch\n\nReviewer 2 � Amount mismatch");
+		assertThat(run(combined).outcome()).isEqualTo("Reviewer 1 · Wording mismatch\n\nReviewer 2 · Amount mismatch");
 		verify(tasks, never()).list(any());
 		verify(tasks, never()).create(any(), any(), any());
 	}

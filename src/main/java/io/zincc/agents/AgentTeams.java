@@ -51,7 +51,7 @@ final class AgentTeams {
 				return parent;
 			}
 			if (store.db.queryForObject(
-					"SELECT count(*) FROM zincc.agent_run WHERE mode='team' AND state IN ('queued','running','waiting')",
+					"SELECT count(*) FROM zincc.agent_run WHERE mode IN ('team','auto-team') AND state IN ('queued','running','waiting')",
 					Long.class) > 4)
 				throw conflict();
 			int slot = 0;
@@ -61,6 +61,47 @@ final class AgentTeams {
 				store.db.update("INSERT INTO zincc.team_member(parent_id,slot,child_id) VALUES(?,?,?)", parent, ++slot,
 						child);
 			}
+			return parent;
+		});
+	}
+
+	UUID automatic(Scope scope, UUID lead, Start req) {
+		return store.authorized(scope, () -> {
+			store.db.queryForMap("SELECT pg_advisory_xact_lock(hashtextextended(?,72))", scope.toString());
+			var parent = store.startInternal(scope, lead, req);
+			var run = store.lock(parent);
+			if (!members(parent).isEmpty())
+				return parent;
+			var leadAccess = store.access(scope, run);
+			if (leadAccess == null || store.db.queryForObject(
+					"SELECT count(*) FROM zincc.agent_run WHERE mode IN ('team','auto-team') AND state IN ('queued','running','waiting')",
+					Long.class) > 4)
+				throw conflict();
+			// Rank owner-created specialists locally. Only the current goal leaves the
+			// lead.
+			record Candidate(UUID id, int version) {
+			}
+			var reviewers = store.db.query(
+					"""
+							SELECT a.id, v.version FROM zincc.agent a JOIN zincc.agent_version v ON a.id=v.agent_id AND a.version=v.version
+							WHERE a.owner_id=zincc.actor() AND a.id<>? AND v.route=?
+							ORDER BY ts_rank(to_tsvector('simple',v.name || ' ' || v.instructions),plainto_tsquery('simple',?)) DESC,
+							(SELECT count(*) FROM (SELECT DISTINCT word FROM regexp_split_to_table(lower(?),'[^[:alnum:]]+') word
+							WHERE length(word)>3 AND strpos(lower(v.name || ' ' || v.instructions),word)>0) matched) DESC,
+							a.id LIMIT 2
+							""",
+					(rs, n) -> new Candidate(rs.getObject(1, UUID.class), rs.getInt(2)), lead,
+					leadAccess.version().route(), req.goal(), req.goal());
+			if (reviewers.isEmpty())
+				throw conflict();
+			int slot = 0;
+			for (var reviewer : reviewers) {
+				var child = store.startInternal(scope, reviewer.id(),
+						new Start(UUID.randomUUID(), req.goal(), "opinion", reviewer.version()));
+				store.db.update("INSERT INTO zincc.team_member(parent_id,slot,child_id) VALUES(?,?,?)", parent, ++slot,
+						child);
+			}
+			store.trace(parent, "delegated");
 			return parent;
 		});
 	}
@@ -111,6 +152,13 @@ final class AgentTeams {
 		for (var child : children)
 			if (store.access(scope, store.lock(child.childId)) == null)
 				return store.set(parent.id(), "failed", "Reviewer access changed.");
+		if (parent.mode().equals("auto-team")) {
+			if (parent.steps() >= 2)
+				return store.set(parent.id(), "failed", "Synthesis attempt limit reached.");
+			store.db.update("UPDATE zincc.agent_run SET state='running',steps=steps+1 WHERE id=?", parent.id());
+			store.trace(parent.id(), "synthesis");
+			return "synthesis";
+		}
 		var answers = children.stream().map(Member::outcome).distinct().toList();
 		if (answers.size() == 1)
 			return store.set(parent.id(), "completed", answers.getFirst());
@@ -126,7 +174,7 @@ final class AgentTeams {
 			for (var child : reviews) {
 				if (!child.state.equals("completed") || store.access(scope, store.lock(child.childId)) == null)
 					throw missing();
-				merged.add("Reviewer " + child.slot + " � " + child.outcome);
+				merged.add("Reviewer " + child.slot + " · " + child.outcome);
 			}
 			store.set(parent.id(), "completed", merged.toString());
 			return;

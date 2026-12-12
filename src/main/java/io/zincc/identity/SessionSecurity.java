@@ -129,6 +129,7 @@ class SessionSecurity {
 				.authenticated()
 				.requestMatchers(HttpMethod.GET, "/api/workspaces/{workspaceId}/agents",
 						"/api/workspaces/{workspaceId}/agents/home", "/api/workspaces/{workspaceId}/agents/inbox",
+						"/api/workspaces/{workspaceId}/agents/runs/{id}/trace",
 						"/api/workspaces/{workspaceId}/agents/{id}/versions",
 						"/api/workspaces/{workspaceId}/agents/{id}/engines",
 						"/api/workspaces/{workspaceId}/agents/memory")

@@ -32,6 +32,7 @@ export function GithubIssues({
 	const [message, setMessage] = useState("");
 	const [operation, setOperation] = useState("");
 	const [needsAssignee, setNeedsAssignee] = useState(false);
+	const [kind, setKind] = useState("issues");
 	const [assignee, setAssignee] = useState("");
 	const attempt = useRef(crypto.randomUUID()),
 		lock = useRef(false);
@@ -90,7 +91,7 @@ export function GithubIssues({
 			);
 	}
 	function ask(request: string, id: string) {
-		return run("GitHub issue request", async () => {
+		return run("GitHub request", async () => {
 			const r = await client.POST(`${root}/ask`, {
 				params,
 				headers,
@@ -99,14 +100,15 @@ export function GithubIssues({
 			checked(r.response);
 			if (!r.data) throw Error("GitHub returned no result.");
 			setNeedsAssignee(!!r.data.needsAssignee);
+			setKind(r.data.kind ?? "issues");
 			setAssignee(r.data.assignee ?? "");
 			if (r.data.message) setMessage(r.data.message);
 			else if (!r.data.proposal) setIssues(r.data.issues);
 		});
 	}
 	return (
-		<section aria-label="GitHub issues">
-			<h3>GitHub issues</h3>
+		<section aria-label="GitHub activity">
+			<h3>GitHub activity</h3>
 			{operation && (
 				<ToolActivity
 					calls={[operation]}
@@ -187,7 +189,7 @@ export function GithubIssues({
 											attempt.current = crypto.randomUUID();
 											setIssues(undefined);
 										}}
-										placeholder="Ask about open issues or describe a problem to file…"
+										placeholder="Ask about pull requests, commits or issues…"
 									/>
 								</label>
 								<small>
@@ -227,6 +229,7 @@ export function GithubIssues({
 						<IssueList
 							repository={view.repository}
 							issues={issues}
+							kind={kind}
 							assignee={assignee}
 						/>
 					)}
@@ -256,20 +259,33 @@ export function GithubIssues({
 export function IssueList({
 	repository,
 	issues,
+	kind = "issues",
 	assignee,
 }: {
 	repository: string;
 	issues: Issue[];
+	kind?: string;
 	assignee?: string;
 }) {
 	return (
-		<section className="issue-results" aria-label="GitHub issue results">
+		<section
+			className="issue-results"
+			aria-label={
+				kind === "issues" ? "GitHub issue results" : "GitHub activity results"
+			}
+		>
 			<header>
 				<CircleDot size={18} aria-hidden="true" />
 				<div>
 					<small>GitHub · {repository}</small>
 					<h4>
-						{assignee ? `Open issues assigned to @${assignee}` : "Open issues"}
+						{kind === "pulls"
+							? "Open pull requests"
+							: kind === "commits"
+								? "Recent commits"
+								: assignee
+									? `Open issues assigned to @${assignee}`
+									: "Open issues"}
 					</h4>
 				</div>
 			</header>
@@ -278,7 +294,11 @@ export function IssueList({
 					{issues.map((i) => (
 						<li key={i.url}>
 							<a href={i.url} target="_blank" rel="noreferrer">
-								<small aria-hidden="true">#{i.url.split("/").at(-1)}</small>
+								<small aria-hidden="true">
+									{kind === "commits"
+										? i.url.split("/").at(-1)?.slice(0, 7)
+										: "#" + i.url.split("/").at(-1)}
+								</small>
 								<span>{i.title}</span>
 								<ArrowUpRight size={15} aria-hidden="true" />
 							</a>
@@ -287,9 +307,13 @@ export function IssueList({
 				</ul>
 			) : (
 				<p>
-					{assignee
-						? `No open issues for @${assignee} on this page.`
-						: "No open issues on the retrieved page."}
+					{kind === "pulls"
+						? "No open pull requests."
+						: kind === "commits"
+							? "No recent commits."
+							: assignee
+								? `No open issues for @${assignee} on this page.`
+								: "No open issues on the retrieved page."}
 				</p>
 			)}
 		</section>

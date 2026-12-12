@@ -35,5 +35,6 @@ The table tracks adoption by component. Initial research was completed on 14 Nov
 | [0029](0029-daily-briefing-schedules.md) | Schedule the reviewed briefing and reuse its private worker and receipt rules | Adopted in the local workbench |
 | [0030](0030-github-read-routing.md) | Route clear GitHub reads without inference and keep repository authorization at execution | Adopted in the local workbench |
 | [0031](0031-morning-agent.md) | Bind morning reviews to approved sources and a model route | Adopted in the local workbench |
+| [0032](0032-agent-continuity.md) | Pin conversation history, bound review teams and replay scoped events | Adopted in the local workbench |
 
 Future ADRs must state context/problem, decision, alternatives, trade-offs, consequences, and verification. A library name alone is not a design decision.

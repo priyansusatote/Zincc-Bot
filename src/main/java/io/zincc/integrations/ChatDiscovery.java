@@ -29,8 +29,8 @@ class ChatDiscovery {
 	}
 
 	private static final Map<String, String> OPERATIONS = Map.of("github",
-			"List open repository issues, including assigned issues, or draft an issue for approval.", "gmail",
-			"List recent synchronized inbox subjects.", "calendar",
+			"List open repository issues, assigned issues, open pull requests, recent commits, or draft an issue for approval.",
+			"gmail", "List recent synchronized inbox subjects.", "calendar",
 			"List recent synchronized Google Calendar event titles.", "slack",
 			"List recent synchronized Slack channel messages.");
 

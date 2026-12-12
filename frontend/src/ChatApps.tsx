@@ -11,7 +11,7 @@ const base = "/api/workspaces/{workspaceId}/integrations" as const;
 const modes = [
 	{ id: "account", title: "Single account", icon: Mail },
 	{ id: "briefing", title: "Source briefing", icon: Layers },
-	{ id: "github", title: "GitHub issues", icon: GitFork },
+	{ id: "github", title: "GitHub activity", icon: GitFork },
 ] as const;
 const failures: Record<number, string> = {
 	400: "Check the selected model and use a request of 2,000 characters or fewer.",

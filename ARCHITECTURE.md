@@ -1,5 +1,7 @@
 # Zincc architecture
 
+[ADR 0032](docs/architecture-decisions/0032-agent-continuity.md) describes how the inbox pins conversation context at admission, keeps reviewer assignments tool-free, and streams committed activity. V23 adds bounded history to each run and a row-secured event table. App discovery uses a separate, explicit input path.
+
 The agent inbox reads the existing run ledger through a caller-scoped projection. PostgreSQL computes the latest task preview and oldest pending decision per visible agent independently. A second query reads up to 20 runs for the selected agent and rechecks its visibility. The roster and task list can briefly differ if a run changes between reads. Submission reuses version checks, quota enforcement and the transactional outbox. An explicit quote becomes editable text in a workspace-local draft. [Inbox lifecycle](docs/learning-notes/082-agent-inbox.md)
 
 Chat presents three kinds of evidence. Turn snapshots and replay supply model text and terminal state. The current app interaction records the requests the client actually issued and displays each connector’s returned result. The agent reader uses durable run IDs, outcomes, observations and receipts from the authorized agent view. A client request acknowledgement and a provider delivery receipt have different meanings in the UI. [Execution and verification](docs/learning-notes/081-conversations-and-tool-activity.md)

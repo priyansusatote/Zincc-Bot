@@ -18,6 +18,138 @@ const second: Membership = {
 	role: "member",
 };
 
+test("agent context, reviewer timeline and app reads stay separate", async ({
+	page,
+}, info) => {
+	await ready(page, [first]);
+	const root = "**/api/workspaces/" + first.workspaceId;
+	const agent = {
+		id: "specialist",
+		version: 1,
+		name: "Research",
+		route: "desk",
+	};
+	const meter = { turns: 4, characters: 3000, limit: 6000, trimmed: false };
+	const run = {
+		id: "review",
+		traceAvailable: true,
+		agentId: agent.id,
+		version: 1,
+		state: "completed",
+		goal: "Compare two proposals",
+		steps: 1,
+		mode: "auto-team",
+		outcome: "A shorter trial is the safer option.",
+	};
+	await page.route(root + "/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: ["desk"], agentsEnabled: true } }),
+	);
+	await page.route(root + "/agents/inbox**", (r) =>
+		r.fulfill({
+			json: {
+				agents: [agent],
+				selected: agent.id,
+				runs: [run],
+				context: {
+					recent: meter,
+					compact: { turns: 2, characters: 900, limit: 1800, trimmed: true },
+				},
+			},
+		}),
+	);
+	await page.route(root + "/agents/runs/review/trace", (r) =>
+		r.fulfill({
+			contentType: "text/event-stream",
+			body:
+				"data: " +
+				JSON.stringify(
+					["queued", "review", "completed", "synthesis", "completed"].map(
+						(event, i) => ({
+							seq: i + 1,
+							slot: i >= 3 ? 0 : 1,
+							agent: i >= 3 ? "Research" : "Editor",
+							event,
+							at: "2026-12-12T00:00:0" + i + "Z",
+							step: 1,
+						}),
+					),
+				) +
+				"\n\n",
+		}),
+	);
+	await page.goto("/workbench/");
+	await page.getByRole("button", { name: "Agent inbox", exact: true }).click();
+	await page.locator(".run-trace summary").click();
+	await expect(page.locator(".run-trace")).toContainText("Editor · Reviewing");
+	await expect(page.locator(".execution-checks")).toContainText(
+		"1 / 1 reviews completed before synthesis",
+	);
+	await page.screenshot({ path: info.outputPath("agent-timeline.png") });
+	await page.locator(".thread-meter summary").click();
+	await expect(page.locator(".thread-meter")).toContainText("3,000 / 6,000");
+	await page.getByRole("button", { name: "Compact next turn" }).click();
+	await expect(page.locator(".thread-meter summary")).toContainText(
+		"2 turns · 50% · Trimmed",
+	);
+	const mode = page.getByLabel("Agent task mode");
+	await mode.selectOption("auto-team");
+	await expect(page.getByText(/Up to two of your agents/)).toBeVisible();
+	await mode.selectOption("apps");
+	await page.route(root + "/integrations/chat-discovery", (r) =>
+		r.fulfill({
+			json: {
+				kind: "tools",
+				targets: [
+					{
+						id: "connected",
+						provider: "github",
+						ready: true,
+						label: "demo/app",
+					},
+				],
+			},
+		}),
+	);
+	await page.route(root + "/integrations/github/ask", (r) => {
+		expect(r.request().postDataJSON()).toMatchObject({
+			request: "Recent commits",
+			target: "connected",
+			route: "desk",
+		});
+		return r.fulfill({
+			json: {
+				kind: "commits",
+				message: "",
+				issues: [
+					{
+						url: "https://github.com/demo/app/commit/" + "1".repeat(40),
+						title: "Improve onboarding",
+					},
+				],
+			},
+		});
+	});
+	await page.getByRole("button", { name: "Recent commits" }).click();
+	await page.getByRole("button", { name: "Run with apps" }).click();
+	await expect(
+		page.getByRole("link", { name: "Improve onboarding" }),
+	).toBeVisible();
+	await page.screenshot({ path: info.outputPath("agent-activity.png") });
+	await page.setViewportSize({ width: 375, height: 780 });
+	await page
+		.getByRole("navigation", { name: "Open agent conversation" })
+		.getByRole("button")
+		.click();
+	await expect(
+		page.getByRole("button", { name: "Run with apps" }),
+	).toBeInViewport();
+	expect(
+		await page
+			.locator(".agent-dialogue")
+			.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+	).toBe(true);
+});
+
 async function ready(page: Page, workspaces: Membership[] = [first, second]) {
 	await page.route("**/api/session", (route) =>
 		route.fulfill({ json: session }),
@@ -146,7 +278,7 @@ test("agent inbox keeps context explicit, isolates drafts and retries the same a
 	expect(commands[0]).toEqual(commands[1]);
 	expect(commands[1]).toMatchObject({
 		goal: "Summarize the options",
-		mode: "model",
+		mode: "thread",
 		expectedVersion: 2,
 	});
 	await page.getByRole("button", { name: /Needs review ·/ }).click();
@@ -1203,7 +1335,7 @@ test("GitHub saves a preview before dispatch and renders the approved issue rece
 		.getByRole("button", { name: "Connected apps", exact: true })
 		.click();
 	await page
-		.getByRole("button", { name: "GitHub issues", exact: true })
+		.getByRole("button", { name: "GitHub activity", exact: true })
 		.click();
 	await page.getByLabel("Planner model").selectOption("local");
 	await page.getByRole("button", { name: "Run request" }).click();

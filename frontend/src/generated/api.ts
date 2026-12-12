@@ -433,6 +433,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/agents/runs/{id}/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["agentTrace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/agents/runs/{id}/decision": {
         parameters: {
             query?: never;
@@ -2270,6 +2286,8 @@ export interface components {
             message: string;
             issues: components["schemas"]["GithubIssue"][];
             proposal: components["schemas"]["GithubProposal"] | null;
+            /** @enum {string} */
+            kind?: "issues" | "pulls" | "commits";
             needsAssignee?: boolean;
             assignee?: string;
         };
@@ -2388,6 +2406,7 @@ export interface components {
             framework?: string;
         };
         AgentRun: {
+            traceAvailable?: boolean;
             /** Format: date-time */
             createdAt?: string;
             /** Format: uuid */
@@ -2407,7 +2426,26 @@ export interface components {
             receipt: string | null;
             resource: string | null;
         };
+        RunTraceEvent: {
+            seq: number;
+            /** Format: date-time */
+            at: string;
+            step: number;
+            event: string;
+            slot: number;
+            agent: string;
+        };
+        ContextMeter: {
+            characters: number;
+            limit: number;
+            turns: number;
+            trimmed: boolean;
+        };
         AgentInbox: {
+            context?: {
+                recent: components["schemas"]["ContextMeter"];
+                compact: components["schemas"]["ContextMeter"];
+            } | null;
             agents: {
                 /** Format: uuid */
                 id: string;
@@ -3519,6 +3557,29 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                     };
+                };
+            };
+        };
+    };
+    agentTrace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-sent events. Each data frame is an ordered snapshot of the run and its reviewers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["RunTraceEvent"][];
                 };
             };
         };

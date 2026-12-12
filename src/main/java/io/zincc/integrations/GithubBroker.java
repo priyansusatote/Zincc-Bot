@@ -18,6 +18,11 @@ class GithubBroker {
 
 	static final String LIST = "GITHUB_LIST_REPOSITORY_ISSUES", CREATE = "GITHUB_CREATE_AN_ISSUE";
 
+	private static final String PULLS = "GITHUB_LIST_PULL_REQUESTS", COMMITS = "GITHUB_LIST_COMMITS";
+
+	private static final Map<String, Object> TOOLS = Map.of("github",
+			Map.of("enable", List.of(LIST, CREATE, PULLS, COMMITS)));
+
 	private static final String BASE = "https://backend.composio.dev/api/v3.1/tool_router/session";
 
 	private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
@@ -52,8 +57,7 @@ class GithubBroker {
 	Link connect() {
 		String sid = call("POST", "",
 				Map.of("user_id", "zincc-" + UUID.randomUUID(), "toolkits", Map.of("enable", List.of("github")),
-						"tools", Map.of("github", Map.of("enable", List.of(LIST, CREATE))), "workbench",
-						Map.of("enable", false), "proxy_execute", Map.of("enable", false)))
+						"tools", TOOLS, "workbench", Map.of("enable", false), "proxy_execute", Map.of("enable", false)))
 			.path("session_id")
 			.asString("");
 		if (!sid.matches("trs_[A-Za-z0-9_-]+"))
@@ -109,6 +113,44 @@ class GithubBroker {
 		return issues;
 	}
 
+	List<Issue> activity(String session, String account, String repo, String kind) {
+		boolean pulls = kind.equals("pulls");
+		if (!pulls && !kind.equals("commits"))
+			throw unavailable();
+		var data = execute(session, account, repo, pulls ? PULLS : COMMITS,
+				pulls ? Map.of("state", "open", "per_page", 10) : Map.of("per_page", 10));
+		return activityRows(data, repo, pulls);
+	}
+
+	static List<Issue> activityRows(JsonNode data, String repo, boolean pulls) {
+		var rows = data;
+		for (var name : List.of(pulls ? "pull_requests" : "commits", "details", "data", "items")) {
+			if (!rows.isArray() && data.path(name).isArray())
+				rows = data.path(name);
+		}
+		if (!rows.isArray())
+			throw unavailable();
+		var result = new ArrayList<Issue>();
+		var urlPattern = java.util.regex.Pattern.compile("(?i)https://github\\.com/"
+				+ java.util.regex.Pattern.quote(repo) + (pulls ? "/pull/[1-9][0-9]*" : "/commit/[0-9a-f]{40}"));
+		for (var row : rows) {
+			var url = row.path("html_url").asString("");
+			var title = (pulls ? row.path("title") : row.path("commit").path("message")).asString("")
+				.strip()
+				.lines()
+				.findFirst()
+				.orElse("");
+			if (!urlPattern.matcher(url).matches() || title.isBlank()
+					|| (pulls && !"open".equals(row.path("state").asString(""))))
+				throw unavailable();
+			result.add(new Issue(title.substring(0,
+					title.offsetByCodePoints(0, Math.min(240, title.codePointCount(0, title.length())))), url));
+			if (result.size() == 10)
+				break;
+		}
+		return result;
+	}
+
 	Issue create(String session, String account, String repo, String title, String body) {
 		var data = execute(session, account, repo, CREATE, Map.of("title", title, "body", body));
 		return issue(data.has("html_url") ? data : data.has("issue") ? data.path("issue") : data.path("details"), repo);
@@ -125,7 +167,11 @@ class GithubBroker {
 	private JsonNode execute(String session, String account, String repo, String slug, Map<String, Object> fields) {
 		// Pin the member's grant here. A per-call account selector requires a
 		// multi-account project.
-		call("PATCH", "/" + session, Map.of("connected_accounts", Map.of("github", List.of(account))));
+		var patch = new HashMap<String, Object>();
+		patch.put("connected_accounts", Map.of("github", List.of(account)));
+		if (slug.equals(PULLS) || slug.equals(COMMITS))
+			patch.put("tools", TOOLS);
+		call("PATCH", "/" + session, patch);
 		var args = new HashMap<>(fields);
 		var parts = repo.split("/", 2);
 		args.put("owner", parts[0]);

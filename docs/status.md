@@ -1,5 +1,15 @@
 # Zincc status
 
+## Agent continuity and execution, 12 December 2026
+
+Completed the authorized batch in the local workbench. The scope includes private conversation windows, automatic review teams, two additional Composio GitHub reads, inbox access to app discovery, durable activity streams and execution checks. [Guide](modules/workbench.md#agent-inbox) · [Timeline with synthetic data](design/agent-timeline.png) · [Decision](architecture-decisions/0032-agent-continuity.md)
+
+Verification covered 342 passing Java tests with 13 skips, 39 passing Edge tests, generated contract checks, type checking, lint, asset budgets, migration through V23, installed bundle and health. The signed-in inbox showed an activity stream for a local memory lookup. Both additional GitHub actions returned HTTP 200 with empty lists on the linked test repository. Populated results and cross-repository rejection used fixtures. No GitHub writes were made.
+
+A Gemma free request was rate limited. Two new local agents, Release editor and Quality reviewer, use the configured free TokenRouter route with no task grants. Release editor recalled a synthetic code in a compact follow-up. The first team attempt stopped on reviewer timeout. A shorter synthetic retry completed independent review and lead synthesis. The browser verified nine activity events and one of one reviews completed before synthesis.
+
+Remaining limits include recency-based trimming, up to two tool-free reviewers, transient app results, a per-process stream cap and free-route availability. No general connector marketplace, cross-agent memory, automatic external writes or semantic answer grader is claimed. [Memory](learning-notes/083-conversation-window.md) · [Teams](learning-notes/084-automatic-reviews.md) · [Traces](learning-notes/085-run-traces.md) · [Connector reads](learning-notes/086-connector-reads.md)
+
 ## Agent inbox, 12 December 2026
 
 Completed the inbox across the Spring Boot API and workbench. Select a saved agent, inspect its latest 20 tasks, follow an outstanding decision, quote a result or prepare an editable handoff. Private drafts stay in the mounted workspace. The inbox code and 1.5 KiB of compressed inbox styles load on demand. [Desktop example](design/agent-inbox.png) · [Phone example](design/agent-inbox-phone.png) · [Learning note](learning-notes/082-agent-inbox.md)

@@ -3,10 +3,15 @@
 ## Agent inbox
 
 1. Open **Agent inbox** and select an agent. **Manage agents** opens the agent builder. Search matches names and the first 120 characters of each latest goal. **Needs review** filters the list to agents with outstanding decisions. On a phone, use the back arrow to return to the list.
-2. Check the route and version in the header. **Agent decides** uses that agent’s planner. **List tasks** requests a read through its task connection. **Recall memory locally** searches saved memory and offers a link to current sources. Press Enter to submit or Shift+Enter for a new line.
-3. The conversation shows your latest 20 runs for this agent. Each send creates an independent run. For a follow-up, choose **Quote reply** or **Pass to**. The quoted result appears in the recipient’s editor. Check its contents and mode, add your instructions and send. The complete goal must fit in 2,000 characters.
+2. Check the route and version in the header. **Conversation** automatically includes recent eligible turns. Open its meter to see the character budget and choose **Compact next turn**. **Start fresh** establishes a new boundary on send. It preserves the visible log. **One-off task** uses the agent planner without carrying conversation history. **List tasks** requests a read through its task connection. **Recall memory locally** searches saved memory and offers a link to current sources. Press Enter to submit or Shift+Enter for a new line.
+3. The conversation shows your latest 20 runs for this agent. Conversation turns share a bounded history within your account, workspace and agent version. To include material from another run explicitly, choose **Quote reply** or **Pass to**. The quoted result appears in the recipient’s editor. Check its contents and mode, add your instructions and send. The complete goal must fit in 2,000 characters.
 4. Drafts survive switching agents and opening other tools within the mounted workspace. Reloading the browser or switching workspaces clears drafts. Accepted runs remain on the server. If delivery is uncertain, **Retry** reuses the original request ID.
 5. **Review pending action** opens the oldest decision for that agent, even if newer tasks have displaced it from the conversation. The existing review screen handles approval, cancellation and receipt checks.
+6. Select **Auto team** to send only your current message to up to two of your own agents on the same route. The lead combines their independent reviews. You need at least one eligible reviewer and quota for the lead and each reviewer. Use **Agents and runs** to choose reviewers manually.
+7. Expand **Activity** to inspect a recorded run. The newest active run streams updates. Older runs show a snapshot on demand. A completed team or task action shows applicable execution checks. Times are relative to the first event. Pre-V23 runs without recorded events have no trace.
+8. Select **Connected apps** and ask for recent commits or an inbox summary. Shortcuts fill the editor. **Run with apps** performs discovery and may ask you to select an account. This direct request uses your connections and the agent’s model route for interpretation. Its result card is temporary. An issue draft still needs approval. App data never automatically enters conversation context.
+
+The meter measures the serialized history portion only. The regular budget is 6,000 characters and compact is 1,800, with at most 24 previous turns. The most recent reply can be clipped if too long. History excludes tool-bearing runs, stand-alone tasks, saved notes and reviewer outputs. If an early detail matters after trimming, quote it in the next message.
 
 ## Conversations, tools and agents
 
@@ -65,7 +70,7 @@ In **Connections and routines**, the app picker names each supported action. Sel
 
 In **Chat**, leave **Find apps automatically** on and ask “Catch me up on mail and Slack.” If discovery identifies both connected providers, select the accounts and choose **Build briefing**. For a direct read, open **New conversation → Brief my workspace** or **Connected apps → Source briefing**. The direct path needs a fresh sync and works without inference. Each group shows its source, sample status and last sync. To refresh a stale account, use **Connections and routines**, then reopen the briefing or choose **Refresh accounts**.
 
-“What’s in my inbox?” offers a single-account read. A linked GitHub repository can return open issues, or prepare an issue for explicit approval. Turn off **Find apps automatically** for ordinary chat.
+“What’s in my inbox?” offers a single-account read. A linked GitHub repository can return open issues, open pull requests and recent default-branch commits, or prepare an issue for explicit approval. Turn off **Find apps automatically** for ordinary chat.
 
 ![Two selected sample accounts and their separate briefing results](../design/source-briefing.png)
 

@@ -46,7 +46,12 @@ class GithubIssueApi {
 	}
 
 	record Answer(List<GithubBroker.Issue> issues, Proposal proposal, String message, boolean needsAssignee,
-			String assignee) {
+			String assignee, String kind) {
+		Answer(List<GithubBroker.Issue> issues, Proposal proposal, String message, boolean needsAssignee,
+				String assignee) {
+			this(issues, proposal, message, needsAssignee, assignee, "issues");
+		}
+
 		Answer(List<GithubBroker.Issue> issues, Proposal proposal, String message) {
 			this(issues, proposal, message, false, "");
 		}
@@ -170,8 +175,9 @@ class GithubIssueApi {
 					"Would you like to see the open issues or draft a new one? For a draft, tell me what happened.");
 		if (intent.action().equals("unsupported"))
 			return new Answer(List.of(), null,
-					"This GitHub connection can list open issues and draft a new issue for approval.");
-		if (intent.action().equals("list") || intent.action().equals("assigned")) {
+					"This GitHub connection can list open issues, pull requests and recent commits, and draft a new issue for approval.");
+		boolean activity = List.of("pulls", "commits").contains(intent.action());
+		if (activity || intent.action().equals("list") || intent.action().equals("assigned")) {
 			String login = intent.action().equals("assigned") ? GithubReads.handle(cmd.request()) : "";
 			if (intent.action().equals("assigned") && login.isEmpty())
 				return new Answer(List.of(), null, "Which GitHub username should I look up?", true, "");
@@ -179,10 +185,11 @@ class GithubIssueApi {
 				verify(c);
 				return true;
 			});
-			var items = broker.list(c.session(), c.account(), repo, login);
+			var items = activity ? broker.activity(c.session(), c.account(), repo, intent.action())
+					: broker.list(c.session(), c.account(), repo, login);
 			return store.scoped(s, () -> {
 				verify(c);
-				return new Answer(items, null, "", false, login);
+				return new Answer(items, null, "", false, login, activity ? intent.action() : "issues");
 			});
 		}
 		String title = intent.title(), body = intent.body();

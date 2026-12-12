@@ -14,6 +14,25 @@ import static org.mockito.Mockito.*;
 class GithubIssueApiTest {
 
 	@Test
+	void activityIsScopedToTheApprovedRepositoryAndAction() {
+		assertThat(GithubReads.action("Show me open PRs", false)).isEqualTo("pulls");
+		assertThat(GithubReads.action("latest commits", false)).isEqualTo("commits");
+		assertThat(GithubReads.action("delete commits", false)).isEmpty();
+		var json = new JsonMapper();
+		var pulls = json.valueToTree(
+				List.of(Map.of("title", "Patch", "html_url", "https://github.com/demo/app/pull/13", "state", "open")));
+		assertThat(GithubBroker.activityRows(pulls, "demo/app", true)).extracting(GithubBroker.Issue::title)
+			.containsExactly("Patch");
+		assertThatThrownBy(() -> GithubBroker.activityRows(pulls, "demo/other", true)).hasMessageContaining("502");
+		assertThatThrownBy(() -> GithubBroker.activityRows(pulls, "demo/app", false)).hasMessageContaining("502");
+		var commits = json.valueToTree(
+				Map.of("commits", List.of(Map.of("html_url", "https://github.com/demo/app/commit/" + "a".repeat(40),
+						"commit", Map.of("message", "New release\nprivate details")))));
+		assertThat(GithubBroker.activityRows(commits, "demo/app", false)).extracting(GithubBroker.Issue::title)
+			.containsExactly("New release");
+	}
+
+	@Test
 	void approvalClaimsOnceEvenWhenTheProviderReplyIsLost() throws Exception {
 		try (var pg = EmbeddedPostgres.builder().setServerConfig("listen_addresses", "127.0.0.1").start()) {
 			var admin = new JdbcTemplate(pg.getPostgresDatabase());
@@ -58,6 +77,12 @@ class GithubIssueApiTest {
 			when(broker.list(sid, acct, repo, "")).thenReturn(List.of(issue));
 			assertThat(api.ask(null, w, new GithubIssueApi.Request(UUID.randomUUID(), "issuess", "route", target.id()))
 				.issues()).containsExactly(issue);
+			when(planner.interpret("route", "PRs")).thenReturn(new GithubIntentPlanner.Intent("pulls", "", ""));
+			when(broker.activity(sid, acct, repo, "pulls")).thenReturn(List.of());
+			assertThat(
+					api.ask(null, w, new GithubIssueApi.Request(UUID.randomUUID(), "PRs", "route", target.id())).kind())
+				.isEqualTo("pulls");
+			verify(broker).activity(sid, acct, repo, "pulls");
 			var id = UUID.randomUUID();
 			when(planner.interpret("route", "only mine?"))
 				.thenReturn(new GithubIntentPlanner.Intent("assigned", "", ""));

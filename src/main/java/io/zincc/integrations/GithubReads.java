@@ -25,6 +25,10 @@ final class GithubReads {
 
 	static String action(String request, boolean githubContext) {
 		var text = request.strip().replaceAll("\\s+", " ");
+		if (text.matches("(?i)" + PREFIX + "(?:pull requests?|prs)[?!.]*"))
+			return "pulls";
+		if (text.matches("(?i)" + PREFIX + "(?:(?:latest|recent) )?commits?[?!.]*"))
+			return "commits";
 		if (LIST.matcher(text).matches())
 			return "list";
 		if (ASSIGNED.matcher(text).matches() || (githubContext && MINE.matcher(text).matches()))

@@ -22,11 +22,14 @@ class AgentApi {
 
 	private final AgentEngine engine;
 
+	private final RunTrace trace;
+
 	AgentApi(SessionPrincipal principals, AgentStore store, AgentRuntime runtime, AgentEngine engine) {
 		this.principals = principals;
 		this.store = store;
 		this.runtime = runtime;
 		this.engine = engine;
+		this.trace = new RunTrace(store);
 	}
 
 	private Scope scope(OidcUser user, UUID workspace) {
@@ -41,6 +44,12 @@ class AgentApi {
 	@GetMapping("/home")
 	Home home(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace) {
 		return store.home(scope(user, workspace));
+	}
+
+	@GetMapping(value = "/runs/{id}/trace", produces = "text/event-stream")
+	void trace(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace, @PathVariable UUID id,
+			jakarta.servlet.http.HttpServletResponse response) throws java.io.IOException {
+		trace.stream(scope(user, workspace), id, response);
 	}
 
 	@GetMapping("/inbox")

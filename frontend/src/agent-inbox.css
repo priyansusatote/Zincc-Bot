@@ -124,7 +124,7 @@
 .agent-log .quote-actions { display: inline-flex; flex-wrap: wrap; gap: 0; }
 .quote-actions label { position: relative; }
 .quote-actions select { position: absolute; inset: 0; width: 100%; opacity: 0; }
-.agent-dialogue form {
+.agent-dialogue > form {
 	width: min(calc(100% - 32px), 750px);
 	margin: 5px auto 20px;
 	border: 1px solid var(--control-border);
@@ -137,11 +137,25 @@
 .agent-dialogue footer { flex-wrap: wrap; }
 .agent-dialogue footer select { background: var(--inset); color: var(--ink); border: none; font-size: 12px; padding: 8px; border-radius: 9px; }
 .agent-dialogue button[type="submit"] { background: var(--action); color: var(--action-ink); margin-left: auto; font-weight: 650; }
+.thread-meter { position: relative; font-size: 12px; color: var(--muted); }
+.thread-meter summary { cursor: pointer; list-style: none; }
+.thread-meter meter { width: 55px; margin-right: 7px; accent-color: var(--mint); }
+.thread-meter[open] { flex-basis: 100%; line-height: 1.55; }
+.thread-meter[open] button, .app-prompts button { color: var(--mint); background: var(--inset); }
+.app-prompts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+.app-prompts small { flex-basis: 100%; }
+.agent-response .run-trace { font-size: 12px; }
+.execution-checks { display: grid; gap: 4px; background: var(--inset); padding: 10px 14px; border-radius: 10px; }
+.run-trace ol { list-style: none; padding: 0; color: var(--muted); }
+.run-trace li { display: flex; align-items: baseline; gap: 12px; line-height: 1.8; }
+.run-trace li time { flex: 0 0 48px; font-variant-numeric: tabular-nums; }
+.run-trace li span { border-left: 2px solid var(--line); padding-left: 10px; }
+.run-trace li:last-child span { border-color: var(--mint); color: var(--ink); }
 @media (max-width: 950px) {
 	.agent-inbox { grid-template-columns: minmax(0,1fr); }
 	.agent-inbox[data-reading="true"] aside, .agent-inbox[data-reading="false"] .agent-dialogue { display: none; }
 	.agent-inbox .inbox-back { display: flex; padding: 5px; }
 	.agent-response { margin: 8px 0; }
 	.agent-dialogue footer small { order: 3; width: 100%; }
-	.agent-dialogue form { margin-bottom: 10px; }
+	.agent-dialogue > form { margin-bottom: 10px; }
 }

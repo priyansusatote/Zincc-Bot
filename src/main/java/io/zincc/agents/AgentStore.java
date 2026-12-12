@@ -51,7 +51,7 @@ class AgentStore {
 
 	record Run(UUID id, UUID agentId, int version, String goal, String mode, String state, int steps,
 			String observation, String lastStep, String outcome, String title, String digest, String receipt,
-			String resource, Instant createdAt) {
+			String resource, Instant createdAt, boolean traceAvailable) {
 	}
 
 	record Connection(boolean active, UUID generation, String resource, String reference) {
@@ -92,7 +92,7 @@ class AgentStore {
 	AgentStore(DataSource data, TasksConnector connector, ModelGateway models) {
 		this.db = new JdbcTemplate(data);
 		if (!Boolean.TRUE.equals(db.queryForObject(
-				"SELECT row_security_active('zincc.agent_run') AND row_security_active('zincc.agent_connection') AND row_security_active('zincc.team_member') AND row_security_active('zincc.agent_memory') AND row_security_active('zincc.memory_epoch')",
+				"SELECT row_security_active('zincc.agent_run') AND row_security_active('zincc.run_trace') AND row_security_active('zincc.agent_connection') AND row_security_active('zincc.team_member') AND row_security_active('zincc.agent_memory') AND row_security_active('zincc.memory_epoch')",
 				Boolean.class)))
 			throw new IllegalStateException("Agent runtime requires active row security");
 		this.tx = new TransactionTemplate(new DataSourceTransactionManager(data));
@@ -162,7 +162,7 @@ class AgentStore {
 	}
 
 	private static final String RUNS = """
-			SELECT r.id,r.agent_id,r.version,r.goal,r.mode,r.state,r.steps,r.observation,r.last_step,r.outcome,a.title,a.digest,a.receipt,a.resource,r.created_at
+			SELECT r.id,r.agent_id,r.version,r.goal,r.mode,r.state,r.steps,r.observation,r.last_step,r.outcome,a.title,a.digest,a.receipt,a.resource,r.created_at,EXISTS (SELECT 1 FROM zincc.run_trace t WHERE t.run_id=r.id)
 			FROM zincc.agent_run r LEFT JOIN zincc.agent_action a ON r.id=a.run_id
 			""";
 
@@ -171,7 +171,7 @@ class AgentStore {
 				(r, n) -> new Run(r.getObject(1, UUID.class), r.getObject(2, UUID.class), r.getInt(3), r.getString(4),
 						r.getString(5), r.getString(6), r.getInt(7), r.getString(8), r.getString(9), r.getString(10),
 						r.getString(11), r.getString(12), r.getString(13), r.getString(14),
-						r.getTimestamp(15).toInstant()),
+						r.getTimestamp(15).toInstant(), r.getBoolean(16)),
 				args);
 	}
 
@@ -202,7 +202,7 @@ class AgentStore {
 			Instant createdAt, UUID reviewId) {
 	}
 
-	record Inbox(List<Correspondent> agents, UUID selected, List<Run> runs) {
+	record Inbox(List<Correspondent> agents, UUID selected, List<Run> runs, ThreadContext.Preview context) {
 	}
 
 	Inbox inbox(Scope s, UUID requested) {
@@ -227,12 +227,13 @@ class AgentStore {
 			if (requested != null && roster.stream().noneMatch(a -> a.id.equals(requested)))
 				throw missing();
 			if (roster.isEmpty())
-				return new Inbox(roster, null, List.of());
+				return new Inbox(roster, null, List.of(), null);
 			var selected = requested == null ? roster.getFirst().id : requested;
 			return new Inbox(roster, selected, runs("""
 					WHERE r.agent_id=? AND EXISTS (SELECT 1 FROM zincc.agent WHERE id=r.agent_id)
 					ORDER BY r.created_at DESC,r.id LIMIT 20
-					""", selected));
+					""", selected), ThreadContext.preview(this, selected,
+					roster.stream().filter(a -> a.id.equals(selected)).findFirst().orElseThrow().version));
 		});
 	}
 
@@ -335,10 +336,11 @@ class AgentStore {
 
 	UUID start(Scope s, UUID agent, Start req) {
 		if (req.requestId == null || !text(req.goal, 2000)
-				|| !List.of("model", "list", "create", "recall").contains(req.mode == null ? "" : req.mode)
+				|| !List.of("model", "list", "create", "recall", "thread", "compact", "fresh", "auto-team")
+					.contains(req.mode == null ? "" : req.mode)
 				|| ("create".equals(req.mode) && !text(req.goal, 250)))
 			throw bad();
-		return startInternal(s, agent, req);
+		return req.mode.equals("auto-team") ? teams.automatic(s, agent, req) : startInternal(s, agent, req);
 	}
 
 	UUID startInternal(Scope s, UUID agent, Start req) {
@@ -347,11 +349,28 @@ class AgentStore {
 			var versions = agents(" WHERE a.id=? AND a.version=v.version", agent);
 			if (versions.isEmpty())
 				throw missing();
+			String history = "";
+			if (ThreadContext.MODES.contains(req.mode)) {
+				db.queryForMap("SELECT pg_advisory_xact_lock(hashtextextended(?,73))", s.toString() + agent);
+				if (Boolean.TRUE.equals(db.queryForObject("""
+						SELECT EXISTS(SELECT 1 FROM zincc.agent_run WHERE agent_id=? AND version=?
+						AND mode IN ('thread','compact','fresh') AND state IN ('queued','running'))
+						AND NOT EXISTS(SELECT 1 FROM zincc.agent_run WHERE id=?)
+						""", Boolean.class, agent, versions.getFirst().version, req.requestId)))
+					throw conflict();
+				if (!req.mode.equals("fresh"))
+					history = ThreadContext
+						.pack(ThreadContext.recent(this, agent, versions.getFirst().version),
+								req.mode.equals("compact") ? 1800 : 6000)
+						.history();
+			}
 			int rows = db.update(
 					"""
-							INSERT INTO zincc.agent_run(id,workspace_id,actor_id,agent_id,version,goal,mode,state) VALUES(?,?,?,?,?,?,?,'queued') ON CONFLICT DO NOTHING
+							INSERT INTO zincc.agent_run(id,workspace_id,actor_id,agent_id,version,goal,mode,state,history,created_at)
+							VALUES(?,?,?,?,?,?,?,'queued',?,clock_timestamp()) ON CONFLICT DO NOTHING
 							""",
-					req.requestId, s.workspace, s.actor, agent, versions.getFirst().version, req.goal, req.mode);
+					req.requestId, s.workspace, s.actor, agent, versions.getFirst().version, req.goal, req.mode,
+					history);
 			if (rows == 1) {
 				if (req.expectedVersion != null && req.expectedVersion != versions.getFirst().version)
 					throw conflict();
@@ -387,6 +406,11 @@ class AgentStore {
 				&& connector.reference().equals(a.connection.reference)
 				&& (write ? TaskTool.CREATE : TaskTool.LIST).granted(a.version)
 				&& (write ? TaskTool.CREATE : TaskTool.LIST).granted(a.latest);
+	}
+
+	void trace(UUID id, String event) {
+		db.update("INSERT INTO zincc.run_trace(run_id,step,event) SELECT id,steps,? FROM zincc.agent_run WHERE id=?",
+				event, id);
 	}
 
 	String set(UUID id, String state, String outcome) {
@@ -435,7 +459,7 @@ class AgentStore {
 				case "cancel" -> {
 					if (!List.of("queued", "running", "waiting", "approved").contains(r.state))
 						throw conflict();
-					if (r.mode.equals("team"))
+					if (r.mode.equals("team") || r.mode.equals("auto-team"))
 						teams.stopChildren(id);
 					set(id, "cancelled", r.mode.equals("connected-engine")
 							? "Cancelled. A device that already received the task may have consumed provider allowance."

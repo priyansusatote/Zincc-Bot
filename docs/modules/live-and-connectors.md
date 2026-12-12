@@ -2,6 +2,8 @@
 
 **P5 implementation.** Read the [local connections and routines guide](phase-five-integrations.md) for the verified slice and OAuth setup. The following sections describe the broader product design.
 
+**Agent inbox and Chat.** App discovery supports the existing Gmail, Slack and Calendar reads and the linked GitHub repository. The GitHub session allows issue listing, approval-bound issue creation, and the added `GITHUB_LIST_PULL_REQUESTS` and `GITHUB_LIST_COMMITS` reads. The server pins the account, checks repository URLs and rechecks the connection after each read. Each activity request returns at most ten rows. Results are transient. See the [workbench guide](workbench.md#agent-inbox).
+
 **Proposed design.** A single action system serves typed chat, scheduled work, and live voice.
 
 ## Connection architecture
