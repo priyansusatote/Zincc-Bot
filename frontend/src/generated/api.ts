@@ -337,6 +337,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/agents/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["agentInbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/agents/home": {
         parameters: {
             query?: never;
@@ -2372,6 +2388,8 @@ export interface components {
             framework?: string;
         };
         AgentRun: {
+            /** Format: date-time */
+            createdAt?: string;
             /** Format: uuid */
             id: string;
             /** Format: uuid */
@@ -2388,6 +2406,24 @@ export interface components {
             digest: string | null;
             receipt: string | null;
             resource: string | null;
+        };
+        AgentInbox: {
+            agents: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                version: number;
+                route: string;
+                preview: string | null;
+                state: string | null;
+                /** Format: date-time */
+                createdAt: string | null;
+                /** Format: uuid */
+                reviewId: string | null;
+            }[];
+            /** Format: uuid */
+            selected: string | null;
+            runs: components["schemas"]["AgentRun"][];
         };
         WorkspaceHome: {
             activeRuns?: {
@@ -3300,6 +3336,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    agentInbox: {
+        parameters: {
+            query?: {
+                agentId?: string;
+            };
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentInbox"];
+                };
             };
         };
     };

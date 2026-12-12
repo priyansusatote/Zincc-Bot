@@ -485,6 +485,42 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/agents/inbox": {
+      "get": {
+        "operationId": "agentInbox",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspaceId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "agentId",
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentInbox"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/agents/home": {
       "get": {
         "operationId": "workspaceHome",
@@ -4588,6 +4624,7 @@
           "resource"
         ],
         "properties": {
+          "createdAt": { "type": "string", "format": "date-time" },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -4635,6 +4672,76 @@
           "resource": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "AgentInbox": {
+        "type": "object",
+        "required": [
+          "agents",
+          "selected",
+          "runs"
+        ],
+        "properties": {
+          "agents": {
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "version",
+                "route",
+                "preview",
+                "state",
+                "createdAt",
+                "reviewId"
+              ],
+              "properties": {
+                "id": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "version": {
+                  "type": "integer"
+                },
+                "route": {
+                  "type": "string"
+                },
+                "preview": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "state": {
+                  "nullable": true,
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "nullable": true
+                },
+                "reviewId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "nullable": true
+                }
+              }
+            },
+            "type": "array"
+          },
+          "selected": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/AgentRun"
+            },
+            "type": "array"
           }
         }
       },

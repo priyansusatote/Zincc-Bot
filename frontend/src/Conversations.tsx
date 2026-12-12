@@ -4,11 +4,7 @@ import {
 	SelectionImport,
 	notifyTurn,
 } from "./DeviceClient";
-import {
-	DashboardChat,
-	type DashboardAttachment,
-	type DashboardPointer,
-} from "./DashboardChat";
+import type { DashboardAttachment, DashboardPointer } from "./DashboardChat";
 
 import { BriefingShortcut } from "./BriefingShortcut";
 import { ModelOptions } from "./ModelOptions";
@@ -26,6 +22,7 @@ import { WorkspaceSearch } from "./WorkspaceSearch";
 import { WorkspaceHome, type AgentDestination } from "./WorkspaceHome";
 import { ToolBoundary } from "./ToolBoundary";
 import { PageSections } from "./PageSections";
+import type { InboxDrafts } from "./AgentInbox";
 import {
 	ArrowUp,
 	ArrowDown,
@@ -79,6 +76,10 @@ const Runners = lazy(() =>
 const Agents = lazy(() =>
 	import("./Agents").then((m) => ({ default: m.Agents })),
 );
+const AgentInbox = lazy(() => import("./AgentInbox"));
+const DashboardChat = lazy(() =>
+	import("./DashboardChat").then((m) => ({ default: m.DashboardChat })),
+);
 import {
 	directory,
 	replay,
@@ -105,6 +106,7 @@ type Props = {
 };
 const destinations = [
 	{ id: "chat", label: "Chat", title: "Conversations", icon: MessageSquare },
+	{ id: "inbox", label: "Agent inbox", title: "Agent inbox", icon: Bot },
 	{
 		id: "agents",
 		label: "Agents and runs",
@@ -144,7 +146,7 @@ const destinations = [
 	},
 ] as const;
 type Destination = (typeof destinations)[number]["id"];
-const guidance: Record<Exclude<Destination, "chat">, string> = {
+const guidance: Record<Exclude<Destination, "chat" | "inbox">, string> = {
 	agents: "Choose an agent, review a decision, or follow a run.",
 	integrations:
 		"Connect accounts, schedule routines, and inspect their results.",
@@ -214,6 +216,7 @@ export function Conversations({
 	const [menu, setMenu] = useState(false);
 	const [compact, setCompact] = useState(false);
 	const [handoffGoal, setHandoffGoal] = useState("");
+	const [inboxDrafts, setInboxDrafts] = useState<InboxDrafts>({});
 	const [agentDestination, setAgentDestination] = useState<AgentDestination>();
 	const [searchDraft, setSearchDraft] = useState("");
 	const menuButton = useRef<HTMLButtonElement>(null);
@@ -273,6 +276,7 @@ export function Conversations({
 	if (!index || !id) return <p role="status">Loading conversations…</p>;
 	const enabled = {
 		chat: true,
+		inbox: index.agentsEnabled,
 		agents: index.agentsEnabled,
 		runners: index.agentsEnabled,
 		integrations: index.agentsEnabled,
@@ -330,7 +334,7 @@ export function Conversations({
 					{[
 						{
 							label: "Workspace",
-							ids: ["chat", "agents", "integrations", "workflows"],
+							ids: ["chat", "inbox", "agents", "integrations", "workflows"],
 						},
 						{
 							label: "Tools",
@@ -522,15 +526,35 @@ export function Conversations({
 					/>
 				</div>
 				{active === "chat" && attachment && (
-					<DashboardChat
-						attachment={attachment}
-						workspace={workspace}
-						session={props.session}
-						routes={index.routes}
-						close={detach}
-					/>
+					<ToolBoundary>
+						<Suspense fallback={<p role="status">Opening dashboard…</p>}>
+							<DashboardChat
+								attachment={attachment}
+								workspace={workspace}
+								session={props.session}
+								routes={index.routes}
+								close={detach}
+							/>
+						</Suspense>
+					</ToolBoundary>
 				)}
-				{active !== "chat" && (
+				{active === "inbox" && (
+					<ToolBoundary>
+						<Suspense fallback={<p role="status">Opening agent inbox…</p>}>
+							<AgentInbox
+								drafts={inboxDrafts}
+								setDrafts={setInboxDrafts}
+								workspace={workspace}
+								session={props.session}
+								open={(target) => {
+									navigate("agents");
+									setAgentDestination(target);
+								}}
+							/>
+						</Suspense>
+					</ToolBoundary>
+				)}
+				{active !== "chat" && active !== "inbox" && (
 					<div className="tool-view" key={active}>
 						<header className="tool-intro" data-destination={active}>
 							<div className="tool-symbol">

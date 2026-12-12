@@ -280,3 +280,5 @@ Conversation state, model route resolution and retry identity were implemented a
 Bounded SQL projections, authorization across summary and detail views, and responsive container sizing were implemented and locally evaluated in [workspace activity](learning-notes/080-workspace-activity.md).
 
 Live tool feedback, stable run selection, and Markdown rendering from authoritative results were implemented and locally evaluated in [conversations and tool activity](learning-notes/081-conversations-and-tool-activity.md).
+
+Per-agent read models, row-level security for delegated work, explicit context transfer and idempotent task admission were implemented and locally evaluated in [agent inbox](learning-notes/082-agent-inbox.md).

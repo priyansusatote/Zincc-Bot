@@ -2,6 +2,7 @@ package io.zincc.agents;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -50,7 +51,7 @@ class AgentStore {
 
 	record Run(UUID id, UUID agentId, int version, String goal, String mode, String state, int steps,
 			String observation, String lastStep, String outcome, String title, String digest, String receipt,
-			String resource) {
+			String resource, Instant createdAt) {
 	}
 
 	record Connection(boolean active, UUID generation, String resource, String reference) {
@@ -161,7 +162,7 @@ class AgentStore {
 	}
 
 	private static final String RUNS = """
-			SELECT r.id,r.agent_id,r.version,r.goal,r.mode,r.state,r.steps,r.observation,r.last_step,r.outcome,a.title,a.digest,a.receipt,a.resource
+			SELECT r.id,r.agent_id,r.version,r.goal,r.mode,r.state,r.steps,r.observation,r.last_step,r.outcome,a.title,a.digest,a.receipt,a.resource,r.created_at
 			FROM zincc.agent_run r LEFT JOIN zincc.agent_action a ON r.id=a.run_id
 			""";
 
@@ -169,7 +170,8 @@ class AgentStore {
 		return db.query(RUNS + condition,
 				(r, n) -> new Run(r.getObject(1, UUID.class), r.getObject(2, UUID.class), r.getInt(3), r.getString(4),
 						r.getString(5), r.getString(6), r.getInt(7), r.getString(8), r.getString(9), r.getString(10),
-						r.getString(11), r.getString(12), r.getString(13), r.getString(14)),
+						r.getString(11), r.getString(12), r.getString(13), r.getString(14),
+						r.getTimestamp(15).toInstant()),
 				args);
 	}
 
@@ -194,6 +196,44 @@ class AgentStore {
 	}
 
 	record Home(List<AgentLink> agents, List<ReviewLink> reviews, List<ReviewLink> activeRuns) {
+	}
+
+	record Correspondent(UUID id, String name, int version, String route, String preview, String state,
+			Instant createdAt, UUID reviewId) {
+	}
+
+	record Inbox(List<Correspondent> agents, UUID selected, List<Run> runs) {
+	}
+
+	Inbox inbox(Scope s, UUID requested) {
+		return authorized(s, () -> {
+			var roster = db.query("""
+					WITH latest AS (
+						SELECT DISTINCT ON (agent_id) agent_id,created_at,state,left(goal,120) preview
+						FROM zincc.agent_run ORDER BY agent_id,created_at DESC,id
+					), pending AS (
+						SELECT DISTINCT ON (r.agent_id) r.agent_id,r.id
+						FROM zincc.agent_run r LEFT JOIN zincc.agent_action x ON x.run_id=r.id
+						WHERE r.state='waiting' OR (r.state='unknown' AND x.digest IS NOT NULL)
+						ORDER BY r.agent_id,r.created_at,r.id
+					)
+					SELECT a.id,v.name,v.version,v.route,l.preview,l.state,l.created_at,p.id
+					FROM zincc.agent a JOIN zincc.agent_version v ON v.agent_id=a.id AND v.version=a.version
+					LEFT JOIN latest l ON l.agent_id=a.id LEFT JOIN pending p ON p.agent_id=a.id
+					ORDER BY l.created_at DESC NULLS LAST,lower(v.name),a.id
+					""", (r, n) -> new Correspondent(r.getObject(1, UUID.class), r.getString(2), r.getInt(3),
+					r.getString(4), r.getString(5), r.getString(6),
+					r.getTimestamp(7) == null ? null : r.getTimestamp(7).toInstant(), r.getObject(8, UUID.class)));
+			if (requested != null && roster.stream().noneMatch(a -> a.id.equals(requested)))
+				throw missing();
+			if (roster.isEmpty())
+				return new Inbox(roster, null, List.of());
+			var selected = requested == null ? roster.getFirst().id : requested;
+			return new Inbox(roster, selected, runs("""
+					WHERE r.agent_id=? AND EXISTS (SELECT 1 FROM zincc.agent WHERE id=r.agent_id)
+					ORDER BY r.created_at DESC,r.id LIMIT 20
+					""", selected));
+		});
 	}
 
 	Home home(Scope s) {

@@ -56,6 +56,122 @@ async function ready(page: Page, workspaces: Membership[] = [first, second]) {
 	}
 }
 
+test("agent inbox keeps context explicit, isolates drafts and retries the same admission", async ({
+	page,
+}, info) => {
+	await ready(page, [first]);
+	const root = "**/api/workspaces/" + first.workspaceId;
+	const agents = [
+		"Chief of staff",
+		"Research desk",
+		"Calendar",
+		"Inbox manager",
+		"Project lead",
+	].map((name, index) => ({
+		id: "a0000000-0000-4000-8000-00000000000" + index,
+		name,
+		route: "desk",
+		version: 2,
+		reviewId: index === 2 ? "pending" : null,
+		state: index === 2 ? "waiting" : "completed",
+		preview: [
+			"What needs my attention?",
+			"Compare the two proposals",
+			"Move the planning session",
+			"Collect the team’s replies",
+			"Prepare the Friday update",
+		][index],
+		createdAt: "2026-12-11T10:00:00Z",
+	}));
+	const answer =
+		"## Friday priorities\n\nThe design review is ready. Two items need you.\n\n- **Calendar** · Confirm the new meeting time.\n- **Research** · Choose a proposal.";
+	await page.route(root + "/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: ["desk"], agentsEnabled: true } }),
+	);
+	const commands: { goal: string; requestId: string }[] = [];
+	await page.route(root + "/agents/inbox**", (r) => {
+		const selected =
+			new URL(r.request().url()).searchParams.get("agentId") || agents[0].id;
+		const runs =
+			selected === agents[0].id
+				? [
+						{
+							id: "weekly",
+							agentId: selected,
+							version: 2,
+							state: "completed",
+							goal: agents[0].preview,
+							steps: 2,
+							outcome: answer,
+							createdAt: agents[0].createdAt,
+						},
+					]
+				: [];
+		return r.fulfill({ json: { agents, selected, runs } });
+	});
+	await page.route(root + "/agents/" + agents[1].id + "/runs", (r) => {
+		const body = r.request().postDataJSON();
+		commands.push(body);
+		return commands.length === 1
+			? r.abort()
+			: r.fulfill({ json: { id: body.requestId } });
+	});
+	await page.goto("/workbench/");
+	await page.getByRole("button", { name: "Agent inbox", exact: true }).click();
+	const directory = page.getByRole("navigation", {
+		name: "Open agent conversation",
+	});
+	const editor = page.getByRole("textbox", { name: "Message agent" });
+	await expect(
+		page.getByRole("heading", { name: "Friday priorities" }),
+	).toBeVisible();
+	await page.screenshot({ path: info.outputPath("agent-inbox.png") });
+	await editor.fill("My private draft");
+	await page.getByRole("button", { name: "Chat", exact: true }).click();
+	await page.getByRole("button", { name: "Agent inbox", exact: true }).click();
+	await expect(editor).toHaveValue("My private draft");
+	await page.getByRole("button", { name: "Quote reply" }).click();
+	await expect(editor).toHaveValue(/My private draft\n\n> ## Friday/);
+	await page
+		.getByLabel("Prepare handoff to another agent")
+		.selectOption(agents[1].id);
+	await expect(editor).toHaveValue(/^> ## Friday/);
+	await expect(editor).not.toHaveValue(/My private draft/);
+	expect(commands).toHaveLength(0);
+	await editor.fill("Summarize the options");
+	await page.getByRole("button", { name: "Send", exact: true }).click();
+	await page.getByRole("button", { name: "Retry", exact: true }).click();
+	await expect(editor).toHaveValue("");
+	expect(commands).toHaveLength(2);
+	expect(commands[0]).toEqual(commands[1]);
+	expect(commands[1]).toMatchObject({
+		goal: "Summarize the options",
+		mode: "model",
+		expectedVersion: 2,
+	});
+	await page.getByRole("button", { name: /Needs review ·/ }).click();
+	await expect(directory.getByRole("button")).toHaveCount(1);
+	await page.getByRole("button", { name: "All agents" }).click();
+	await page.getByRole("searchbox").fill("attention");
+	await expect(directory.getByRole("button")).toHaveCount(1);
+	await directory.getByRole("button").click();
+	await expect(editor).toHaveValue(/My private draft/);
+	await page.setViewportSize({ width: 375, height: 760 });
+	await page.emulateMedia({ colorScheme: "dark" });
+	await editor.clear();
+	await expect(
+		page.getByRole("heading", { name: "Friday priorities" }),
+	).toBeVisible();
+	expect(
+		await page
+			.locator(".agent-dialogue")
+			.evaluate((el) => el.scrollWidth - el.clientWidth),
+	).toBeLessThanOrEqual(1);
+	await page.screenshot({ path: info.outputPath("agent-inbox-phone.png") });
+	await page.getByRole("button", { name: "Back to agents" }).click();
+	await expect(directory).toBeVisible();
+});
+
 test("workspace starts with current work and opens the exact agent or review", async ({
 	page,
 }, info) => {

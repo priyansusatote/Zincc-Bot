@@ -61,7 +61,7 @@ export function AgentMemory({
 	}
 	const sources = runs.filter((r) => r.state === "completed");
 	return (
-		<section aria-label="Private agent memory">
+		<section id="agent-memory" tabIndex={-1} aria-label="Private agent memory">
 			<h3>Private memory</h3>
 			<form
 				onSubmit={(e) => {

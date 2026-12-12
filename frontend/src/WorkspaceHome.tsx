@@ -6,6 +6,7 @@ import type { components } from "./generated/api";
 type Home = components["schemas"]["WorkspaceHome"];
 export type AgentDestination =
 	| { agent: Home["agents"][number] }
+	| { memory: string }
 	| { run: string };
 
 export function WorkspaceHome({

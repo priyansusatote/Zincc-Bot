@@ -1,5 +1,11 @@
 # Zincc status
 
+## Agent inbox, 12 December 2026
+
+Completed the inbox across the Spring Boot API and workbench. Select a saved agent, inspect its latest 20 tasks, follow an outstanding decision, quote a result or prepare an editable handoff. Private drafts stay in the mounted workspace. The inbox code and 1.5 KiB of compressed inbox styles load on demand. [Desktop example](design/agent-inbox.png) · [Phone example](design/agent-inbox-phone.png) · [Learning note](learning-notes/082-agent-inbox.md)
+
+All 38 Edge tests passed, including dropped-response recovery. Production contract, type, lint and bundle checks passed. The backend suite recorded 337 passes and 13 skips. The installed check caught a missing authenticated route. After correcting it, the agent and session suites recorded 19 passes and one skip. On localhost the inbox loaded 19 agents. A synthetic local memory lookup completed, reopened by ID after reload and linked to current sources. Mobile verification used a browser viewport. Handoffs and retry failures used synthetic browser fixtures.
+
 ## Conversations, agent activity and app library, 11 December 2026
 
 Completed the workbench interaction redesign. Chat displays model replies and app requests in the transcript. Agents have a selectable run reader and expandable observations. The app library supports action search, and tool pages offer keyboard navigation by section. [Tool activity](design/tool-call.png) · [Run reader](design/run-reader.png) · [App library](design/app-library.png) · [Learning note](learning-notes/081-conversations-and-tool-activity.md)

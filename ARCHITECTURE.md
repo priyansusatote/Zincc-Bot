@@ -1,5 +1,7 @@
 # Zincc architecture
 
+The agent inbox reads the existing run ledger through a caller-scoped projection. PostgreSQL computes the latest task preview and oldest pending decision per visible agent independently. A second query reads up to 20 runs for the selected agent and rechecks its visibility. The roster and task list can briefly differ if a run changes between reads. Submission reuses version checks, quota enforcement and the transactional outbox. An explicit quote becomes editable text in a workspace-local draft. [Inbox lifecycle](docs/learning-notes/082-agent-inbox.md)
+
 Chat presents three kinds of evidence. Turn snapshots and replay supply model text and terminal state. The current app interaction records the requests the client actually issued and displays each connector’s returned result. The agent reader uses durable run IDs, outcomes, observations and receipts from the authorized agent view. A client request acknowledgement and a provider delivery receipt have different meanings in the UI. [Execution and verification](docs/learning-notes/081-conversations-and-tool-activity.md)
 
 The chat shortcut and conversational morning requests share the same scoped discovery endpoint. Opening setup lists targets. Previewing is a separate request with explicit source IDs and a review model. The client keeps chat and review drafts in memory and invalidates the preview when its inputs change. [UI lifecycle](docs/learning-notes/079-morning-workspace.md)

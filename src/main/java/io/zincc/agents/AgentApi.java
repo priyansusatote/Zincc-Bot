@@ -43,6 +43,12 @@ class AgentApi {
 		return store.home(scope(user, workspace));
 	}
 
+	@GetMapping("/inbox")
+	Inbox inbox(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace,
+			@RequestParam(required = false) UUID agentId) {
+		return store.inbox(scope(user, workspace), agentId);
+	}
+
 	@PostMapping("/{id}/versions")
 	Map<String, Integer> save(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace,
 			@PathVariable UUID id, @RequestBody Definition definition) {

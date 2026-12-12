@@ -213,6 +213,32 @@ class AgentHarnessTest {
 	}
 
 	@Test
+	void inboxSeparatesPersonalRunsEvenForSharedAgentsAndKeepsOlderReviewsReachable() {
+		store.save(s, agent, definition(1, true, other));
+		var pending = start("create");
+		store.scoped(s, () -> store.set(pending, "waiting", ""));
+		admin.update("""
+				INSERT INTO zincc.agent_run(id,workspace_id,actor_id,agent_id,version,goal,mode,state,created_at)
+				SELECT gen_random_uuid(),?,?,?,2,'Private goal ' || i,'model','completed',now()+i*interval '1 second'
+				FROM generate_series(1,21) i
+				""", workspace, owner, agent);
+		var inbox = store.inbox(s, agent);
+		assertThat(inbox.runs()).hasSize(20).extracting(Run::id).doesNotContain(pending);
+		assertThat(inbox.agents()).filteredOn(a -> a.id().equals(agent))
+			.singleElement()
+			.satisfies(a -> assertThat(a.reviewId()).isEqualTo(pending));
+		var delegate = new Scope(workspace, other);
+		var shared = store.inbox(delegate, agent);
+		assertThat(shared.runs()).isEmpty();
+		assertThat(shared.agents()).filteredOn(a -> a.id().equals(agent)).singleElement().satisfies(a -> {
+			assertThat(a.reviewId()).isNull();
+			assertThat(a.preview()).isNull();
+		});
+		store.save(s, agent, definition(2, true, null));
+		assertThatThrownBy(() -> store.inbox(delegate, agent)).hasMessageContaining("404");
+	}
+
+	@Test
 	void homeProjectsVisibleAgentsAndOnlyTheCallersOutstandingWork() throws Exception {
 		var desk = UUID.randomUUID();
 		var org = UUID.randomUUID();

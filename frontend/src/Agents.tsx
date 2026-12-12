@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, Plus } from "lucide-react";
 import { notifyTurn } from "./DeviceClient";
 import { AgentMemory } from "./AgentMemory";
-import { AnswerText } from "./AnswerText";
+import { RunAnswer, needsDecision, stateLabels } from "./RunAnswer";
 import { VersionHistory } from "./VersionHistory";
 import { EnginePicker } from "./EnginePicker";
 import type { AgentDestination } from "./WorkspaceHome";
@@ -16,69 +16,6 @@ type Props = {
 	refresh: () => void;
 	initialGoal?: string;
 	destination?: AgentDestination;
-};
-type Run = View["runs"][number];
-function RunAnswer({ run }: { run: Run }) {
-	let tasks: string[] | undefined;
-	if (run.lastStep === "list" && run.observation) {
-		try {
-			const value: unknown = JSON.parse(run.observation);
-			if (Array.isArray(value) && value.every((v) => typeof v === "string"))
-				tasks = value;
-		} catch {
-			/* Older observations can contain plain text. */
-		}
-	}
-	const listIsAnswer =
-		tasks &&
-		run.mode === "list" &&
-		run.state === "completed" &&
-		run.outcome === "Task list: " + run.observation;
-	return (
-		<>
-			{run.lastStep && (
-				<details className="step-detail" open={listIsAnswer || undefined}>
-					<summary>
-						{run.lastStep === "list"
-							? "Read task list"
-							: "Latest tool step · " + run.lastStep}
-					</summary>
-					{tasks ? (
-						tasks.length ? (
-							<ul>
-								{tasks.map((title, index) => (
-									// biome-ignore lint/suspicious/noArrayIndexKey: equal task titles can occur in one fixed observation.
-									<li key={index}>{title}</li>
-								))}
-							</ul>
-						) : (
-							<p>No tasks returned.</p>
-						)
-					) : run.observation ? (
-						<pre>{run.observation}</pre>
-					) : (
-						<p>No observation recorded.</p>
-					)}
-				</details>
-			)}
-			{run.outcome && !listIsAnswer && (
-				<AnswerText text={run.outcome} complete={run.state === "completed"} />
-			)}
-		</>
-	);
-}
-function needsDecision(run: Run) {
-	return run.state === "waiting" || (run.state === "unknown" && !!run.digest);
-}
-const stateLabels: Record<string, string> = {
-	waiting: "Awaiting review",
-	unknown: "Delivery unconfirmed",
-	running: "In progress",
-	approved: "Approved",
-	completed: "Completed",
-	cancelled: "Cancelled",
-	queued: "Queued",
-	failed: "Failed",
 };
 export function Agents({
 	workspace,
@@ -100,7 +37,9 @@ export function Agents({
 	const [mode, setMode] = useState("model");
 	const [checks, setChecks] = useState<Record<string, string>>({});
 	const [reviewers, setReviewers] = useState<string[]>([]);
-	const [memoryQuery, openMemory] = useState<string | null>(null);
+	const [memoryQuery, openMemory] = useState<string | null>(
+		destination && "memory" in destination ? destination.memory : null,
+	);
 	const [goal, setGoal] = useState(initialGoal);
 	const [startedRun, setStartedRun] = useState("");
 	const [activity, setActivity] = useState("all");
@@ -114,11 +53,15 @@ export function Agents({
 	const attempt = useRef("");
 	const alive = useRef(true);
 	const awaitingJump = useRef(
-		destination && "run" in destination ? destination.run : "",
+		destination && "run" in destination
+			? "run-" + destination.run
+			: destination && "memory" in destination
+				? "agent-memory"
+				: "",
 	);
 	useEffect(() => {
 		if (!view || !awaitingJump.current) return;
-		const row = document.getElementById("run-" + awaitingJump.current);
+		const row = document.getElementById(awaitingJump.current);
 		awaitingJump.current = "";
 		if (row) {
 			row.focus();

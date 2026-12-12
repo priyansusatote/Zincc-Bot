@@ -38,11 +38,14 @@ await check(
 	assets.filter((s) => s.endsWith(".js")),
 	220,
 );
+const css = assets.filter((s) => s.endsWith(".css"));
+const inboxCss = manifest["src/AgentInbox.tsx"].css ?? [];
 await check(
-	"Stylesheets (gzip)",
-	assets.filter((s) => s.endsWith(".css")),
+	"Base stylesheets (gzip)",
+	css.filter((s) => !inboxCss.includes(s)),
 	12,
 );
+await check("On-demand agent inbox CSS (gzip)", inboxCss, 2.5);
 await check(
 	"Companion image",
 	assets.filter((s) => s.includes("zincc-companion") && s.endsWith(".webp")),

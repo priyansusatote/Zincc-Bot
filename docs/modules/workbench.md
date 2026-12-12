@@ -1,5 +1,13 @@
 # Web workbench
 
+## Agent inbox
+
+1. Open **Agent inbox** and select an agent. **Manage agents** opens the agent builder. Search matches names and the first 120 characters of each latest goal. **Needs review** filters the list to agents with outstanding decisions. On a phone, use the back arrow to return to the list.
+2. Check the route and version in the header. **Agent decides** uses that agent’s planner. **List tasks** requests a read through its task connection. **Recall memory locally** searches saved memory and offers a link to current sources. Press Enter to submit or Shift+Enter for a new line.
+3. The conversation shows your latest 20 runs for this agent. Each send creates an independent run. For a follow-up, choose **Quote reply** or **Pass to**. The quoted result appears in the recipient’s editor. Check its contents and mode, add your instructions and send. The complete goal must fit in 2,000 characters.
+4. Drafts survive switching agents and opening other tools within the mounted workspace. Reloading the browser or switching workspaces clears drafts. Accepted runs remain on the server. If delivery is uncertain, **Retry** reuses the original request ID.
+5. **Review pending action** opens the oldest decision for that agent, even if newer tasks have displaced it from the conversation. The existing review screen handles approval, cancellation and receipt checks.
+
 ## Conversations, tools and agents
 
 - **Chat.** The user message sits above the reply, which identifies its model route. During generation the response shows its current state. After completion, **Copy reply** preserves Markdown. Open **Connected apps** for a dedicated account, briefing or GitHub view. Going back restores the chat draft.

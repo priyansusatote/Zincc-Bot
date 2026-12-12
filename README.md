@@ -1,5 +1,7 @@
 # Zincc
 
+Open **Agent inbox** in the [workbench](http://127.0.0.1:8080/workbench/) to message a saved agent and follow its work. Use **Quote reply** to continue from a result or **Pass to** to prepare a draft for another agent. Check the recipient, route and draft before sending. [Inbox guide](docs/modules/workbench.md#agent-inbox) · [Desktop](docs/design/agent-inbox.png) · [Phone](docs/design/agent-inbox-phone.png)
+
 Open the [local workbench](http://127.0.0.1:8080/workbench/) to start a task, see which agent runs are active, or open a decision waiting for you. Collapse the sidebar for more writing space. [Desktop preview](docs/design/workspace-home.png) · [Phone preview](docs/design/home-phone.png)
 
 Ask about open GitHub issues and expand **Tool activity** to see which operations handled the request. Open **Agents and runs → Run activity** to inspect a particular job or pending approval. In **Connections and routines**, searching for an action such as “channel” finds its supported app. [Tool conversation](docs/design/tool-call.png) · [Run reader](docs/design/run-reader.png) · [App library](docs/design/app-library.png)

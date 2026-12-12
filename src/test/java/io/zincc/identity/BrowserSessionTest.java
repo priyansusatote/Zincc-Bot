@@ -148,6 +148,7 @@ class BrowserSessionTest {
 		try (var browser = HttpClient.newBuilder().cookieHandler(cookies).build()) {
 			assertThat(get(browser, "/api/session").statusCode()).isEqualTo(401);
 			assertThat(get(browser, "/api/workspaces").statusCode()).isEqualTo(401);
+			assertThat(get(browser, "/api/workspaces/" + this.workspace + "/agents/inbox").statusCode()).isEqualTo(401);
 			var login = callback(browser, true);
 			assertThat(login.statusCode()).isEqualTo(302);
 			assertThat(login.headers().firstValue("Location").orElseThrow()).endsWith("/workbench/");
@@ -162,6 +163,7 @@ class BrowserSessionTest {
 			// The agents profile is off here. An authenticated request reaches the
 			// absent handler (404), while a POST without CSRF is rejected first.
 			assertThat(get(browser, mine + "/integrations/chat-sources").statusCode()).isEqualTo(404);
+			assertThat(get(browser, mine + "/agents/inbox").statusCode()).isEqualTo(404);
 			for (var endpoint : java.util.List.of("chat-read", "chat-briefing")) {
 				var read = request(mine + "/integrations/" + endpoint).header("Content-Type", "application/json")
 					.POST(HttpRequest.BodyPublishers.ofString("{}"));
