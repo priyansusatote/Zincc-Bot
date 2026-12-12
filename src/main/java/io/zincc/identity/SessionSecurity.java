@@ -80,6 +80,8 @@ class SessionSecurity {
 						"/api/workspaces/{workspaceId}/integrations/github/connect",
 						"/api/workspaces/{workspaceId}/integrations/github/disconnect",
 						"/api/workspaces/{workspaceId}/integrations/github/ask",
+						"/api/workspaces/{workspaceId}/integrations/tools",
+						"/api/workspaces/{workspaceId}/agents/runs/{id}/evaluate",
 						"/api/workspaces/{workspaceId}/integrations/github/approve/{id}",
 						"/api/workspaces/{workspaceId}/integrations/connections/{id}",
 						"/api/workspaces/{workspaceId}/integrations/skills",

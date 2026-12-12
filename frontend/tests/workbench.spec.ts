@@ -92,6 +92,38 @@ test("agent context, reviewer timeline and app reads stay separate", async ({
 		"2 turns · 50% · Trimmed",
 	);
 	const mode = page.getByLabel("Agent task mode");
+	await page.route(root + "/agents/runs/review/evaluate", (r) =>
+		r.fulfill({
+			json: {
+				verdict: "partial",
+				evidence: "shorter trial",
+				reason: "Missing length",
+				improvement: "Specify duration",
+			},
+		}),
+	);
+	await page.getByText("Evaluate or remember").click();
+	await page.getByRole("button", { name: "Evaluate answer" }).click();
+	await expect(page.locator(".answer-review blockquote")).toHaveText(
+		"shorter trial",
+	);
+	await page.getByText("Evaluate or remember").click();
+	await page.route(root + "/agents/memory", (r) =>
+		r.fulfill({
+			json: [
+				{ id: "plan", topic: "Report", fact: "Friday" },
+				{ id: "test", topic: "Trial", fact: "Four weeks" },
+			],
+		}),
+	);
+	await page.getByLabel("Message agent").fill("Trial");
+	await page.getByText("Private memory", { exact: true }).click();
+	const firstNote = page.locator(".recall-drawer button").first();
+	await expect(firstNote).toContainText("Four weeks");
+	await firstNote.click();
+	await expect(mode).toHaveValue("model");
+	await expect(page.getByLabel("Message agent")).toHaveValue(/Four weeks/);
+	await page.getByLabel("Message agent").fill("");
 	await mode.selectOption("auto-team");
 	await expect(page.getByText(/Up to two of your agents/)).toBeVisible();
 	await mode.selectOption("apps");
@@ -150,6 +182,95 @@ test("agent context, reviewer timeline and app reads stay separate", async ({
 	).toBe(true);
 });
 
+test("ranked tool discovery drafts only the top schema and waits for explicit approval", async ({
+	page,
+}, info) => {
+	await ready(page, [first]);
+	const root = "**/api/workspaces/" + first.workspaceId;
+	const agent = { id: "research", name: "Research", version: 1, route: "desk" };
+	const item = {
+		app: "notion",
+		slug: "NOTION_FIND",
+		name: "Find a page",
+		description: "Search pages shared with this account.",
+		publicTool: false,
+	};
+	await page.route(root + "/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: ["desk"], agentsEnabled: true } }),
+	);
+	await page.route(root + "/agents/inbox**", (r) =>
+		r.fulfill({ json: { agents: [agent], selected: agent.id, runs: [] } }),
+	);
+	const calls: string[] = [];
+	await page.route(root + "/integrations/tools", (r) => {
+		const data = r.request().postDataJSON();
+		calls.push(data.operation);
+		expect(r.request().headers()["x-csrf-token"]).toBe(session.csrfToken);
+		const payload: Record<string, unknown> = {
+			status: { composio: true, links: ["notion"] },
+			search: { items: [item, { ...item, slug: "NOTION_OTHER" }] },
+			inspect: {
+				tool: item,
+				schema: {
+					properties: { query: { type: "string" } },
+					required: ["query"],
+				},
+			},
+			draft: { arguments: '{"query":"notes"}' },
+			preview: { ticket: "once", action: item.slug, arguments: data.arguments },
+			explain: { result: "One item found." },
+			execute: { receipt: "once", result: '{"results":[{"title":"Agenda"}]}' },
+		};
+		if (data.operation === "explain")
+			expect(data).toEqual({
+				operation: "explain",
+				route: "desk",
+				ticket: "once",
+				arguments: "redacted",
+			});
+		if (data.operation === "inspect") expect(data.slug).toBe(item.slug);
+		if (data.operation === "execute") {
+			expect(data.ticket).toBe("once");
+			expect(JSON.parse(data.arguments)).toEqual({ query: "agenda" });
+		}
+		return r.fulfill({ json: payload[data.operation] });
+	});
+	await page.goto("/workbench/");
+	await page.getByRole("button", { name: "Agent inbox", exact: true }).click();
+	await page.getByLabel("Message agent").fill("Find my notes");
+	await page.getByRole("button", { name: "Find a tool" }).click();
+	const dialog = page.getByRole("dialog", { name: "Tool library" });
+	await dialog.getByRole("button", { name: "Find best action" }).click();
+	await expect(dialog.getByLabel("query *")).toHaveValue("notes");
+	await dialog.getByLabel("query *").fill("agenda");
+	await dialog.getByRole("button", { name: "Review call" }).click();
+	await expect(dialog.getByText(/"agenda"/)).toBeVisible();
+	expect(calls).toEqual(["status", "search", "inspect", "draft", "preview"]);
+	await page.screenshot({ path: info.outputPath("tool-preview.png") });
+	await page.setViewportSize({ width: 390, height: 800 });
+	expect(
+		await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+	).toBe(true);
+	await dialog.getByRole("button", { name: "Approve and run once" }).click();
+	await expect(dialog.getByText("Agenda", { exact: true })).toBeVisible();
+	expect(calls).not.toContain("explain");
+	await dialog.getByText("Explain this result").click();
+	await dialog.getByLabel("Excerpt for desk").fill("redacted");
+	await dialog.getByRole("button", { name: "Send excerpt" }).click();
+	await expect(dialog.getByText("One item found.")).toBeVisible();
+	expect(calls.filter((c) => c === "execute")).toHaveLength(1);
+	await page.keyboard.press("Escape");
+	await expect(dialog).toHaveCount(0);
+	await page
+		.getByRole("navigation", { name: "Open agent conversation" })
+		.getByRole("button")
+		.click();
+	await page.getByLabel("Agent task mode").selectOption("catalog");
+	await page.getByRole("button", { name: "Find action", exact: true }).click();
+	await expect(dialog.getByLabel("query *")).toHaveValue("notes");
+	expect(calls.slice(-4)).toEqual(["status", "search", "inspect", "draft"]);
+	expect(calls.filter((c) => c === "execute")).toHaveLength(1);
+});
 async function ready(page: Page, workspaces: Membership[] = [first, second]) {
 	await page.route("**/api/session", (route) =>
 		route.fulfill({ json: session }),
@@ -1278,6 +1399,13 @@ test("Studio adapts uploaded geometry and improves a low-visibility static scene
 	);
 	await studio.getByRole("button", { name: "Check scene frames" }).click();
 	await expect(studio.getByRole("status")).toContainText("0 initial defects");
+	await studio.getByText("Art direction").click();
+	await studio.getByRole("button", { name: "Orchid" }).click();
+	await studio.getByRole("button", { name: "Play from start" }).click();
+	await studio.getByRole("button", { name: "Pause preview" }).click();
+	await expect(
+		studio.getByRole("button", { name: "Play from start" }),
+	).toBeVisible();
 });
 
 test("GitHub saves a preview before dispatch and renders the approved issue receipt", async ({
@@ -1652,6 +1780,9 @@ test("engine run uses the displayed override and runner recovery explains the de
 	});
 	await page.goto("/workbench/");
 	await page.getByText("My devices", { exact: true }).click();
+	await page.getByLabel("Show devices").selectOption("paint");
+	await expect(page.getByText(/No recent heartbeat/)).toHaveCount(0);
+	await page.getByLabel("Show devices").selectOption("all");
 	await expect(page.getByText(/No recent heartbeat/)).toBeVisible();
 	await expect(page.getByText(/The granted folder moved/)).toBeVisible();
 	await expect(
@@ -2903,6 +3034,13 @@ test("dashboard questions use each tab's saved revision and drop a pending resul
 		await tab
 			.getByRole("combobox", { name: "Dashboard", exact: true })
 			.selectOption(board);
+		await expect(
+			tab.getByText("Total " + total + " USD", { exact: true }),
+		).toBeVisible();
+		await tab.getByLabel("Find source rows").fill("North");
+		const rank = tab.getByRole("button", { name: "Rank by magnitude" });
+		await rank.click();
+		await expect(rank).toHaveAttribute("aria-pressed", "true");
 		await expect(
 			tab.getByText("Total " + total + " USD", { exact: true }),
 		).toBeVisible();

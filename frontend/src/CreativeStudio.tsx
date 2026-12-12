@@ -49,6 +49,20 @@ export function CreativeStudio({
 		[format, setFormat] = useState<Format>("Slide"),
 		[prompt, setPrompt] = useState(""),
 		[route, setRoute] = useState(routes[0] || "");
+	const [playing, play] = useState(false);
+	useEffect(() => {
+		if (!playing) return;
+		const start = performance.now();
+		let frame = 0;
+		function tick(now: number) {
+			const elapsed = (now - start) / (Math.max(1, source.seconds) * 1000);
+			setPosition(Math.min(1, elapsed));
+			if (elapsed >= 1) play(false);
+			else frame = requestAnimationFrame(tick);
+		}
+		frame = requestAnimationFrame(tick);
+		return () => cancelAnimationFrame(frame);
+	}, [playing, source.seconds]);
 	const [position, setPosition] = useState(0),
 		[camera, setCamera] = useState(0),
 		[tone, setTone] = useState(false),
@@ -157,6 +171,7 @@ export function CreativeStudio({
 		return r;
 	}
 	function edit(s: Source) {
+		play(false);
 		setFeedbackTarget("");
 		setSource(s);
 		setRelease("");
@@ -343,6 +358,35 @@ export function CreativeStudio({
 						<h3 className="pane-heading">
 							<SlidersHorizontal size={16} /> Design editor
 						</h3>
+						<details>
+							<summary>Art direction</summary>
+							{[
+								["Midnight", "#12152b", "#98edda"],
+								["Paprika", "#291513", "#ff9576"],
+								["Orchid", "#21172f", "#cea3fc"],
+							].map(([name, bg, accent]) => (
+								<button
+									type="button"
+									key={name}
+									disabled={!!layerEdit}
+									onClick={() =>
+										edit({
+											...source,
+											background: bg,
+											accent,
+											layers: source.layers.map((l, i) =>
+												i % 2 ? l : { ...l, color: accent },
+											),
+										})
+									}
+								>
+									{name}
+								</button>
+							))}
+							<small>
+								Updates the background, accent and alternating layers.
+							</small>
+						</details>
 						<label>
 							Creative brief
 							<textarea
@@ -536,6 +580,11 @@ export function CreativeStudio({
 								))}
 							</select>
 						</label>
+						{usable && (
+							<button type="button" onClick={() => play(!playing)}>
+								{playing ? "Pause preview" : "Play from start"}
+							</button>
+						)}
 						{usable ? (
 							<img
 								className="studio-preview"

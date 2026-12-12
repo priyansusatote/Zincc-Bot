@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { ToolLauncher } from "./ToolLauncher";
 import { client, type Session } from "./client";
 import type { components } from "./generated/api";
 
@@ -85,6 +86,12 @@ export function Research({
 	}
 	return (
 		<section aria-label="Research sources">
+			<ToolLauncher
+				session={session}
+				workspace={workspace}
+				initial={query}
+				research
+			/>
 			<form
 				onSubmit={(e) => {
 					e.preventDefault();

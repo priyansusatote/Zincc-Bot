@@ -70,6 +70,7 @@ export function Workflows({
 	const [pending, setPending] = useState(false);
 	const [attempt, newAttempt] = useState(() => crypto.randomUUID());
 	const [retry, setRetry] = useState(0);
+	const [queue, setQueue] = useState("recent");
 	const [focus, setFocus] = useState("");
 	const params = { path: { workspaceId: workspace } };
 	const headers = { [session.csrfHeader]: session.csrfToken };
@@ -177,6 +178,14 @@ export function Workflows({
 		});
 	}
 	const cases = view?.cases.filter((c) => c.pack === selected) ?? [];
+	const visibleCases = (view?.cases ?? []).filter(
+		(c) =>
+			(queue === "recent" || queue === c.state) &&
+			[c.fields.reference, c.summary, c.pack]
+				.join(" ")
+				.toLowerCase()
+				.includes(filter.trim().toLowerCase()),
+	);
 	const target = view?.providers[selected];
 	async function deliver(c: Case) {
 		if (!target) return;
@@ -221,29 +230,51 @@ export function Workflows({
 						<input
 							type="search"
 							value={filter}
-							placeholder="Find a workflow…"
+							placeholder="Find a workflow or case…"
 							onChange={(e) => setFilter(e.target.value)}
 						/>
 					</label>
-					{view.cases.length > 0 && !filter.trim() && (
+					{view.cases.length > 0 && (
 						<section className="recent-work">
 							<h3>Continue your work</h3>
-							{view.cases.slice(0, 3).map((c) => (
-								<button
-									type="button"
-									key={c.id}
-									onClick={() => choosePack(c.pack, c.id)}
+							<label>
+								Case queue
+								<select
+									value={queue}
+									onChange={(e) => setQueue(e.target.value)}
 								>
-									<span>
-										<strong>{c.fields.reference || c.summary}</strong>
-										<small>
-											{view.catalog.find((p) => p.id === c.pack)?.name} ·{" "}
-											{stateNames[c.state] ?? c.state}
-										</small>
-									</span>
-									<ArrowUpRight size={16} />
-								</button>
-							))}
+									<option value="recent">All recent cases</option>
+									{Array.from(new Set(view.cases.map((c) => c.state))).map(
+										(state) => (
+											<option key={state} value={state}>
+												{stateNames[state] ?? state} ·{" "}
+												{view.cases.filter((c) => c.state === state).length}
+											</option>
+										),
+									)}
+								</select>
+							</label>
+							{!visibleCases.length && (
+								<small>No cases match this filter.</small>
+							)}
+							{visibleCases
+								.slice(0, queue === "recent" && !filter ? 3 : 30)
+								.map((c) => (
+									<button
+										type="button"
+										key={c.id}
+										onClick={() => choosePack(c.pack, c.id)}
+									>
+										<span>
+											<strong>{c.fields.reference || c.summary}</strong>
+											<small>
+												{view.catalog.find((p) => p.id === c.pack)?.name} ·{" "}
+												{stateNames[c.state] ?? c.state}
+											</small>
+										</span>
+										<ArrowUpRight size={16} />
+									</button>
+								))}
 						</section>
 					)}
 					<h3>Start a workflow</h3>

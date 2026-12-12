@@ -15,6 +15,8 @@ import { needsDecision, RunAnswer, stateLabels } from "./RunAnswer";
 import { RunTimeline } from "./RunTimeline";
 import { useDiscoveredApps } from "./DiscoveredApps";
 import "./agent-inbox.css";
+import { ToolLauncher } from "./ToolLauncher";
+import { ReviewAnswer, Recall } from "./AgentInsights";
 
 type Inbox = components["schemas"]["AgentInbox"];
 type Agent = Inbox["agents"][number];
@@ -152,6 +154,7 @@ export default function AgentInbox({
 		manageApps ?? (() => {}),
 		agent ? [agent.route] : [],
 	);
+	const [match, setMatch] = useState(false);
 	const [appTarget, setAppTarget] = useState("");
 	const meter =
 		loaded &&
@@ -224,6 +227,10 @@ export default function AgentInbox({
 	}
 	async function submit() {
 		if (!agent || !draft || pending.current || !canSubmit) return;
+		if (draft.mode === "catalog") {
+			if (manageApps) setMatch(true);
+			return;
+		}
 		select(agent.id);
 		pending.current = true;
 		setSending(true);
@@ -234,7 +241,7 @@ export default function AgentInbox({
 				const result = await apps.discover(draft.goal, agent.route);
 				if (!result.handled)
 					setError(
-						"No matching app. Try a different request or choose Conversation.",
+						"No match in connected apps. Choose Tool library for more actions.",
 					);
 				if (result.delivered) change(agent, { ...draft, goal: "" });
 			} finally {
@@ -402,6 +409,17 @@ export default function AgentInbox({
 								{agent.route} · v{agent.version}
 							</small>
 						</div>
+						{manageApps && (
+							<ToolLauncher
+								key={agent.id}
+								workspace={workspace}
+								session={session}
+								route={agent.route}
+								initial={draft.goal}
+								match={match}
+								onClose={() => setMatch(false)}
+							/>
+						)}
 						<button type="button" onClick={() => open({ agent })}>
 							Settings <ArrowUpRight size={14} />
 						</button>
@@ -460,6 +478,13 @@ export default function AgentInbox({
 											/>
 										)}
 										<RunAnswer run={run} />
+										{run.state === "completed" && (
+											<ReviewAnswer
+												workspace={workspace}
+												session={session}
+												run={run}
+											/>
+										)}
 										{run.mode === "recall" && run.state === "completed" && (
 											<button
 												type="button"
@@ -525,6 +550,19 @@ export default function AgentInbox({
 							))}
 						{appTarget === agent.id && apps.output}
 					</div>
+					<Recall
+						key={agent.id}
+						workspace={workspace}
+						goal={draft.goal}
+						disabled={sending || !!draft.attempt}
+						insert={(fact) =>
+							change(agent, {
+								...draft,
+								mode: "model",
+								goal: draft.goal + "\n\nSaved reference: " + fact,
+							})
+						}
+					/>
 					<form
 						onSubmit={(e) => {
 							e.preventDefault();
@@ -578,6 +616,7 @@ export default function AgentInbox({
 								<option value="model">One-off task</option>
 								<option value="auto-team">Auto team</option>
 								{manageApps && <option value="apps">Connected apps</option>}
+								{manageApps && <option value="catalog">Tool library</option>}
 								<option value="list">List tasks</option>
 								<option value="recall">Recall memory locally</option>
 							</select>
@@ -625,10 +664,18 @@ export default function AgentInbox({
 										? "Retry"
 										: draft.mode === "apps"
 											? "Run with apps"
-											: "Send"}
+											: draft.mode === "catalog"
+												? "Find action"
+												: "Send"}
 								<ArrowUp size={15} />
 							</button>
 						</footer>
+						{draft.mode === "catalog" && (
+							<small>
+								Composio ranks your request. {agent.route} can draft inputs. You
+								approve each call.
+							</small>
+						)}
 						{draft.mode === "auto-team" && (
 							<small>
 								Up to two of your agents on {agent.route} review only this

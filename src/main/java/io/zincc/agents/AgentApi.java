@@ -141,6 +141,15 @@ class AgentApi {
 		store.memory.remove(scope(user, workspace), id, revision);
 	}
 
+	record Evaluate(String criterion) {
+	}
+
+	@PostMapping("/runs/{id}/evaluate")
+	AgentEngine.Assessment evaluate(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace,
+			@PathVariable UUID id, @RequestBody Evaluate req) {
+		return engine.evaluate(scope(user, workspace), id, req.criterion());
+	}
+
 	record Decision(String operation, String digest) {
 	}
 

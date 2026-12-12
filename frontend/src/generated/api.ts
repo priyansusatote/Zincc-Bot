@@ -433,6 +433,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/integrations/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["toolDesk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/agents/runs/{id}/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["evaluateRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/agents/runs/{id}/trace": {
         parameters: {
             query?: never;
@@ -2426,6 +2458,55 @@ export interface components {
             receipt: string | null;
             resource: string | null;
         };
+        ToolCommand: {
+            /** @enum {string} */
+            operation: "status" | "search" | "browse" | "inspect" | "connect" | "verify" | "unlink" | "preview" | "execute" | "explain" | "draft";
+            query?: string;
+            app?: string;
+            slug?: string;
+            cursor?: string;
+            route?: string;
+            arguments?: string;
+            ticket?: string;
+        };
+        ToolItem: {
+            app: string;
+            slug: string;
+            name: string;
+            description: string;
+            publicTool: boolean;
+        };
+        ToolReply: {
+            links?: string[];
+            composio?: boolean;
+            context?: boolean;
+            recent?: {
+                app: string;
+                slug: string;
+                state: string;
+            }[];
+            items?: components["schemas"]["ToolItem"][];
+            cursor?: string;
+            total?: number;
+            tool?: components["schemas"]["ToolItem"];
+            schema?: {
+                [key: string]: unknown;
+            };
+            version?: string;
+            arguments?: string;
+            ticket?: string;
+            action?: string;
+            result?: string;
+            receipt?: string;
+            url?: string;
+            removed?: boolean;
+        };
+        AnswerAssessment: {
+            verdict: string;
+            evidence: string;
+            reason: string;
+            improvement: string;
+        };
         RunTraceEvent: {
             seq: number;
             /** Format: date-time */
@@ -3557,6 +3638,61 @@ export interface operations {
                         /** Format: uuid */
                         id: string;
                     };
+                };
+            };
+        };
+    };
+    toolDesk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolCommand"];
+            };
+        };
+        responses: {
+            /** @description Scoped result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolReply"];
+                };
+            };
+        };
+    };
+    evaluateRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workspaceId: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    criterion: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Scoped result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerAssessment"];
                 };
             };
         };

@@ -1,5 +1,7 @@
 # Zincc
 
+Try **Agent inbox → Tool library** in the [local workbench](http://127.0.0.1:8080/workbench/). Ask “Find my pages in Notion” to inspect a proposed action, or enter `HACKERNEWS_GET_TOP_STORIES` for a public read. Review the arguments and destination before approving. **Find a tool → Browse apps** also works without model drafting. **Public web research** offers Context.dev web, scholarly, news, brand and company search. [Guide](docs/modules/workbench.md#tool-library) · [Synthetic preview](docs/design/tool-preview.png)
+
 Open **Agent inbox** in the [workbench](http://127.0.0.1:8080/workbench/) to message a saved agent and follow its work. **Conversation** carries recent eligible turns. Open the history meter to compact the next message, choose **Auto team** for independent reviews or use **Connected apps** to read updates. Expand **Activity** to inspect the run. **Pass to** prepares an editable draft for another agent. Check the recipient, route and draft before sending. [Inbox guide](docs/modules/workbench.md#agent-inbox) · [Desktop](docs/design/agent-inbox.png) · [Phone](docs/design/agent-inbox-phone.png)
 
 Open the [local workbench](http://127.0.0.1:8080/workbench/) to start a task, see which agent runs are active, or open a decision waiting for you. Collapse the sidebar for more writing space. [Desktop preview](docs/design/workspace-home.png) · [Phone preview](docs/design/home-phone.png)

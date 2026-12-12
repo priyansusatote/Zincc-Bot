@@ -60,6 +60,7 @@ function jobGuidance(job: View["jobs"][number]) {
 }
 export function Runners({ workspace, session }: Props) {
 	const [view, setView] = useState<View>();
+	const [grant, setGrant] = useState("all");
 	const [code, setCode] = useState("");
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -119,102 +120,137 @@ export function Runners({ workspace, session }: Props) {
 	}
 	return (
 		<section aria-label="Device activity">
-			<p>
-				On your computer run{" "}
-				<code>node frontend/runner/local.mjs --browser</code>. To share a
-				top-level file count, add <code>--folder "your folder"</code>. To grant
-				Paint access on Windows, pair with{" "}
-				<code>--paint "your output folder"</code>.
-			</p>
-			<p>
-				For ChatGPT plan access, run{" "}
-				<code>node frontend/runner/local.mjs --engine chatgpt-plan</code> on
-				this PC. For OpenCode Free or Antigravity, use{" "}
-				<code>--engine opencode-free</code> or <code>--engine antigravity</code>{" "}
-				and supply <code>--binary</code> with the installed CLI path. After
-				pairing, select the account in Agents and runs.
-			</p>
-			<button type="button" disabled={busy} onClick={() => void act()}>
-				Create pairing code
-			</button>
-			{code && (
-				<p>
-					Paste into the local runner within ten minutes. <code>{code}</code>{" "}
-					<button type="button" onClick={() => setCode("")}>
-						Hide code
-					</button>
-				</p>
+			{view && (
+				<>
+					<strong>
+						{
+							view.devices.filter((d) => d.state === "active" && d.online)
+								.length
+						}{" "}
+						online · {view.devices.length} paired or pending
+					</strong>
+					<label>
+						Show devices
+						<select value={grant} onChange={(e) => setGrant(e.target.value)}>
+							<option value="all">All devices</option>
+							<option value="browser">Ready for browser review</option>
+							<option value="folder">Ready for file inventory</option>
+							<option value="paint">Ready for Paint</option>
+							<option value="offline">Needs attention</option>
+						</select>
+					</label>
+				</>
 			)}
+			<details open={!view?.devices.length}>
+				<summary>Pair a computer or local AI subscription</summary>
+				<p>
+					On your computer run{" "}
+					<code>node frontend/runner/local.mjs --browser</code>. To share a
+					top-level file count, add <code>--folder "your folder"</code>. To
+					grant Paint access on Windows, pair with{" "}
+					<code>--paint "your output folder"</code>.
+				</p>
+				<p>
+					For ChatGPT plan access, run{" "}
+					<code>node frontend/runner/local.mjs --engine chatgpt-plan</code> on
+					this PC. For OpenCode Free or Antigravity, use{" "}
+					<code>--engine opencode-free</code> or{" "}
+					<code>--engine antigravity</code> and supply <code>--binary</code>{" "}
+					with the installed CLI path. After pairing, select the account in
+					Agents and runs.
+				</p>
+				<button type="button" disabled={busy} onClick={() => void act()}>
+					Create pairing code
+				</button>
+				{code && (
+					<p>
+						Paste into the local runner within ten minutes. <code>{code}</code>{" "}
+						<button type="button" onClick={() => setCode("")}>
+							Hide code
+						</button>
+					</p>
+				)}
+			</details>
 			{error && <p role="alert">{error}</p>}
-			{view?.devices.map((d) => (
-				<p key={d.id}>
-					<strong>Runner {d.id.slice(0, 8)}</strong> · {d.state}
-					{d.state === "active" && (d.online ? " · online" : " · offline")}{" "}
-					{d.state === "active" && (
-						<span>
-							· Folder count {d.folder ? "granted" : "unavailable"} · Browser
-							review {d.browser ? "granted" : "unavailable"}.{" "}
-						</span>
-					)}
-					{deviceGuidance(d)}{" "}
-					{d.state === "active" && (
-						<>
-							{d.folder && (
+			{view?.devices
+				.filter(
+					(d) =>
+						grant === "all" ||
+						(grant === "offline"
+							? d.state !== "active" || !d.online
+							: d.online &&
+								d.state === "active" &&
+								d[grant as "paint" | "folder" | "browser"]),
+				)
+				.map((d) => (
+					<p key={d.id}>
+						<strong>Runner {d.id.slice(0, 8)}</strong> · {d.state}
+						{d.state === "active" && (d.online ? " · online" : " · offline")}{" "}
+						{d.state === "active" && (
+							<span>
+								· Folder count {d.folder ? "granted" : "unavailable"} · Browser
+								review {d.browser ? "granted" : "unavailable"}.{" "}
+							</span>
+						)}
+						{deviceGuidance(d)}{" "}
+						{d.state === "active" && (
+							<>
+								{d.folder && (
+									<button
+										type="button"
+										disabled={busy || !d.online}
+										onClick={() => void act(d.id, "inventory")}
+									>
+										Count files
+									</button>
+								)}
+								{d.paint && (
+									<button
+										type="button"
+										disabled={busy || !d.online}
+										onClick={() => void act(d.id, "paint")}
+									>
+										Draw a car in Paint
+									</button>
+								)}
+								{d.browser && (
+									<button
+										type="button"
+										disabled={busy || !d.online}
+										onClick={() => void act(d.id, "browser")}
+									>
+										Review in browser
+									</button>
+								)}
 								<button
 									type="button"
-									disabled={busy || !d.online}
-									onClick={() => void act(d.id, "inventory")}
+									disabled={busy}
+									onClick={() => void act(d.id, "pause")}
 								>
-									Count files
+									Pause
 								</button>
-							)}
-							{d.paint && (
-								<button
-									type="button"
-									disabled={busy || !d.online}
-									onClick={() => void act(d.id, "paint")}
-								>
-									Draw a car in Paint
-								</button>
-							)}
-							{d.browser && (
-								<button
-									type="button"
-									disabled={busy || !d.online}
-									onClick={() => void act(d.id, "browser")}
-								>
-									Review in browser
-								</button>
-							)}
+							</>
+						)}
+						{d.state === "paused" && (
 							<button
 								type="button"
 								disabled={busy}
-								onClick={() => void act(d.id, "pause")}
+								onClick={() => void act(d.id, "resume")}
 							>
-								Pause
+								Resume
 							</button>
-						</>
-					)}
-					{d.state === "paused" && (
-						<button
-							type="button"
-							disabled={busy}
-							onClick={() => void act(d.id, "resume")}
-						>
-							Resume
-						</button>
-					)}
-					{["active", "paused", "pairing"].includes(d.state) && (
-						<button
-							type="button"
-							disabled={busy}
-							onClick={() => void act(d.id, "revoke")}
-						>
-							Revoke runner
-						</button>
-					)}
-				</p>
-			))}
+						)}
+						{["active", "paused", "pairing"].includes(d.state) && (
+							<button
+								type="button"
+								disabled={busy}
+								onClick={() => void act(d.id, "revoke")}
+							>
+								Revoke runner
+							</button>
+						)}
+					</p>
+				))}
 			{Boolean(view?.jobs.length) && <h3>Runner receipts</h3>}
 			{view?.jobs.map((j) => (
 				<p key={j.id}>

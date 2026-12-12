@@ -1,0 +1,36 @@
+.tool-desk {
+ width: min(730px, 94vw);
+ max-height: 86dvh;
+ overflow: auto;
+ overscroll-behavior: contain;
+ border-radius: 22px;
+ background: var(--surface);
+ color: var(--ink);
+ border: 1px solid var(--line);
+ padding: clamp(16px, 3vw, 30px);
+ box-shadow: 0 16px 90px #06041840;
+ font: 14px/1.55 "Inter Variable",sans-serif;
+ overflow-wrap: anywhere;
+}
+.tool-desk::backdrop { background: #110c235f; backdrop-filter: blur(5px); }
+.tool-desk > header, .tool-desk nav {display:flex;flex-flow:row wrap;align-items:center;gap:6px}
+.tool-desk > header {justify-content:space-between;margin-bottom:18px}
+.tool-desk h2 {font-size:23px;letter-spacing:-.04em;margin:0}
+.tool-desk h3 {font-size:17px;margin:12px 0 0}
+.tool-desk fieldset {display:grid;gap:12px;border:0;margin:0;padding:0;min-width:0;grid-template-columns:minmax(0,1fr)}
+.tool-desk fieldset > * {min-width:0}
+.tool-desk small, .tool-desk p,.tool-desk span {color:var(--muted);font-size:13px;margin:0}
+.tool-desk button {border:1px solid var(--line);color:var(--ink);background:var(--surface);border-radius:10px;text-align:left;padding:9px 13px;font-size:13px;justify-self:start}
+.tool-desk button:hover,.tool-desk button[aria-pressed=true]{background:var(--soft)}
+.tool-desk section button {margin:12px 6px 0 0}
+.tool-desk button.primary {background:var(--action);color:var(--action-ink);font-weight:650}
+.tool-desk label {display:grid;gap:6px;font-weight:600}
+.tool-desk :is(input,textarea,pre) {box-sizing:border-box;display:block;background:var(--inset);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:12px;font-size:14px;width:100%;max-height:32vh;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere}
+.tool-desk article {padding:12px 0;border-bottom:1px solid var(--line)}
+.tool-desk article button {margin-left:10px}
+.tool-desk summary {cursor:pointer;color:var(--mint)}
+.tool-desk .catalog-grid {display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr))}
+.tool-desk .catalog-grid button {display:grid;align-content:start;gap:5px;justify-self:stretch;padding:15px;text-transform:none}
+.tool-desk .catalog-grid strong {font-size:15px}
+.tool-desk .catalog-grid span {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tool-desk [role="alert"],.tool-desk [role="status"] {margin-top:14px;padding:10px;background:var(--inset);border-radius:8px}

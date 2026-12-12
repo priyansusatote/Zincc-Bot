@@ -1,5 +1,21 @@
 # Zincc status
 
+## Tool library, memory and workspace controls · 12 December 2026
+
+**Authorized batch.** Expand the generic connector path, Context.dev research, user-controlled long-term memory, reviewer coordination and answer evaluation. Improve the five named work areas. Preserve local-only mode, narrow existing connectors, explicit consent and server-side dispatch. [Guide](modules/workbench.md#tool-library) · [Decision](architecture-decisions/0033-lazy-tool-routing.md) · [Research and references](research/tool-library.md) · [Synthetic screenshot](design/tool-preview.png)
+
+**Implemented locally.** Composio v3.1 task matching, an exact-action shortcut, app and action pages, schema-based inputs, agent drafting, dedicated per-app authorization, one-use approvals and activity status. Context.dev MCP offers five types of research. An opt-in explanation sends an editable excerpt to the selected model once. Private notes are accessible from completed replies. Two-reviewer teams now split proposal and challenge. Eligible replies support a criterion-based second opinion with a required exact quote.
+
+**Workspace controls.** Research adds an MCP source picker. Dashboard source search and chart ranking preserve the saved calculation. Studio adds palettes and timed playback. My devices filters by readiness. Workflow packs adds a searchable case queue. These changes reuse the existing report, renderer, runner and case services.
+
+**Live evidence.** A natural-language task found Notion without account creation. The old v3 metadata returned an incompatible Hacker News action. The aligned v3.1 path completed model drafting, approval and an actual public top-stories read through the signed-in inbox. The final installed build also found the action by searching inside the app and rendered an explanation using only the public source name and count. Five Context.dev schemas loaded and a public MCP web search completed. The free TokenRouter route returned a quote-checked grade on a synthetic team response. No new private account was linked and no external business records were changed.
+
+**Verification completed locally.** Java verification passed 347 tests with 13 skips and no failures. The frontend passed contract generation, type checks, lint, asset budgets and 40 Edge scenarios. The signed-in local workbench passed bundle and health checks. Flyway validated 25 migrations. Tests covered result redaction, single-use explanations, lost replies, cross-user attempts and grant replacement.
+
+**Pending qualification.** A new OAuth grant and app-specific writes need provider consent and a suitable test account. Broad catalog coverage does not guarantee every action. Unsupported async and file operations, arbitrary MCP servers and unattended catalog dispatch remain outside the local implementation. Memory uses up to 64 curated notes with lexical matching. Reviewer fan-out remains at two. The judge uses the original route and has no independent truth source. Model quality calibration, production quotas, ticket cleanup and a wider backend review remain open.
+
+[Tool routing](learning-notes/087-tool-library.md) · [MCP](learning-notes/088-research-mcp.md) · [Memory, teams and evaluation](learning-notes/089-memory-team-evaluation.md) · [Workspace controls](learning-notes/090-workspace-controls.md)
+
 ## Agent continuity and execution, 12 December 2026
 
 Completed the authorized batch in the local workbench. The scope includes private conversation windows, automatic review teams, two additional Composio GitHub reads, inbox access to app discovery, durable activity streams and execution checks. [Guide](modules/workbench.md#agent-inbox) · [Timeline with synthetic data](design/agent-timeline.png) · [Decision](architecture-decisions/0032-agent-continuity.md)

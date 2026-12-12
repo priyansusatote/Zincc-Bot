@@ -791,6 +791,99 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/integrations/tools": {
+      "post": {
+        "operationId": "toolDesk",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolCommand"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolReply"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{workspaceId}/agents/runs/{id}/evaluate": {
+      "post": {
+        "operationId": "evaluateRun",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "criterion": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "criterion"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Scoped result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerAssessment"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/agents/runs/{id}/trace": {
       "get": {
         "operationId": "agentTrace",
@@ -4723,6 +4816,183 @@
             "nullable": true
           }
         }
+      },
+      "ToolCommand": {
+        "type": "object",
+        "properties": {
+          "operation": {
+            "type": "string",
+            "enum": [
+              "status",
+              "search",
+              "browse",
+              "inspect",
+              "connect",
+              "verify",
+              "unlink",
+              "preview",
+              "execute",
+              "explain",
+              "draft"
+            ]
+          },
+          "query": {
+            "type": "string"
+          },
+          "app": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string"
+          },
+          "route": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "string"
+          },
+          "ticket": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation"
+        ]
+      },
+      "ToolItem": {
+        "type": "object",
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "publicTool": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "app",
+          "slug",
+          "name",
+          "description",
+          "publicTool"
+        ]
+      },
+      "ToolReply": {
+        "type": "object",
+        "properties": {
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "composio": {
+            "type": "boolean"
+          },
+          "context": {
+            "type": "boolean"
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "app": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "state": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "app",
+                "slug",
+                "state"
+              ]
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolItem"
+            }
+          },
+          "cursor": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer"
+          },
+          "tool": {
+            "$ref": "#/components/schemas/ToolItem"
+          },
+          "schema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "version": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "string"
+          },
+          "ticket": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "receipt": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "removed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AnswerAssessment": {
+        "type": "object",
+        "properties": {
+          "verdict": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "improvement": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "evidence",
+          "reason",
+          "improvement"
+        ]
       },
       "RunTraceEvent": {
         "type": "object",

@@ -258,6 +258,7 @@ function DocumentPanel({
 		setReport(result.data);
 		setEdited(false);
 	}
+	const [rowFilter, filterRows] = useState("");
 	const current = dashboards.find((value) => value.id === selected);
 	const table = datasets.find(
 		(value) => value.ordinal === (current?.dataset ?? dataset),
@@ -446,6 +447,19 @@ function DocumentPanel({
 								</a>
 							</p>
 							<Chart report={report} />
+							<label>
+								Find source rows
+								<input
+									type="search"
+									placeholder="Search any column…"
+									value={rowFilter}
+									onChange={(e) => filterRows(e.target.value)}
+								/>
+							</label>
+							<small>
+								Search only changes the displayed rows. Totals and export use
+								the saved filters.
+							</small>
 							<div className="report-scroll">
 								<table>
 									<caption>Filtered rows from page {report.page}</caption>
@@ -460,29 +474,38 @@ function DocumentPanel({
 										</tr>
 									</thead>
 									<tbody>
-										{report.rows.map((row) => (
-											<tr key={row.sourceRow}>
-												{row.values.map((value, index) => (
-													<td key={`${index}-${value}`}>{value || "—"}</td>
-												))}
-												<td>
-													<button
-														type="button"
-														disabled={busy}
-														onClick={() => showPage(report.page)}
-													>
-														Page {report.page}, row {row.sourceRow}
-													</button>
-													{row.cells[report.dashboard.measure] && (
-														<small>
-															{" "}
-															{row.cells[report.dashboard.measure]?.join(", ")}{" "}
-															pt
-														</small>
-													)}
-												</td>
-											</tr>
-										))}
+										{report.rows
+											.filter((row) =>
+												row.values
+													.join(" ")
+													.toLowerCase()
+													.includes(rowFilter.trim().toLowerCase()),
+											)
+											.map((row) => (
+												<tr key={row.sourceRow}>
+													{row.values.map((value, index) => (
+														<td key={`${index}-${value}`}>{value || "—"}</td>
+													))}
+													<td>
+														<button
+															type="button"
+															disabled={busy}
+															onClick={() => showPage(report.page)}
+														>
+															Page {report.page}, row {row.sourceRow}
+														</button>
+														{row.cells[report.dashboard.measure] && (
+															<small>
+																{" "}
+																{row.cells[report.dashboard.measure]?.join(
+																	", ",
+																)}{" "}
+																pt
+															</small>
+														)}
+													</td>
+												</tr>
+											))}
 									</tbody>
 								</table>
 							</div>
@@ -603,6 +626,12 @@ function DashboardForm({
 }
 
 function Chart({ report }: { report: Report }) {
+	const [rank, setRank] = useState(false);
+	const groups = rank
+		? [...report.groups].sort(
+				(a, b) => Math.abs(Number(b.total)) - Math.abs(Number(a.total)),
+			)
+		: report.groups;
 	const max = Math.max(
 		1,
 		...report.groups.map((value) => Math.abs(Number(value.total))),
@@ -612,7 +641,10 @@ function Chart({ report }: { report: Report }) {
 			<figcaption>
 				Totals by {report.headers[report.dashboard.category]}
 			</figcaption>
-			{report.groups.map((group) => {
+			<button type="button" aria-pressed={rank} onClick={() => setRank(!rank)}>
+				Rank by magnitude
+			</button>
+			{groups.map((group) => {
 				const value = Number(group.total);
 				const width = (50 * Math.abs(value)) / max;
 				return (

@@ -10,6 +10,7 @@ import {
 	Search,
 } from "lucide-react";
 import { check, client, type Session } from "./client";
+import { ToolLauncher } from "./ToolLauncher";
 import { GithubIssues } from "./GithubIssues";
 import type { components } from "./generated/api";
 type View = components["schemas"]["IntegrationView"];
@@ -212,6 +213,7 @@ export function Integrations({ workspace, session }: Props) {
 			</nav>
 			{error && <p role="alert">{error}</p>}
 			<div id="connections-apps" hidden={pane !== "apps"}>
+				<ToolLauncher session={session} workspace={workspace} />
 				<fieldset className="connector-picker" disabled={busy}>
 					<legend>App library</legend>
 					<label className="connector-search">

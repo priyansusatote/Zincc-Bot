@@ -49,7 +49,7 @@ class IntegrationStore {
 		this.env = env;
 		catalog = SkillCatalog.load(json);
 		if (!Boolean.TRUE.equals(db.queryForObject(
-				"SELECT bool_and(row_security_active(('zincc.'||t)::regclass)) FROM unnest(ARRAY['feed','feed_item','feed_signal','routine','routine_run','skill_install']) t",
+				"SELECT bool_and(row_security_active(('zincc.'||t)::regclass)) FROM unnest(ARRAY['feed','feed_item','feed_signal','routine','routine_run','skill_install','tool_link','tool_ticket']) t",
 				Boolean.class)))
 			throw new IllegalStateException("Integrations require active RLS");
 	}

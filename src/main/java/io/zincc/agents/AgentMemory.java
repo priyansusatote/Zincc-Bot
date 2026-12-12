@@ -33,15 +33,51 @@ final class AgentMemory {
 		if (query == null || query.length() > 2000)
 			throw bad();
 		return store.authorized(scope, () -> {
-			var words = Arrays.stream(query.strip().toLowerCase(Locale.ROOT).split("\\s+")).distinct().toList();
+			var words = terms(query);
 			var notes = snapshot(scope);
 			if (query.isBlank())
 				return notes;
-			return notes.stream().filter(n -> {
-				String haystack = (n.topic + " " + n.fact).toLowerCase(Locale.ROOT);
-				return words.stream().allMatch(haystack::contains);
-			}).limit(8).toList();
+			record Match(Note note, int score) {
+			}
+			return notes.stream()
+				.map(n -> new Match(n, score(words, n)))
+				.filter(hit -> hit.score > 0)
+				.sorted(Comparator.comparingInt(Match::score).reversed().thenComparing(hit -> hit.note.topic))
+				.limit(8)
+				.map(Match::note)
+				.toList();
 		});
+	}
+
+	private static final Set<String> STOP = Set.of("a", "an", "to", "in", "on", "the", "is", "are", "my", "and", "for",
+			"can", "do", "does", "how", "what", "with", "you", "please", "remember", "we", "about", "our", "me", "of",
+			"should", "did", "this", "from", "use");
+
+	static Set<String> terms(String input) {
+		var words = new LinkedHashSet<>(
+				Arrays.asList(java.text.Normalizer.normalize(input, java.text.Normalizer.Form.NFKC)
+					.toLowerCase(Locale.ROOT)
+					.split("[^\\p{L}\\p{N}]+")));
+		words.remove("");
+		words.removeAll(STOP);
+		return words;
+	}
+
+	static int score(Set<String> query, Note note) {
+		var topic = terms(note.topic);
+		var fact = terms(note.fact);
+		int score = 0, matched = 0;
+		for (var word : query) {
+			if (topic.contains(word)) {
+				score += 4;
+				matched++;
+			}
+			else if (fact.contains(word)) {
+				score += 2;
+				matched++;
+			}
+		}
+		return matched == 0 ? 0 : score + (matched == query.size() ? 10 : 0);
 	}
 
 	private List<Note> snapshot(Scope scope) {

@@ -289,3 +289,10 @@ Implemented and evaluated locally on 12 December 2026
 - [Automatic reviews](learning-notes/084-automatic-reviews.md) cover the coordination portion of L-MAS-01. Equal-budget answer quality benchmarking remains open.
 - [Run traces](learning-notes/085-run-traces.md) cover durable execution events and deterministic workflow checks.
 - [Connector reads](learning-notes/086-connector-reads.md) cover model routing and account-bound tool authorization.
+
+Implemented and locally evaluated in the tool library batch on 12 December 2026
+
+- [Action discovery and approval](learning-notes/087-tool-library.md) covers schema retrieval, cache boundaries, authorization and idempotency.
+- [Context.dev](learning-notes/088-research-mcp.md) covers MCP initialization, transport limits and protocol errors.
+- [Agent improvements](learning-notes/089-memory-team-evaluation.md) cover lexical memory, two-reviewer coordination and evidence-checked model judging.
+- [Workspace controls](learning-notes/090-workspace-controls.md) cover derived state, animation timing and capability filters.

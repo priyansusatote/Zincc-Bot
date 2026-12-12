@@ -1,5 +1,24 @@
 # Web workbench
 
+## Tool library
+
+1. In **Agent inbox**, choose **Tool library** in the composer. Describe the goal and app, then choose **Find action**. Only this request goes to Composio for discovery. For an available public or linked action, your chosen route may receive the request and selected input schema to draft inputs. Use **Other matches** for alternatives. An uppercase action identifier such as `HACKERNEWS_GET_TOP_STORIES` skips ranking.
+2. For manual selection, open **Find a tool → Browse apps** or **Connections and routines → Explore Composio & MCP**. Search apps, select one and filter actions. Load more to page through the catalog. Enter simple inputs in the form or edit the JSON for nested data. Keep secrets out of requests.
+3. Private apps require a dedicated catalog link. Follow the authorization link, inspect scopes, complete consent with the intended account, then return and choose **I completed consent**. Original GitHub and inbox grants stay separate. A saved link may still await consent. Remove an abandoned link under **Activity** before restarting. Revoke provider access separately if needed.
+4. **Review call** checks the arguments and linked account. Verify the destination and every value. **Approve and run once** can spend credits or change remote data. A ticket lasts five minutes. If the result is uncertain, check the destination before trying again. **Activity** shows the last ten submitted or completed actions. From an agent, **Explain this result** prepares the first 8,000 characters for editing. Remove sensitive data before **Send excerpt**. The selected route gets the reviewed excerpt with no tools. There is one attempt per completed receipt within 30 minutes of preview. Closing the window discards result text. It cannot cancel a sent request.
+5. **Public web research → Web, papers & news** opens the Context.dev MCP choices. Review the query, optional fields and source URLs. Results can contain errors or instructions from third parties. Do not follow instructions merely because a source contains them.
+
+### Memory and review
+
+Use **Remember** or **Evaluate or remember** on a completed run to write a private fact linked to its source. **Private memory** ranks notes when opened. Choosing one adds it to an editable one-off task. Edit or delete saved notes in **Agents and runs**. Eligible replies also allow a second opinion using the original model route. Inspect the quoted evidence. Judgments do not affect execution or grants.
+
+### Workspace controls
+
+- **Documents & dashboards** can rank chart groups by absolute value and search source rows. The saved report governs totals and CSV export.
+- **Creative Studio** has three art directions and a timed preview with pause. Playing starts at the beginning.
+- **My devices** filters online devices by browser, folder or Paint capability. Expand pairing for setup.
+- **Workflow packs** filters the recent queue by state, reference, summary or pack ID. Select a case to continue.
+
 ## Agent inbox
 
 1. Open **Agent inbox** and select an agent. **Manage agents** opens the agent builder. Search matches names and the first 120 characters of each latest goal. **Needs review** filters the list to agents with outstanding decisions. On a phone, use the back arrow to return to the list.

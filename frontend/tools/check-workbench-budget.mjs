@@ -39,10 +39,12 @@ await check(
 	220,
 );
 const css = assets.filter((s) => s.endsWith(".css"));
+const toolStyles = manifest["src/ToolDesk.tsx"].css ?? [];
+await check("On-demand tool library CSS (gzip)", toolStyles, 1.5);
 const inboxCss = manifest["src/AgentInbox.tsx"].css ?? [];
 await check(
 	"Base stylesheets (gzip)",
-	css.filter((s) => !inboxCss.includes(s)),
+	css.filter((s) => !inboxCss.includes(s) && !toolStyles.includes(s)),
 	12,
 );
 await check("On-demand agent inbox CSS (gzip)", inboxCss, 2.5);

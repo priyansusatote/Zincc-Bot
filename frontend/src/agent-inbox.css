@@ -137,6 +137,13 @@
 .agent-dialogue footer { flex-wrap: wrap; }
 .agent-dialogue footer select { background: var(--inset); color: var(--ink); border: none; font-size: 12px; padding: 8px; border-radius: 9px; }
 .agent-dialogue button[type="submit"] { background: var(--action); color: var(--action-ink); margin-left: auto; font-weight: 650; }
+.recall-drawer { width:min(calc(100% - 32px),750px); margin:0 auto; color:var(--muted); max-height:24vh;overflow:auto;font-size:12px;flex:none }
+.recall-drawer summary {cursor:pointer;padding:5px}
+.recall-drawer button {text-align:left;overflow-wrap:anywhere}
+.answer-review form {padding:10px; background:var(--inset);border-radius:12px;margin-bottom:6px}
+.agent-log .answer-review article {margin:0}
+.agent-response .answer-review summary {font-size:12px;color:var(--muted)}
+.agent-dialogue > header {flex-wrap:wrap}
 .thread-meter { position: relative; font-size: 12px; color: var(--muted); }
 .thread-meter summary { cursor: pointer; list-style: none; }
 .thread-meter meter { width: 55px; margin-right: 7px; accent-color: var(--mint); }

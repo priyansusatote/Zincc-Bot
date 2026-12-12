@@ -186,12 +186,30 @@ class AgentHarnessTest {
 		assertThat(tick(id)).isEqualTo("completed");
 		assertThat(run(id).outcome()).isEqualTo("Merged answer");
 		verify(models, times(3)).text(anyString(), anyString());
+		verify(models).text(eq("model"), contains("strongest solution"));
+		verify(models).text(eq("model"), contains("stress-test assumptions"));
 		var events = new RunTrace(store).snapshot(s, id);
 		assertThat(events).extracting(RunTrace.Event::slot).contains(0, 1, 2);
 		assertThat(events).extracting(RunTrace.Event::event)
 			.containsSubsequence("delegated", "review", "synthesis", "completed");
 		assertThat(events.toString()).doesNotContain("Merged answer", "payment fact");
 		store.dispatched(new Work(workspace, owner, id));
+	}
+
+	@Test
+	void semanticJudgeRequiresVerbatimEvidenceAndMemoryRanksTopics() {
+		var output = json.createObjectNode()
+			.put("verdict", "partial")
+			.put("reason", "No date")
+			.put("improvement", "Give a date")
+			.put("evidence", "Friday");
+		assertThatThrownBy(() -> AgentEngine.assessment(output, "Monday only"))
+			.isInstanceOf(IllegalArgumentException.class);
+		assertThat(AgentEngine.assessment(output, "Meet Friday").verdict()).isEqualTo("partial");
+		var note = new AgentMemory.Note(UUID.randomUUID(), "Report currency", "USD", UUID.randomUUID(), "test", 1);
+		assertThat(AgentMemory.score(AgentMemory.terms("What is our report currency please?"), note))
+			.isGreaterThan(AgentMemory.score(AgentMemory.terms("USD"), note));
+		assertThat(AgentMemory.score(AgentMemory.terms("is it current"), note)).isZero();
 	}
 
 	UUID start(String mode) {
