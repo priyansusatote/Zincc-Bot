@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { components } from "./generated/api";
 import { AnswerText } from "./AnswerText";
 import "./action-plan.css";
@@ -170,29 +170,65 @@ export default function ActionPlan({
 			}
 		}
 	}
-	async function execute() {
-		for (const [offset, r] of batch.entries()) {
-			const i = start + offset;
-			report("Running step " + (i + 1) + " of " + rows.length);
+	const [parent, parentId] = useState<string>();
+	const [jobs, listJobs] = useState<Reply["runs"]>();
+	const [watch, setWatch] = useState("");
+	const [disconnected, reconnect] = useState(false);
+	function applyState(v: Reply) {
+		if (!v.checkpoint || !v.ticket) throw Error();
+		const saved: Call[] = JSON.parse(v.checkpoint);
+		const failed = v.state === "stopped" || v.state === "continued";
+		set(
+			saved.map((r, i) => ({
+				...r,
+				id: r.ticket ?? String(i),
+				receipt: r.result != null ? r.ticket : undefined,
+				uncertain: failed && r.result == null,
+				problem:
+					failed && i === saved.findIndex((c) => c.result == null)
+						? "Stopped. Check Activity and the destination before starting another plan."
+						: undefined,
+			})),
+		);
+		parentId(v.state === "waiting" ? v.ticket : undefined);
+		setWatch(v.state === "queued" || v.state === "running" ? v.ticket : "");
+		reconnect(false);
+	}
+	// biome-ignore lint/correctness/useExhaustiveDependencies: Only change subscriptions when the tracked ID changes.
+	useEffect(() => {
+		if (!watch) return;
+		let closed = false;
+		let timer: ReturnType<typeof setTimeout>;
+		async function poll() {
 			try {
-				const v = await request({
-					operation: "execute",
-					app: r.app,
-					slug: r.slug,
-					ticket: r.ticket,
-					arguments: r.args,
-				});
-				if (!v.receipt || v.receipt !== r.ticket) throw Error();
-				update(i, { receipt: v.receipt, result: v.result });
+				const v = await request({ operation: "resume", ticket: watch });
+				if (!closed) applyState(v);
 			} catch {
-				update(i, {
-					uncertain: true,
-					problem:
-						"Stopped. Check Activity and the destination before starting another plan.",
-				});
-				return;
+				if (!closed) reconnect(true);
 			}
+			if (!closed) timer = setTimeout(poll, 1800);
 		}
+		timer = setTimeout(poll, 750);
+		return () => {
+			closed = true;
+			clearTimeout(timer);
+		};
+	}, [watch]);
+	async function execute() {
+		const calls = rows
+			.slice(start)
+			.map(({ task, source, dependent, app, slug, args, ticket }, i) =>
+				i < batch.length
+					? { task, source, dependent, app, slug, args, ticket }
+					: { task, source, dependent },
+			);
+		applyState(
+			await request({
+				operation: "queue",
+				ticket: batch[0].ticket,
+				arguments: JSON.stringify({ previous: parent, calls }),
+			}),
+		);
 	}
 	function run(job: () => Promise<void>) {
 		void work("Working on plan", async () => {
@@ -207,6 +243,33 @@ export default function ActionPlan({
 		<section className="action-plan">
 			{rows.length === 0 ? (
 				<>
+					<button
+						type="button"
+						onClick={() =>
+							run(async () =>
+								listJobs((await request({ operation: "runs" })).runs ?? []),
+							)
+						}
+					>
+						Resume a plan
+					</button>
+					{jobs?.length === 0 && <p>No saved plans yet.</p>}
+					{jobs?.map((j) => (
+						<button
+							key={j.id}
+							type="button"
+							onClick={() =>
+								run(async () =>
+									applyState(
+										await request({ operation: "resume", ticket: j.id }),
+									),
+								)
+							}
+						>
+							{j.state} · {new Date(j.created).toLocaleString()} ·{" "}
+							{j.id.slice(0, 8)}
+						</button>
+					))}
 					<h3>What outcome do you want?</h3>
 					<textarea
 						rows={4}
@@ -268,6 +331,13 @@ export default function ActionPlan({
 							{rows.filter((r) => r.receipt).length} / {rows.length} complete
 						</small>
 					</header>
+					{watch && (
+						<p role="status">
+							{disconnected
+								? "Reconnecting to your plan…"
+								: "Running in the background · you can close this window."}
+						</p>
+					)}
 					<progress
 						value={rows.filter((r) => r.receipt).length}
 						max={rows.length}
@@ -455,8 +525,8 @@ export default function ActionPlan({
 							)}
 							<p>
 								Preparation sends each active task to its chosen discovery
-								service and may send the task and schema to {route}. Results
-								stay here. Connection setup is separate.
+								service and may send the task and schema to {route}. Approved
+								results are stored for recovery.
 							</p>
 							<button
 								type="button"
@@ -468,12 +538,12 @@ export default function ActionPlan({
 							</button>
 						</>
 					)}
-					{review && !stopped && (
+					{review && !stopped && !watch && (
 						<>
 							<p>
 								Calls can change external data. Approve within five minutes.
-								Keep this window open. Closing stops later calls and cannot undo
-								dispatched work.
+								Approved calls continue on the server. Results are saved
+								encrypted. Later steps marked for review wait for you.
 							</p>
 							<button
 								type="button"
@@ -550,6 +620,9 @@ export default function ActionPlan({
 						type="button"
 						onClick={() => {
 							set([]);
+							setWatch("");
+							parentId(undefined);
+							listJobs(undefined);
 							offer(false);
 							write("");
 							share("");

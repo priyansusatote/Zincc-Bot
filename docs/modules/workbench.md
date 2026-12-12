@@ -1,13 +1,21 @@
 # Web workbench
 
+## Automatic routing
+
+Use **Chat** with **Find apps automatically** on. Try a current city weather question, “Which tools are available here?”, “Search the web for battery recycling research” or “Find my pages in Notion”. Discovery sees the current message. The selected model can route to an app, a plan, an independent critique and planner, or a normal response. Turn discovery off for text-only chat. A prompt asking for access lists configured actions and ready sources. Account consent can expire and catalog size is dynamic.
+
+Public searches send the topic to Context.dev or the configured research provider. City lookups send a place to Open-Meteo and use the first geocoding match. Check the country and timestamp. For app matches the current request may go to Composio and the model may draft inputs. Keep private data and credentials out of public queries. App writes need review. The native inbox Conversation mode can also route to live lookups, app tools or a same-route review team. A team receives the current goal. It does not inherit connector authority.
+
+Returning to the same tab silently checks membership. Same-identity drafts and the visible thread survive. Reloading discards unsent drafts. Open a saved chat to recover committed text.
+
 ## Plan actions
 
 1. In **Agent inbox** select **Plan actions**, type a goal and select **Open plan**. You can also open **Find a tool → Plan actions**. **Create plan** sends the goal to the selected route for decomposition. **Plan manually** lets you choose individual tasks.
 2. Inspect up to four steps. Choose Composio for app actions, a Context.dev source for public search, or a registered MCP server for an exact action name. For independent actions you can approve the group together. Mark **Pause before this action** whenever an earlier outcome should affect the next step.
 3. **Prepare actions** sends the active tasks to discovery and can use the model to draft arguments. Check each tool, edit its JSON and choose **Review calls**. For private apps, finish the necessary link under **Browse apps**. Switching tabs inside the library preserves the plan.
-4. **Approve and run** submits only the reviewed group, in order. Stay in the dialog. Previously completed actions remain completed on interruption. If an outcome is uncertain, inspect **Activity** and the external destination before trying again. There is no automatic replay or rollback.
+4. **Approve and run** submits only the reviewed group, in order. After the server acknowledges the queue, you can close the browser. Keep the Zincc backend, PostgreSQL and Temporal running. Previously completed actions remain completed on interruption. If an outcome is uncertain, inspect **Activity** and the external destination before trying again. There is no automatic replay or rollback.
 5. At a pause, inspect the receipts and results. For a dependent Composio task, **Use an earlier result** inserts an editable excerpt for the drafting route. Remove private details before preparing the next action. Check all drafted arguments again. **Prepare combined brief** collects excerpts for review. **Summarize excerpts** uses the last receipt's single explanation allowance.
-6. Closing the library or leaving the workspace clears the plan and results. Only submitted-call metadata persists. [Example review](../design/action-plan.png)
+6. Reopen **Plan actions → Resume a plan**. Pick the timestamp and ID to view results or prepare a paused step. Unsubmitted changes live only in the dialog. Submitted inputs, remaining tasks and bounded results persist encrypted in PostgreSQL. [Example review](../design/action-plan.png)
 
 ## Local memory search
 

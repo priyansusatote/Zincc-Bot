@@ -74,6 +74,27 @@ class ToolDeskTest {
 	}
 
 	@Test
+	void aNamedAppDoesNotFallThroughToUnrelatedTools() {
+		var transport = mock(ToolTransport.class);
+		var q = "Get the top stories from Hacker News using the Hacker News app";
+		assertThat(namedApp(q, "")).isEqualTo("hackernews");
+		assertThat(namedApp("Read in Google Drive", "Google Drive")).isEqualTo("googledrive");
+		assertThat(namedApp("Read in Notion", "slack")).isEmpty();
+		when(transport.enabled(false)).thenReturn(true);
+		when(transport.composio("GET", "/api/v3.1/tools?limit=12&toolkit_slug=hackernews", null))
+			.thenReturn(json.readTree(
+					"""
+							{"items":[{"slug":"HACKERNEWS_GET_NEW_STORIES","name":"Get new stories from Hacker News","toolkit":{"slug":"hackernews"}},
+							{"slug":"OTHER_GET_TOP_STORIES","toolkit":{"slug":"other"}},
+							{"slug":"HACKERNEWS_GET_TOP_STORIES","toolkit":{"slug":"hackernews"}}]}
+							"""));
+		var result = new ToolCatalog(transport).focused("hackernews", q);
+		assertThat(result.items()).extracting(Item::slug)
+			.containsExactly("HACKERNEWS_GET_TOP_STORIES", "HACKERNEWS_GET_NEW_STORIES");
+		verify(transport, never()).session(any(), any(), any());
+	}
+
+	@Test
 	void publicReadUsesOneAppAndCleansSessionOnSuccessAndFailure() {
 		var transport = mock(ToolTransport.class);
 		when(transport.session(eq("POST"), eq(""), any())).thenReturn(json.readTree("{\"session_id\":\"trs_public\"}"));
@@ -101,7 +122,7 @@ class ToolDeskTest {
 			db.update("INSERT INTO zincc.principal VALUES(?),(?)", owner, other);
 			db.update("INSERT INTO zincc.workspace_membership VALUES(?,?,'owner'),(?,?,'member')", w, owner, w, other);
 			var s = new IntegrationStore.Scope(w, owner);
-			var env = new MockEnvironment();
+			var env = new MockEnvironment().withProperty("ZINCC_CONNECTION_KEY", "ab".repeat(32));
 			var store = new IntegrationStore(pg.getDatabase("pilot", "postgres"), new ProviderClient(env, json), env,
 					json);
 			var catalog = mock(ToolCatalog.class);
@@ -140,6 +161,35 @@ class ToolDeskTest {
 			assertThat(desk.handle(s, explain)).isEqualTo(Map.of("result", "summary"));
 			assertThatThrownBy(() -> desk.handle(s, explain)).hasMessageContaining("409");
 			verify(models, times(1)).text(anyString(), anyString());
+			var one = (UUID) ((Map<?, ?>) desk.handle(s, preview)).get("ticket");
+			var two = (UUID) ((Map<?, ?>) desk.handle(s, preview)).get("ticket");
+			var batch = json.writeValueAsString(new ToolPlans.Batch(null,
+					List.of(new ToolPlans.Call("private task", "apps", false, "notion", "NOTION_FIND", args, one, null),
+							new ToolPlans.Call("another", "apps", false, "notion", "NOTION_FIND", args, two, null),
+							new ToolPlans.Call("next", "apps", true, null, null, null, null, null))));
+			desk.plans.submit(s, one, batch);
+			desk.plans.submit(s, one, batch);
+			assertThat(desk.plans.pending()).hasSize(1);
+			assertThat(db.queryForObject("SELECT payload FROM zincc.tool_plan", String.class))
+				.doesNotContain("private task", "abc");
+			assertThatThrownBy(() -> desk.plans.resume(new IntegrationStore.Scope(w, other), one))
+				.hasMessageContaining("404");
+			assertThatThrownBy(
+					() -> desk.handle(s, new Request("execute", null, "notion", "NOTION_FIND", null, null, args, one)))
+				.hasMessageContaining("409");
+			doReturn(json.readTree("{\"ok\":true}")).when(catalog).execute(eq(tool), any(), any());
+			assertThat(desk.plans.advance(s, one)).isTrue();
+			var restarted = new ToolDesk(store, catalog, mock(ToolTransport.class), models, null, json);
+			assertThat(restarted.plans.advance(s, one)).isFalse();
+			assertThat(restarted.plans.advance(s, one)).isFalse();
+			assertThat(restarted.plans.resume(s, one).toString()).contains("waiting", "private task", "ok");
+			var three = (UUID) ((Map<?, ?>) desk.handle(s, preview)).get("ticket");
+			restarted.plans.submit(s, three, json.writeValueAsString(new ToolPlans.Batch(one,
+					List.of(new ToolPlans.Call("next", "apps", true, "notion", "NOTION_FIND", args, three, null)))));
+			db.update("UPDATE zincc.tool_ticket SET state='submitted' WHERE id=?", three);
+			assertThat(restarted.plans.advance(s, three)).isFalse();
+			assertThat(restarted.plans.resume(s, three).toString()).contains("stopped");
+			verify(catalog, times(3)).execute(eq(tool), any(), any());
 		}
 	}
 

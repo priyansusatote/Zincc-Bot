@@ -146,6 +146,8 @@ export async function replay(
 					{
 						id: row.turnId,
 						route: row.route,
+						assistance: row.assistance,
+						progress: row.progress,
 						question: row.body,
 						answer: "",
 						state: "running",
@@ -159,6 +161,7 @@ export async function replay(
 					...next.turns.slice(0, -1),
 					{
 						...last,
+						progress: row.progress ?? last.progress,
 						answer: last.answer + row.body,
 						failure: row.failure,
 						state: row.kind === "delta" ? "running" : row.kind,

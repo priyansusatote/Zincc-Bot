@@ -24,16 +24,24 @@ public class ConversationStore {
 	public record ThreadInfo(UUID id, String title) {
 	}
 
-	public record Command(UUID turnId, Long revision, String route, String question) {
+	public record Command(UUID turnId, Long revision, String route, String question, String assistance) {
+		public Command(UUID turnId, Long revision, String route, String question) {
+			this(turnId, revision, route, question, null);
+		}
 	}
 
-	public record Turn(UUID id, String route, String question, String answer, String state, String failure) {
+	public record Turn(UUID id, String route, String question, String answer, String state, String failure,
+			String assistance, String progress) {
 	}
 
 	public record Snapshot(long revision, List<Turn> turns) {
 	}
 
-	public record Event(long seq, UUID turnId, String kind, String body, Instant at, String route, String failure) {
+	public record Event(long seq, UUID turnId, String kind, String body, Instant at, String route, String failure,
+			String assistance, String progress) {
+		public Event(long seq, UUID turnId, String kind, String body, Instant at, String route, String failure) {
+			this(seq, turnId, kind, body, at, route, failure, null, "");
+		}
 	}
 
 	private static final int REPLAY_WINDOW = 128;
@@ -106,10 +114,10 @@ public class ConversationStore {
 	private List<Turn> turns(UUID id) {
 		return db.query(
 				"""
-						SELECT id,route,question,answer,state,failure FROM zincc.conversation_turn WHERE conversation_id=? ORDER BY base_revision
+						SELECT id,route,question,answer,state,failure,assistance,progress FROM zincc.conversation_turn WHERE conversation_id=? ORDER BY base_revision
 						""",
 				(rs, i) -> new Turn(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3), rs.getString(4),
-						rs.getString(5), rs.getString(6)),
+						rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8)),
 				id);
 	}
 
@@ -124,15 +132,16 @@ public class ConversationStore {
 				throw new ResponseStatusException(HttpStatus.CONFLICT);
 			if (after < revision - REPLAY_WINDOW)
 				throw new ResponseStatusException(HttpStatus.GONE);
-			return db
-				.query("""
-						SELECT e.seq,e.turn_id,e.kind,e.body,e.occurred_at,t.route,CASE WHEN e.kind='interrupted' THEN t.failure END FROM zincc.conversation_event e
-						JOIN zincc.conversation_turn t ON (e.conversation_id,e.turn_id)=(t.conversation_id,t.id)
-						WHERE e.conversation_id=? AND e.seq>? ORDER BY e.seq
-						""",
-						(rs, i) -> new Event(rs.getLong(1), rs.getObject(2, UUID.class), rs.getString(3),
-								rs.getString(4), rs.getTimestamp(5).toInstant(), rs.getString(6), rs.getString(7)),
-						id, after);
+			return db.query(
+					"""
+							SELECT e.seq,e.turn_id,e.kind,e.body,e.occurred_at,t.route,CASE WHEN e.kind='interrupted' THEN t.failure END,t.assistance,t.progress FROM zincc.conversation_event e
+							JOIN zincc.conversation_turn t ON (e.conversation_id,e.turn_id)=(t.conversation_id,t.id)
+							WHERE e.conversation_id=? AND e.seq>? ORDER BY e.seq
+							""",
+					(rs, i) -> new Event(rs.getLong(1), rs.getObject(2, UUID.class), rs.getString(3), rs.getString(4),
+							rs.getTimestamp(5).toInstant(), rs.getString(6), rs.getString(7), rs.getString(8),
+							rs.getString(9)),
+					id, after);
 		});
 	}
 
@@ -152,9 +161,9 @@ public class ConversationStore {
 			long current = lock(id);
 			var existing = db.queryForList(
 					"""
-							SELECT base_revision=? AND route=? AND question=? FROM zincc.conversation_turn WHERE conversation_id=? AND id=?
+							SELECT base_revision=? AND route=? AND question=? AND assistance IS NOT DISTINCT FROM ? FROM zincc.conversation_turn WHERE conversation_id=? AND id=?
 							""",
-					Boolean.class, cmd.revision(), cmd.route(), cmd.question(), id, cmd.turnId());
+					Boolean.class, cmd.revision(), cmd.route(), cmd.question(), cmd.assistance(), id, cmd.turnId());
 			if (!existing.isEmpty() && existing.getFirst())
 				return Optional.empty();
 			if (!existing.isEmpty() || current != cmd.revision())
@@ -166,12 +175,23 @@ public class ConversationStore {
 				throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY);
 			db.update(
 					"""
-							INSERT INTO zincc.conversation_turn(conversation_id,id,base_revision,route,question,state,provider,model_name)
-							VALUES(?,?,?,?,?,'running',?,?)
+							INSERT INTO zincc.conversation_turn(conversation_id,id,base_revision,route,question,state,provider,model_name,assistance)
+							VALUES(?,?,?,?,?,'running',?,?,?)
 							""",
-					id, cmd.turnId(), current, cmd.route(), cmd.question(), provider, model);
+					id, cmd.turnId(), current, cmd.route(), cmd.question(), provider, model, cmd.assistance());
 			event(id, cmd.turnId(), "started", cmd.question());
 			return Optional.of(history);
+		});
+	}
+
+	void progress(Scope scope, UUID id, UUID turn, String label) {
+		scoped(scope, () -> {
+			lock(id);
+			if (db.update(
+					"UPDATE zincc.conversation_turn SET progress=concat_ws(chr(10),nullif(progress,''),?) WHERE conversation_id=? AND id=? AND state='running'",
+					label, id, turn) == 1)
+				event(id, turn, "delta", "");
+			return true;
 		});
 	}
 

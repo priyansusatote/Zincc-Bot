@@ -146,6 +146,69 @@ class ToolCatalog {
 		return query.isBlank() ? cached("browse/" + app + "/" + cursor, Page.class, read) : read.get();
 	}
 
+	private static final java.util.regex.Pattern APP = java.util.regex.Pattern.compile(
+			"(?iu)\\b(?:via|using|from|on|in|with)\\s+(?:the\\s+)?([a-z0-9._-]+(?: +[a-z0-9._-]+){0,3})\\s+(?:app|connector|plugin)\\b");
+
+	static String namedApp(String goal, String hint) {
+		var m = APP.matcher(goal);
+		String name = Objects.toString(hint, "").strip();
+		while (m.find())
+			name = m.group(1);
+		name = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+		if (name.length() < 2 || name.length() > 64 || name.startsWith("composio"))
+			return "";
+		String[] words = goal.toLowerCase(Locale.ROOT).split("[^a-z0-9]+");
+		for (int i = 0; i < words.length; i++) {
+			String phrase = "";
+			for (int j = i; j < Math.min(words.length, i + 4); j++) {
+				phrase += words[j];
+				if (phrase.equals(name))
+					return name;
+			}
+		}
+		return "";
+	}
+
+	// The global semantic search can match a similar action in an unrelated app.
+	// When the user supplied a name, never silently widen that boundary.
+	Page focused(String app, String goal) {
+		var wanted = new HashSet<>(Arrays.asList(goal.toLowerCase(Locale.ROOT).split("[^a-z0-9]+")));
+		wanted.removeAll(Set.of("the", "an", "my", "our", "from", "in", "and", "to", "for", "on", "a", "using", "app",
+				"me", "with", "of", "via", "get"));
+		wanted.removeIf(word -> !word.isEmpty() && app.contains(word));
+		var items = new ArrayList<Item>();
+		String cursor = "";
+		for (int i = 0; i < 3; i++) {
+			var page = browse(app, "", cursor);
+			items.addAll(page.items);
+			cursor = page.cursor;
+			if (cursor.isBlank())
+				break;
+		}
+		if (!cursor.isBlank()) {
+			var ranked = temporary(app, sid -> match(goal, sid));
+			for (var suggestion : ranked.items)
+				if (suggestion.app.equals(app) && items.stream().noneMatch(it -> it.slug.equals(suggestion.slug)))
+					items.add(suggestion);
+		}
+		var scores = new HashMap<String, Integer>();
+		for (var item : items) {
+			var tokens = new HashSet<>(
+					Arrays.asList((item.slug + " " + item.name).toLowerCase(Locale.ROOT).split("[^a-z0-9]+")));
+			tokens.retainAll(wanted);
+			var slugTerms = new HashSet<>(Arrays.asList(item.slug.toLowerCase(Locale.ROOT).split("[^a-z0-9]+")));
+			slugTerms.retainAll(wanted);
+			int score = slugTerms.size() * 100 + tokens.size() * 10;
+			for (String term : wanted)
+				if (term.length() > 3 && item.description.toLowerCase(Locale.ROOT).contains(term))
+					score++;
+			scores.put(item.slug, score);
+		}
+		items.removeIf(it -> scores.get(it.slug) == 0);
+		items.sort(Comparator.comparingInt((Item it) -> scores.get(it.slug)).reversed());
+		return new Page(items.stream().limit(6).toList(), "", items.size());
+	}
+
 	Page search(String goal) {
 		if (goal.isBlank())
 			throw bad("Describe a task");
@@ -153,34 +216,36 @@ class ToolCatalog {
 			var exact = spec("", goal);
 			return new Page(List.of(exact.tool), "", 1);
 		}
-		return temporary(null, sid -> {
-			var response = transport.session("POST", "/" + sid + "/search",
-					Map.of("queries", List.of(Map.of("use_case", goal))));
-			if (!response.path("success").asBoolean(false))
-				throw unavailable();
-			var results = response.path("results").path(0);
-			var slugs = new LinkedHashSet<String>();
-			for (String group : List.of("primary_tool_slugs", "related_tool_slugs"))
-				for (var value : results.path(group)) {
-					var key = value.asString("");
-					if (key.matches("[A-Z0-9][A-Z0-9_-]{0,199}") && !key.startsWith("COMPOSIO_"))
-						slugs.add(key);
-				}
-			List<Item> matches = new ArrayList<>();
-			for (String key : slugs.stream().limit(6).toList()) {
-				var node = response.path("tool_schemas").path(key);
-				String toolkit = str(node, "toolkit");
-				if (!toolkit.matches("[a-z0-9_-]+"))
-					toolkit = str(node, "toolkit_slug");
-				if (toolkit.isBlank())
-					toolkit = str(node.path("toolkit"), "slug");
-				if (toolkit.isBlank())
-					toolkit = key.split("_")[0].toLowerCase(Locale.ROOT);
-				matches.add(new Item(toolkit, key, node.path("name").asString(key),
-						shortText(str(node, "description"), 190), false));
+		return temporary(null, sid -> match(goal, sid));
+	}
+
+	private Page match(String goal, String sid) {
+		var response = transport.session("POST", "/" + sid + "/search",
+				Map.of("queries", List.of(Map.of("use_case", goal))));
+		if (!response.path("success").asBoolean(false))
+			throw unavailable();
+		var results = response.path("results").path(0);
+		var slugs = new LinkedHashSet<String>();
+		for (String group : List.of("primary_tool_slugs", "related_tool_slugs"))
+			for (var value : results.path(group)) {
+				var key = value.asString("");
+				if (key.matches("[A-Z0-9][A-Z0-9_-]{0,199}") && !key.startsWith("COMPOSIO_"))
+					slugs.add(key);
 			}
-			return new Page(matches, "", slugs.size());
-		});
+		List<Item> matches = new ArrayList<>();
+		for (String key : slugs.stream().limit(6).toList()) {
+			var node = response.path("tool_schemas").path(key);
+			String toolkit = str(node, "toolkit");
+			if (!toolkit.matches("[a-z0-9_-]+"))
+				toolkit = str(node, "toolkit_slug");
+			if (toolkit.isBlank())
+				toolkit = str(node.path("toolkit"), "slug");
+			if (toolkit.isBlank())
+				toolkit = key.split("_")[0].toLowerCase(Locale.ROOT);
+			matches.add(new Item(toolkit, key, node.path("name").asString(key),
+					shortText(str(node, "description"), 190), false));
+		}
+		return new Page(matches, "", slugs.size());
 	}
 
 	private Item item(JsonNode n) {

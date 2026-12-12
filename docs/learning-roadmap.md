@@ -2,6 +2,8 @@
 
 | Topic | Coverage |
 | --- | --- |
+| Scope-aware routing, parallel planning and tab continuity | Implemented and evaluated locally. [Chat routing](learning-notes/096-chat-routing.md) |
+| Encrypted outbox, Temporal replay and uncertain external effects | Implemented and evaluated with PostgreSQL and two live public reads. [Plan recovery](learning-notes/097-tool-recovery.md) |
 | Local UI state, review invalidation and responsive interaction | Implemented and checked in Edge with controlled workspaces. [Morning workspace](learning-notes/079-morning-workspace.md) |
 | Scheduling model-assisted work, fencing claims, scoped grants and output validation | Implemented and evaluated with PostgreSQL and Edge. [Morning agent](learning-notes/077-morning-agent.md) |
 | Dynamic model routing and task-specific reliability | Studied and experimentally evaluated through a free provider alias. [Free router](learning-notes/078-openrouter-free.md) |

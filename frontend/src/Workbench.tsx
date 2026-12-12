@@ -149,6 +149,7 @@ export function Workbench() {
 	const [selected, setSelected] = useState("");
 	const [view, setView] = useState<"workbench" | "account">("workbench");
 	const [revision, setRevision] = useState(0);
+	const signedOut = useRef(false);
 	const [action, setAction] = useState<"idle" | "pending" | "error">("idle");
 	const refresh = useCallback(() => {
 		setHome({ state: "loading" });
@@ -178,7 +179,7 @@ export function Workbench() {
 				const workspaces = session.provisioned
 					? await listWorkspaces(controller.signal)
 					: [];
-				if (controller.signal.aborted) return;
+				if (controller.signal.aborted || signedOut.current) return;
 				const saved = dashboardPointer.current;
 				if (
 					saved &&
@@ -193,7 +194,13 @@ export function Workbench() {
 				);
 				setHome({ state: "ready", session, workspaces });
 			} catch (e) {
-				if (!controller.signal.aborted) {
+				if (!controller.signal.aborted && !signedOut.current) {
+					if (!(e instanceof ApiError) || e.status >= 500) {
+						setHome((old) =>
+							old.state === "ready" ? old : { state: "error" },
+						);
+						return;
+					}
 					dashboardPointer.current = null;
 					setHome({
 						state:
@@ -208,19 +215,22 @@ export function Workbench() {
 		return () => controller.abort();
 	}, [revision]);
 	useEffect(() => {
+		const revalidate = () => {
+			if (!signedOut.current) setRevision((n) => n + 1);
+		};
 		const visible = () => {
-			if (document.visibilityState === "visible") refresh();
+			if (document.visibilityState === "visible") revalidate();
 		};
 		const restored = (event: PageTransitionEvent) => {
 			if (event.persisted) refresh();
 		};
 		document.addEventListener("visibilitychange", visible);
 		window.addEventListener("pageshow", restored);
-		window.addEventListener("online", refresh);
+		window.addEventListener("online", revalidate);
 		return () => {
 			document.removeEventListener("visibilitychange", visible);
 			window.removeEventListener("pageshow", restored);
-			window.removeEventListener("online", refresh);
+			window.removeEventListener("online", revalidate);
 		};
 	}, [refresh]);
 	async function logout(switchAccount: boolean) {
@@ -228,6 +238,7 @@ export function Workbench() {
 		setAction("pending");
 		try {
 			await endSession(home.session);
+			signedOut.current = true;
 			dashboardPointer.current = null;
 			setSelected("");
 			setView("workbench");
@@ -390,7 +401,11 @@ export function Workbench() {
 						(current ? (
 							<Workspace
 								dashboardPointer={dashboardPointer}
-								key={current.workspaceId}
+								key={JSON.stringify([
+									home.session.actor ?? home.session.accountLabel,
+									current.workspaceId,
+									current.role,
+								])}
 								id={current.workspaceId}
 								refresh={refresh}
 								session={home.session}

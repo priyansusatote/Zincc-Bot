@@ -4424,6 +4424,8 @@
           "state"
         ],
         "properties": {
+          "assistance":{"type":"string","nullable":true},
+          "progress":{"type":"string"},
           "id": {
             "type": "string",
             "format": "uuid"
@@ -4479,6 +4481,7 @@
           "question"
         ],
         "properties": {
+          "assistance":{"type":"string"},
           "turnId": {
             "type": "string",
             "format": "uuid"
@@ -4506,6 +4509,8 @@
           "route"
         ],
         "properties": {
+          "assistance":{"type":"string","nullable":true},
+          "progress":{"type":"string"},
           "seq": {
             "type": "integer",
             "format": "int64"
@@ -4548,6 +4553,7 @@
           "csrfToken"
         ],
         "properties": {
+          "actor":{"type":"string","nullable":true},
           "accountLabel": {
             "type": "string"
           },
@@ -4840,6 +4846,7 @@
               "unlink",
               "preview",
               "execute",
+              "queue", "resume", "runs",
               "plan",
               "explain",
               "draft"
@@ -4901,6 +4908,9 @@
       "ToolReply": {
         "type": "object",
         "properties": {
+          "runs":{"type":"array","items":{"type":"object","required":["id","state","created"],"properties":{"id":{"type":"string"},"state":{"type":"string"},"created":{"type":"string"}}}},
+          "state":{"type":"string"},
+          "checkpoint":{"type":"string"},
           "servers":{"type":"array","items":{"type":"string"}},
           "steps":{"type":"array","items":{"type":"object","required":["task","source","dependent"],"properties":{"task":{"type":"string"},"source":{"type":"string"},"dependent":{"type":"boolean"}}}},
           "links": {
@@ -6953,10 +6963,11 @@
           "targets"
         ],
         "properties": {
+          "toolkit":{"type":"string","nullable":true},
           "kind": {
             "type": "string",
             "enum": [
-              "chat",
+              "chat", "plan", "weather", "inventory", "research", "analysis", "catalog",
               "tools",
               "unavailable",
               "morning"

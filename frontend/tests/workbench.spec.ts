@@ -223,9 +223,33 @@ for (const fail of [false, true])
 			};
 			await page.route(root + "/integrations/tools", (r) => {
 				const b = r.request().postDataJSON();
-				if (b.operation === "execute") {
-					sent.push(b.slug);
-					if (fail) return r.fulfill({ status: 502 });
+				if (b.operation === "queue") {
+					const { calls, previous } = JSON.parse(b.arguments);
+					expect(previous).toBe(sent.length ? "web-search" : undefined);
+					for (const call of calls) {
+						if (!call.ticket) break;
+						sent.push(call.slug);
+						if (fail) break;
+					}
+					const prior = previous
+						? ["web-search", "scholar-search"].map((slug) => ({
+								slug,
+								ticket: slug,
+								result: "test evidence",
+							}))
+						: [];
+					return r.fulfill({
+						json: {
+							ticket: b.ticket,
+							state: fail ? "stopped" : previous ? "completed" : "waiting",
+							checkpoint: JSON.stringify([
+								...prior,
+								...calls.map((c: { ticket?: string }) =>
+									c.ticket && !fail ? { ...c, result: "test evidence" } : c,
+								),
+							]),
+						},
+					});
 				}
 				if (b.operation === "draft") draft.push(b.arguments ?? "");
 				if (b.operation === "search") expect(b.query).toBe("Slack draft");
@@ -2888,6 +2912,102 @@ test("selection sharing asks for the workspace and imports an unsent draft", asy
 	).toHaveValue("");
 });
 
+test("tab return preserves a draft and invalidates it on a principal change", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	let actor = first.workspaceId;
+	await page.route("**/api/session", (r) =>
+		r.fulfill({ json: { ...session, actor } }),
+	);
+	await page.route("**/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: ["desk"] } }),
+	);
+	await page.goto("/workbench/");
+	const box = page.getByRole("textbox", { name: "Message", exact: true });
+	await box.fill("keep this draft");
+	async function visible() {
+		const validated = page.waitForResponse((r) =>
+			r.url().endsWith("/api/workspaces"),
+		);
+		await page.evaluate(() =>
+			document.dispatchEvent(new Event("visibilitychange")),
+		);
+		await validated;
+	}
+	await visible();
+	await expect(box).toHaveValue("keep this draft");
+	actor = second.workspaceId;
+	await visible();
+	await expect(box).toHaveValue("");
+});
+
+test("automatic research survives a tab return with live progress and rendered citations", async ({
+	page,
+}) => {
+	await ready(page, [first]);
+	await page.route("**/conversations", (r) =>
+		r.fulfill({ json: { threads: [], routes: ["desk"], agentsEnabled: true } }),
+	);
+	await page.route("**/integrations/chat-discovery", (r) =>
+		r.fulfill({ json: { kind: "research", targets: [] } }),
+	);
+	const question = "Find public sources on solar research";
+	let delivered = 0,
+		finish = false;
+	await page.route("**/conversations/*/turns", (r) => {
+		expect(r.request().postDataJSON().assistance).toBe("research");
+		delivered++;
+		return r.fulfill({ status: 204 });
+	});
+	const turn = {
+		id: "one",
+		question,
+		route: "desk",
+		assistance: "research",
+		progress: "Public search\nPlanning in parallel",
+		state: "running",
+		answer: "",
+	};
+	await page.route("**/conversations/*", (r) =>
+		r.fulfill({ json: { revision: 1, turns: [turn] } }),
+	);
+	await page.route("**/conversations/*/events?*", (r) => {
+		const after = Number(new URL(r.request().url()).searchParams.get("after"));
+		const seq = after ? 2 : 1;
+		const event = {
+			...turn,
+			seq,
+			turnId: turn.id,
+			kind: after ? "completed" : "started",
+			body: after ? "See [paper](https://example.org)." : question,
+		};
+		return r.fulfill({
+			contentType: "text/event-stream",
+			body:
+				after && (!finish || after > 1)
+					? "retry: 1500\n\n"
+					: "id: " +
+						seq +
+						"\nevent: turn.v1\ndata: " +
+						JSON.stringify(event) +
+						"\n\n",
+		});
+	});
+	await page.goto("/workbench/");
+	await page.getByLabel("Model route").selectOption("desk");
+	await page.locator("#chat-message").fill(question);
+	await page.locator("#chat-message").press("Enter");
+	await expect(page.locator(".work-log summary")).toHaveText(
+		"Planning in parallel",
+	);
+	await page.evaluate(() =>
+		document.dispatchEvent(new Event("visibilitychange")),
+	);
+	finish = true;
+	await expect(page.getByRole("link", { name: "paper" })).toBeVisible();
+	expect(delivered).toBe(1);
+});
 test("offline launch exposes only a public recovery page", async ({
 	page,
 	context,

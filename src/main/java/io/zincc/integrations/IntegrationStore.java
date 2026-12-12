@@ -49,7 +49,7 @@ class IntegrationStore {
 		this.env = env;
 		catalog = SkillCatalog.load(json);
 		if (!Boolean.TRUE.equals(db.queryForObject(
-				"SELECT bool_and(row_security_active(('zincc.'||t)::regclass)) FROM unnest(ARRAY['feed','feed_item','feed_signal','routine','routine_run','skill_install','tool_link','tool_ticket']) t",
+				"SELECT bool_and(row_security_active(('zincc.'||t)::regclass)) FROM unnest(ARRAY['feed','feed_item','feed_signal','routine','routine_run','skill_install','tool_link','tool_ticket','tool_plan']) t",
 				Boolean.class)))
 			throw new IllegalStateException("Integrations require active RLS");
 	}
@@ -81,7 +81,7 @@ class IntegrationStore {
 		return client.available(p) && env.getProperty("ZINCC_CONNECTION_KEY", "").matches("[0-9a-fA-F]{64}");
 	}
 
-	private String protect(int mode, Scope scope, UUID id, String input) {
+	String protect(int mode, Scope scope, UUID id, String input) {
 		try {
 			byte[] key = HexFormat.of().parseHex(env.getRequiredProperty("ZINCC_CONNECTION_KEY"));
 			if (key.length != 32)

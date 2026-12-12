@@ -28,6 +28,8 @@ class ToolDesk {
 
 	private final IntegrationStore store;
 
+	final ToolPlans plans;
+
 	private final ToolCatalog catalog;
 
 	private final ToolTransport transport;
@@ -43,6 +45,7 @@ class ToolDesk {
 	ToolDesk(IntegrationStore store, ToolCatalog catalog, ToolTransport transport, ModelGateway models,
 			SessionPrincipal principals, JsonMapper json) {
 		this.store = store;
+		this.plans = new ToolPlans(store, json, this);
 		this.catalog = catalog;
 		this.transport = transport;
 		this.models = models;
@@ -81,8 +84,11 @@ class ToolDesk {
 					store.db.queryForList("SELECT app FROM zincc.tool_link ORDER BY app", String.class), "recent",
 					store.db.queryForList(
 							"SELECT app,slug,state FROM zincc.tool_ticket WHERE state<>'preview' ORDER BY created_at DESC LIMIT 10")));
+			case "queue" -> plans.submit(s, req.ticket, field(req.arguments, 96000));
+			case "resume" -> plans.resume(s, req.ticket);
+			case "runs" -> plans.runs(s);
 			case "browse" -> catalog.browse(app, field(query, 120), field(req.cursor, 1024));
-			case "search" -> catalog.search(query);
+			case "search" -> search(s, query, app);
 			case "plan" -> plan(query, field(req.route, 64));
 			case "connect" -> connect(s, app(app));
 			case "verify" -> {
@@ -95,9 +101,35 @@ class ToolDesk {
 			case "inspect" -> catalog.spec(app, slug);
 			case "draft" -> draft(catalog.spec(app, slug), query, field(req.route, 64), field(req.arguments, 4000));
 			case "explain" -> explain(s, req);
-			case "preview", "execute" -> action(s, req, catalog.spec(app, slug));
+			case "preview", "execute" -> action(s, req, null, null);
 			default -> throw bad("Unknown command");
 		};
+	}
+
+	private Page search(Scope scope, String query, String hint) {
+		var words = Set.copyOf(Arrays.asList(query.toLowerCase(Locale.ROOT).split("[^a-z0-9]+")));
+		var matches = new ArrayList<Item>();
+		for (var app : transport.servers(scope.workspace())) {
+			var server = transport.server(app);
+			boolean named = words.contains(server.id()) || query.contains(app);
+			for (String slug : server.tools()) {
+				var terms = Arrays.asList(slug.toLowerCase(Locale.ROOT).split("[^a-z0-9]+"));
+				if (named || query.equalsIgnoreCase(slug) || (terms.size() > 1 && words.containsAll(terms)))
+					matches.add(new Item(app, slug, slug, "Registered MCP action", true));
+			}
+		}
+		if (matches.isEmpty()) {
+			var app = ToolCatalog.namedApp(query, hint);
+			return app.isBlank() ? catalog.search(query) : catalog.focused(app, query);
+		}
+		matches.sort(
+				Comparator
+					.<Item>comparingLong(t -> Arrays.stream(t.slug().toLowerCase(Locale.ROOT).split("[^a-z0-9]+"))
+						.filter(words::contains)
+						.count())
+					.reversed()
+					.thenComparing(Item::slug));
+		return new Page(matches.stream().limit(6).toList(), "", matches.size());
 	}
 
 	private Link link(String app) {
@@ -281,7 +313,12 @@ class ToolDesk {
 		}
 	}
 
-	private Object action(Scope s, Request req, Spec spec) {
+	Object action(Scope s, Request req, UUID plan, java.util.function.Consumer<String> save) {
+		if (req.app == null || req.slug == null)
+			throw bad("Choose an action");
+		if (req.app.startsWith("mcp.") && !transport.servers(s.workspace()).contains(req.app))
+			throw missing();
+		var spec = catalog.spec(req.app, req.slug);
 		var tool = spec.tool();
 		String app = tool.app();
 		if (!app.equals(req.app) || !tool.slug().equals(req.slug))
@@ -315,8 +352,8 @@ class ToolDesk {
 		store.scoped(s, () -> {
 			verify(app, grant);
 			if (req.ticket == null || store.db.update(
-					"UPDATE zincc.tool_ticket SET state='submitted' WHERE id=? AND digest=? AND state='preview' AND created_at>now()-interval '5 minutes'",
-					req.ticket, fingerprint) != 1)
+					"UPDATE zincc.tool_ticket SET state='submitted' WHERE id=? AND digest=? AND state='preview' AND plan_id IS NOT DISTINCT FROM ?::uuid AND (plan_id IS NOT NULL OR created_at>now()-interval '5 minutes')",
+					req.ticket, fingerprint, plan) != 1)
 				throw conflict("Preview expired or already used");
 			return true;
 		});
@@ -324,7 +361,10 @@ class ToolDesk {
 		return store.scoped(s, () -> {
 			verify(app, grant);
 			store.db.update("UPDATE zincc.tool_ticket SET state='completed' WHERE id=?", req.ticket);
-			return Map.of("result", shortText(output.toString(), 32000), "receipt", req.ticket);
+			var text = shortText(output.toString(), 32000);
+			if (save != null)
+				save.accept(text);
+			return Map.of("result", text, "receipt", req.ticket);
 		});
 	}
 

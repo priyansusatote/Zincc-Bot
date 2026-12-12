@@ -2359,6 +2359,8 @@ export interface components {
             knowledgeEnabled?: boolean;
         };
         Turn: {
+            assistance?: string | null;
+            progress?: string;
             /** Format: uuid */
             id: string;
             route: string;
@@ -2374,6 +2376,7 @@ export interface components {
             turns: components["schemas"]["Turn"][];
         };
         TurnCommand: {
+            assistance?: string;
             /** Format: uuid */
             turnId: string;
             /** Format: int64 */
@@ -2382,6 +2385,8 @@ export interface components {
             question: string;
         };
         ConversationEvent: {
+            assistance?: string | null;
+            progress?: string;
             /** Format: int64 */
             seq: number;
             /** Format: uuid */
@@ -2395,6 +2400,7 @@ export interface components {
             failure?: string | null;
         };
         Session: {
+            actor?: string | null;
             accountLabel: string;
             provisioned: boolean;
             csrfHeader: string;
@@ -2476,7 +2482,7 @@ export interface components {
         };
         ToolCommand: {
             /** @enum {string} */
-            operation: "status" | "search" | "browse" | "inspect" | "connect" | "verify" | "unlink" | "preview" | "execute" | "plan" | "explain" | "draft";
+            operation: "status" | "search" | "browse" | "inspect" | "connect" | "verify" | "unlink" | "preview" | "execute" | "queue" | "resume" | "runs" | "plan" | "explain" | "draft";
             query?: string;
             app?: string;
             slug?: string;
@@ -2493,6 +2499,13 @@ export interface components {
             publicTool: boolean;
         };
         ToolReply: {
+            runs?: {
+                id: string;
+                state: string;
+                created: string;
+            }[];
+            state?: string;
+            checkpoint?: string;
             servers?: string[];
             steps?: {
                 task: string;
@@ -3023,8 +3036,9 @@ export interface components {
             ready: boolean;
         };
         DiscoveryDecision: {
+            toolkit?: string | null;
             /** @enum {string} */
-            kind: "chat" | "tools" | "unavailable" | "morning";
+            kind: "chat" | "plan" | "weather" | "inventory" | "research" | "analysis" | "catalog" | "tools" | "unavailable" | "morning";
             targets: components["schemas"]["DiscoveryTarget"][];
         };
         PermitFiling: {

@@ -7,6 +7,7 @@ import { AssigneePrompt, IssueList, IssuePreview } from "./GithubIssues";
 import type { components } from "./generated/api";
 
 type Schema = components["schemas"];
+const Desk = lazy(() => import("./ToolDesk"));
 const MorningSetup = lazy(() => import("./MorningSetup"));
 type Target = Schema["DiscoveryTarget"];
 type Request = { question: string; route: string; attempt: string };
@@ -20,6 +21,7 @@ type Outcome =
 			answer: Schema["GithubAnswer"];
 	  }
 	| { kind: "feed"; result: Schema["ChatRead"] }
+	| { kind: "catalog" | "plan"; route: string; toolkit?: string }
 	| { kind: "notice"; text: string };
 const base = "/api/workspaces/{workspaceId}/integrations";
 const names: Record<string, string> = {
@@ -126,6 +128,7 @@ export function useDiscoveredApps(
 	}
 
 	async function discover(question: string, route: string) {
+		let assistance: string | undefined;
 		let handled = true;
 		let delivered = false;
 		await work("Finding the right app…", async (signal) => {
@@ -162,7 +165,20 @@ export function useDiscoveredApps(
 			check(r.response);
 			if (signal.aborted) return;
 			if (!r.data) throw Error();
-			if (r.data.kind === "chat") {
+			if (r.data.kind === "catalog" || r.data.kind === "plan") {
+				setCard({
+					kind: r.data.kind,
+					route,
+					toolkit: r.data.toolkit ?? undefined,
+				});
+				return;
+			}
+			if (
+				["weather", "inventory", "research", "analysis", "chat"].includes(
+					r.data.kind,
+				)
+			) {
+				if (r.data.kind !== "chat") assistance = r.data.kind;
 				setCalls([]);
 				setCard(undefined);
 				handled = false;
@@ -199,7 +215,7 @@ export function useDiscoveredApps(
 			}
 			delivered = !signal.aborted;
 		});
-		return { handled, delivered };
+		return { handled, delivered, assistance };
 	}
 
 	const proposal = card?.kind === "github" ? card.answer.proposal : undefined;
@@ -213,6 +229,23 @@ export function useDiscoveredApps(
 			{error && <p role="alert">{error}</p>}
 			{card && (
 				<section className="chat-apps" aria-label="Connected app response">
+					{(card.kind === "catalog" || card.kind === "plan") && (
+						<Suspense fallback="Opening actions…">
+							<Desk
+								workspace={workspaceId}
+								session={session}
+								initial={prompt}
+								toolkit={card.toolkit}
+								route={card.route}
+								plan={card.kind === "plan"}
+								match
+								close={() => {
+									setCard(undefined);
+									setCalls([]);
+								}}
+							/>
+						</Suspense>
+					)}
 					{card.kind === "notice" && <p>{card.text}</p>}
 					{card.kind === "morning" && (
 						<Suspense fallback={<p role="status">Opening morning agent…</p>}>

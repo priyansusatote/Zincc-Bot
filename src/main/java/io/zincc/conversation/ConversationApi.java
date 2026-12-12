@@ -50,8 +50,12 @@ class ConversationApi {
 
 	private final boolean knowledgeEnabled;
 
+	private final io.zincc.integrations.AssistedChat assistance;
+
 	ConversationApi(ConversationStore store, SessionPrincipal principals, ModelGateway gateway, JsonMapper json,
-			io.zincc.research.WebResearch research, org.springframework.core.env.Environment env) {
+			io.zincc.research.WebResearch research, org.springframework.core.env.Environment env,
+			java.util.Optional<io.zincc.integrations.AssistedChat> assistance) {
+		this.assistance = assistance.orElse(null);
 		this.agentsEnabled = env.matchesProfiles("agents");
 		this.knowledgeEnabled = env.matchesProfiles("knowledge");
 		this.research = research;
@@ -120,6 +124,9 @@ class ConversationApi {
 	void send(@AuthenticationPrincipal OidcUser user, @PathVariable UUID workspace, @PathVariable UUID id,
 			@RequestBody Command cmd) {
 		var scope = scope(user, workspace);
+		if (cmd.assistance() != null && (assistance == null
+				|| !List.of("analysis", "weather", "inventory", "research").contains(cmd.assistance())))
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		if (cmd.turnId() == null || cmd.revision() == null || cmd.revision() < 0 || cmd.question() == null
 				|| cmd.question().isBlank() || cmd.question().length() > 8000 || cmd.question().indexOf('\0') >= 0)
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
@@ -133,6 +140,16 @@ class ConversationApi {
 			return;
 		var input = new ModelGateway.Input(context(reservation.get()), cmd.question());
 		try {
+			if (assistance != null && cmd.assistance() != null) {
+				var result = assistance.assist(workspace, scope.principal(), cmd.assistance(), cmd.question(),
+						cmd.route(), label -> store.progress(scope, id, cmd.turnId(), label));
+				if (!result.answer().isBlank()) {
+					store.append(scope, id, cmd.turnId(), "completed", result.answer());
+					return;
+				}
+				if (!result.prompt().isBlank())
+					input = new ModelGateway.Input(input.history(), result.prompt());
+			}
 			if (route.capabilities().contains(ModelGateway.Capability.TEXT_STREAM)) {
 				generateStream(scope, id, cmd, input);
 			}

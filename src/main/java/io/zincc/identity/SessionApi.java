@@ -37,7 +37,8 @@ class SessionApi {
 	@GetMapping("/api/session")
 	SessionView session(@AuthenticationPrincipal OidcUser user, CsrfToken csrf) {
 		String label = user.getPreferredUsername();
-		return new SessionView(principal.resolve(user).isPresent(), csrf.getHeaderName(), csrf.getToken(),
+		var actor = principal.resolve(user);
+		return new SessionView(actor.orElse(null), actor.isPresent(), csrf.getHeaderName(), csrf.getToken(),
 				(label == null || label.isBlank()) ? user.getSubject() : label);
 	}
 
@@ -57,7 +58,7 @@ class SessionApi {
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 	}
 
-	record SessionView(boolean provisioned, String csrfHeader, String csrfToken, String accountLabel) {
+	record SessionView(UUID actor, boolean provisioned, String csrfHeader, String csrfToken, String accountLabel) {
 	}
 
 }

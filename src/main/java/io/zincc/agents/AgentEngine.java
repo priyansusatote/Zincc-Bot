@@ -20,6 +20,13 @@ class AgentEngine implements AgentWorkflow.Steps {
 
 	private final TasksConnector tasks;
 
+	private io.zincc.integrations.AssistedChat assistance;
+
+	@org.springframework.beans.factory.annotation.Autowired(required = false)
+	void assistance(io.zincc.integrations.AssistedChat service) {
+		this.assistance = service;
+	}
+
 	private final ModelGateway models;
 
 	private final JsonMapper json;
@@ -138,7 +145,9 @@ class AgentEngine implements AgentWorkflow.Steps {
 				? store.db.queryForObject("SELECT history FROM zincc.agent_run WHERE id=?", String.class, id) : "";
 		if (!context.isEmpty())
 			store.trace(id, "history");
-		if (!List.of("list", "create").contains(r.mode()))
+		if (!List.of("list", "create").contains(r.mode())
+				&& !(assistance != null && r.mode().equals("thread") && a.version().framework().equals("native")
+						&& !io.zincc.integrations.AssistedChat.direct(r.goal()).isEmpty()))
 			store.trace(id, "model");
 		return new Stage(r, a, "plan", r.steps() + 1, context);
 	}
@@ -266,12 +275,24 @@ class AgentEngine implements AgentWorkflow.Steps {
 		if (r.mode().equals("create"))
 			return new Step("create", r.goal());
 		var a = stage.access.version();
+		if (assistance != null && r.mode().equals("thread") && a.framework().equals("native")) {
+			var kind = io.zincc.integrations.AssistedChat.direct(r.goal());
+			if (!kind.isEmpty()) {
+				var result = assistance.assist(scope.workspace(), scope.actor(), kind, r.goal(), a.route(),
+						label -> store.scoped(scope, () -> {
+							store.trace(r.id(), label);
+							return true;
+						}));
+				return new Step("finish", result.answer().isBlank()
+						? models.text(a.route(), result.prompt()).block().text() : result.answer());
+			}
+		}
 		if (ThreadContext.MODES.contains(r.mode()) && a.framework().equals("native")
 				&& !store.permitted(scope, stage.access, false) && !store.permitted(scope, stage.access, true)) {
 			var turns = stage.context.isEmpty() ? List.<ModelGateway.Exchange>of()
 					: List.of(json.readValue(stage.context, ModelGateway.Exchange[].class));
 			var input = new ModelGateway.Input(turns, "Your role: " + a.instructions()
-					+ "\nYou have no tools in this turn. Never claim you performed an external action.\nUser message: "
+					+ "\nZincc handles tools separately. Do not invent tool counts or claim actions without evidence.\nUser message: "
 					+ r.goal());
 			return new Step("finish", models.answer(a.route(), input).block().text());
 		}

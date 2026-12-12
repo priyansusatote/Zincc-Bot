@@ -47,13 +47,19 @@ import { ApiError, client, type Session } from "./client";
 const ChatApps = lazy(() =>
 	import("./ChatApps").then((m) => ({ default: m.ChatApps })),
 );
-const AnswerText = lazy<ComponentType<{ text: string; complete: boolean }>>(
-	() =>
-		import("./AnswerText")
-			.then((m) => ({ default: m.AnswerText }))
-			.catch(() => ({
-				default: ({ text }: { text: string }) => <p>{text}</p>,
-			})),
+const AnswerText = lazy<
+	ComponentType<{
+		text: string;
+		complete: boolean;
+		actions?: React.ReactNode;
+		progress?: string;
+	}>
+>(() =>
+	import("./AnswerText")
+		.then((m) => ({ default: m.AnswerText }))
+		.catch(() => ({
+			default: ({ text }: { text: string }) => <p>{text}</p>,
+		})),
 );
 const Research = lazy(() =>
 	import("./Research").then((m) => ({ default: m.Research })),
@@ -542,6 +548,7 @@ export function Conversations({
 					<ToolBoundary>
 						<Suspense fallback={<p role="status">Opening agent inbox…</p>}>
 							<AgentInbox
+								autoRoute={!!props.session.actor}
 								manageApps={
 									enabled.integrations
 										? () => navigate("integrations")
@@ -759,7 +766,7 @@ function Thread({
 			}
 			timer = setTimeout(
 				read,
-				state.turns.at(-1)?.state === "running" || !existing ? 500 : 2000,
+				state.turns.at(-1)?.state === "running" || !existing ? 300 : 2000,
 			);
 		}
 		void read();
@@ -775,7 +782,7 @@ function Thread({
 			modelControl.current?.focus();
 			return;
 		}
-		const cmd = retry ?? {
+		const cmd: Command = retry ?? {
 			turnId: crypto.randomUUID(),
 			revision: view.revision,
 			route: effectiveRoute,
@@ -787,6 +794,7 @@ function Thread({
 			if (!alive.current) return;
 			if (decision.delivered) setQuestion("");
 			if (decision.handled) return;
+			cmd.assistance = decision.assistance;
 		}
 		setSending(true);
 		try {
@@ -822,14 +830,20 @@ function Thread({
 		}
 	}
 	const fresh = !existing && !view.turns.length;
-	const home = fresh && !usingApps && !discovery.visible;
+	const home = fresh && !usingApps && !discovery.visible && !sending;
 	const transcript = useRef<HTMLDivElement>(null);
 	const followEnd = useRef(true);
 	const [awayFromLatest, setAwayFromLatest] = useState(false);
 	useEffect(() => {
 		const el = transcript.current;
-		if (!discovery.morning && el && followEnd.current && view.revision > 0)
-			el.scrollTop = el.scrollHeight;
+		if (!el || discovery.morning || !view.revision) return;
+		const pin = () => {
+			if (followEnd.current) el.scrollTop = el.scrollHeight;
+		};
+		pin();
+		const observer = new ResizeObserver(pin);
+		if (el.lastElementChild) observer.observe(el.lastElementChild);
+		return () => observer.disconnect();
 	}, [view.revision, discovery.morning]);
 	useEffect(() => {
 		if (discovery.visible && followEnd.current)
@@ -916,6 +930,11 @@ function Thread({
 						setAwayFromLatest(!followEnd.current);
 					}}
 				>
+					{sending && !view.turns.length && (
+						<div role="status" className="reply-status">
+							Starting your request…
+						</div>
+					)}
 					{view.turns.map((t) => (
 						<article key={t.id} className="turn">
 							<div className="user-message">
@@ -927,12 +946,32 @@ function Thread({
 									<span className="mini-mark" aria-hidden="true">
 										Z
 									</span>{" "}
-									Zincc <small>{t.route}</small>
+									Zincc{" "}
+									<small>
+										{t.assistance
+											? (
+													{
+														weather: "Current weather",
+														inventory: "Workspace access",
+														analysis: "Planner + reviewer",
+														research: "Public search + planner",
+													} as Record<string, string>
+												)[t.assistance]
+											: t.route}
+									</small>
 								</h3>
-								{t.answer && (
-									<Suspense fallback={<p>{t.answer}</p>}>
+								{(t.answer || t.progress) && (
+									<Suspense
+										fallback={<small role="status">Formatting reply…</small>}
+									>
 										<AnswerText
 											text={t.answer}
+											actions={
+												active && t === view.turns.at(-1) ? (
+													<ReadAloud text={t.answer} />
+												) : undefined
+											}
+											progress={t.progress}
 											complete={t.state === "completed"}
 										/>
 									</Suspense>
@@ -940,7 +979,15 @@ function Thread({
 								{t.state !== "completed" && (
 									<small className="reply-status" role="status">
 										{t.state === "running"
-											? "Responding…"
+											? t.answer
+												? "Writing…"
+												: t.assistance === "research"
+													? "Checking public sources…"
+													: t.assistance === "analysis"
+														? "Comparing approaches…"
+														: t.assistance === "weather"
+															? "Checking local conditions…"
+															: "Responding…"
 											: (interruption[t.failure ?? ""] ??
 												"Response interrupted")}
 									</small>
@@ -967,9 +1014,7 @@ function Thread({
 							<ArrowDown size={14} /> Latest reply
 						</button>
 					)}
-					{active && !usingApps && view.turns.at(-1)?.state === "completed" && (
-						<ReadAloud text={view.turns.at(-1)?.answer ?? ""} />
-					)}
+
 					{link && <p role="status">{link}</p>}
 					{error && <p role="alert">{error}</p>}
 					<form
@@ -987,7 +1032,7 @@ function Thread({
 							placeholder="Ask a question or describe a task…"
 							value={question}
 							maxLength={8000}
-							rows={3}
+							rows={home ? 3 : 2}
 							disabled={sending || discovery.busy || !!retry}
 							onChange={(e) => setQuestion(e.target.value)}
 							onKeyDown={(e) => {
@@ -1165,7 +1210,10 @@ function Thread({
 								? "Continuing with "
 								: "Next message to "}
 							<strong>{effectiveRoute}</strong> · Includes recent completed
-							turns.
+							turns.{" "}
+							{autoApps &&
+								appsEnabled &&
+								"Public lookups use live sources. App actions require review."}
 						</small>
 					)}
 					{active &&

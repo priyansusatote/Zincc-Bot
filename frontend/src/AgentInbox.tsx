@@ -27,6 +27,7 @@ type Props = {
 	session: Session;
 	drafts: InboxDrafts;
 	setDrafts: React.Dispatch<React.SetStateAction<InboxDrafts>>;
+	autoRoute?: boolean;
 	manageApps?: () => void;
 	open: (target?: AgentDestination) => void;
 };
@@ -123,6 +124,7 @@ export default function AgentInbox({
 	workspace,
 	session,
 	manageApps,
+	autoRoute,
 	open,
 	drafts,
 	setDrafts,
@@ -234,6 +236,22 @@ export default function AgentInbox({
 		select(agent.id);
 		pending.current = true;
 		setSending(true);
+		let mode = draft.mode;
+		if (autoRoute && manageApps && mode === "thread" && !draft.attempt) {
+			setAppTarget(agent.id);
+			const decision = await apps.discover(draft.goal, agent.route);
+			if (decision.handled) {
+				if (decision.delivered) change(agent, { ...draft, goal: "" });
+				pending.current = false;
+				setSending(false);
+				return;
+			}
+			if (
+				decision.assistance === "analysis" &&
+				inbox?.agents.some((a) => a.id !== agent.id && a.route === agent.route)
+			)
+				mode = "auto-team";
+		}
 		if (draft.mode === "apps") {
 			try {
 				setAppTarget(agent.id);
@@ -251,7 +269,7 @@ export default function AgentInbox({
 			return;
 		}
 		const attempt = draft.attempt ?? crypto.randomUUID();
-		change(agent, { ...draft, attempt });
+		change(agent, { ...draft, mode, attempt });
 		try {
 			const response = await client.POST(
 				"/api/workspaces/{workspaceId}/agents/{id}/runs",
@@ -262,7 +280,7 @@ export default function AgentInbox({
 						requestId: attempt,
 						expectedVersion: draft.version,
 						goal: draft.goal,
-						mode: draft.mode,
+						mode,
 					},
 				},
 			);
@@ -675,6 +693,12 @@ export default function AgentInbox({
 								<ArrowUp size={15} />
 							</button>
 						</footer>
+						{autoRoute && draft.mode === "thread" && (
+							<small>
+								Automatic routing · public searches use live sources. Complex
+								tasks can involve your other agents on this route.
+							</small>
+						)}
 						{draft.mode === "plan" && (
 							<small>Review a multi-app plan before sending any calls.</small>
 						)}

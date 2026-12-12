@@ -15,6 +15,7 @@ type Props = {
 	session: Session;
 	route?: string;
 	initial?: string;
+	toolkit?: string;
 	research?: boolean;
 	match?: boolean;
 	plan?: boolean;
@@ -178,6 +179,7 @@ export default function ToolDesk({
 	session,
 	route,
 	initial = "",
+	toolkit,
 	research = false,
 	match,
 	plan,
@@ -259,7 +261,8 @@ export default function ToolDesk({
 		dialog?.showModal();
 		void work("Checking connections", async () => {
 			const current = await statusCheck();
-			if (match && !plan && current.composio) await rank(current);
+			if (match && !plan && (current.composio || current.servers?.length))
+				await rank(current);
 		});
 		return () => {
 			abort.current?.abort();
@@ -353,9 +356,17 @@ export default function ToolDesk({
 	}
 	async function rank(current: Reply) {
 		setBusy("Ranking tools");
-		const r = await request({ operation: "search", query: goal });
+		const r = await request({
+			operation: "search",
+			query: goal,
+			app: goal === initial ? toolkit : undefined,
+		});
 		show(r);
 		if (r.items?.length) await inspect(r.items[0], true, current);
+		else
+			setError(
+				"No close action found. Try Browse apps or describe the action more specifically.",
+			);
 	}
 	return (
 		<dialog

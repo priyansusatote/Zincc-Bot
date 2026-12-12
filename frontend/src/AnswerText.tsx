@@ -1,3 +1,4 @@
+import "./answer.css";
 import { Fragment, memo, useState, type ReactNode } from "react";
 import { lexer, type MarkedToken, type Token, type Tokens } from "marked";
 
@@ -145,7 +146,11 @@ function renderToken(token: MarkedToken): ReactNode {
 export const AnswerText = memo(function AnswerText({
 	text,
 	complete,
+	actions,
+	progress,
 }: {
+	actions?: ReactNode;
+	progress?: string;
 	text: string;
 	complete: boolean;
 }) {
@@ -157,10 +162,23 @@ export const AnswerText = memo(function AnswerText({
 	}
 	return (
 		<>
-			<div className="answer-prose">{body}</div>
+			{progress && (
+				<details className="work-log">
+					<summary>
+						{complete ? "View activity" : progress.split("\n").at(-1)}
+					</summary>
+					<ol>
+						{progress.split("\n").map((label) => (
+							<li key={label}>{label}</li>
+						))}
+					</ol>
+				</details>
+			)}
+			{text && <div className="answer-prose">{body}</div>}
 			{complete && (
 				<footer className="answer-tools">
 					<CopyText text={text} kind="reply" />
+					{actions}
 				</footer>
 			)}
 		</>

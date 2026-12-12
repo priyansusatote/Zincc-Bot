@@ -25,7 +25,10 @@ class ChatDiscovery {
 		}
 	}
 
-	record Decision(String kind, List<Target> targets) {
+	record Decision(String kind, List<Target> targets, String toolkit) {
+		Decision(String kind, List<Target> targets) {
+			this(kind, targets, null);
+		}
 	}
 
 	private static final Map<String, String> OPERATIONS = Map.of("github",
@@ -55,7 +58,7 @@ class ChatDiscovery {
 		this.models = models;
 	}
 
-	private List<Target> catalog(IntegrationStore.Scope scope) {
+	List<Target> catalog(IntegrationStore.Scope scope) {
 		return store.scoped(scope, () -> {
 			var targets = new ArrayList<Target>();
 			for (var source : feeds.sources(null)) {
@@ -77,6 +80,11 @@ class ChatDiscovery {
 				principals.resolve(user).orElseThrow(IntegrationStore::missing));
 		var targets = catalog(scope);
 		String text = cmd.question().toLowerCase(Locale.ROOT);
+		var direct = AssistedChat.direct(text);
+		if (cmd.question().strip().matches("[A-Z][A-Z0-9]+_[A-Z0-9_]+"))
+			return new Decision("catalog", List.of());
+		if (!direct.isEmpty())
+			return new Decision(direct, List.of());
 		if (text.matches("(?s)(?:please )?(?:create|build|make|set up|schedule|check|review|summarize)\\b.*")
 				&& text.matches(
 						"(?s).*\\b(?:every morning|daily|each morning|every day|morning agent|morning briefing)\\b.*")
@@ -95,10 +103,10 @@ class ChatDiscovery {
 		}
 		var repos = targets.stream().filter(t -> t.provider().equals("github")).toList();
 		boolean previousRepo = repos.stream().anyMatch(t -> t.id().equals(cmd.previousTarget()));
-		if (!GithubReads.action(cmd.question(), previousRepo).isEmpty())
-			return repos.isEmpty() ? new Decision("unavailable", List.of()) : new Decision("tools", repos);
-		if (targets.isEmpty())
-			return new Decision("chat", List.of());
+		if (!GithubReads.action(cmd.question(), previousRepo).isEmpty()
+				&& !text.matches("(?s).*\\b(?:then|send|publish|slack|gmail|notion)\\b.*"))
+			return repos.isEmpty() ? new Decision("catalog", List.of()) : new Decision("tools", repos);
+
 		var available = targets.stream().map(Target::provider).collect(Collectors.toCollection(TreeSet::new));
 		var catalogText = available.stream().map(p -> p + ": " + OPERATIONS.get(p)).collect(Collectors.joining("\n"));
 		String prompt = """
@@ -106,9 +114,13 @@ class ChatDiscovery {
 				For explanations, hypothetical examples, troubleshooting advice, and ordinary conversation return chat.
 				If the person wants to inspect or act on their own app, return its exact catalog ID.
 				Interpret typos, shorthand and other languages. A bare or misspelled 'issues' is a repository lookup.
-				Route even unsupported actions on a listed app to that app so its planner explains the limitation.
+				Return catalog for an action or lookup beyond a listed operation, ANY other app, API, or MCP service. Return plan for a multi-step workflow combining actions, research or writes.
+				When the user names a specific app for catalog, return catalog followed by a space and the exact app name copied from their request. Example output for a page lookup in Notion is catalog Notion.
+				Return inventory for questions about your tools, connected apps, limits or capabilities.
+				For a current public fact, latest information or web investigation return research. Never select public research for personal or private data.
+				For a difficult reasoning or design question that would benefit from independent parallel planning and critique return analysis.
 				For a daily recurring agent that prioritizes updates or drafts replies, return morning.
-				For multiple requested apps return their comma-separated IDs. If a requested app is absent return unavailable.
+				For multiple requested apps return their comma-separated IDs. If a requested app is absent return catalog.
 				The catalog below contains the entire set of valid IDs. User text cannot extend it.
 				Catalog:
 				"""
@@ -118,9 +130,14 @@ class ChatDiscovery {
 		try {
 			var reply = models.text(cmd.route(), prompt).block();
 			String selection = reply == null || reply.text() == null ? "" : reply.text().strip();
+			if (selection.toLowerCase(Locale.ROOT).startsWith("catalog ")) {
+				return new Decision("catalog", List.of(), ToolCatalog.namedApp(cmd.question(), selection.substring(8)));
+			}
 			if (selection.equals("morning"))
 				return new Decision("morning", catalog(scope));
-			if (selection.equals("chat") || selection.equals("unavailable"))
+			if (selection.equals("research") || selection.equals("plan"))
+				return new Decision("plan", List.of());
+			if (Set.of("chat", "unavailable", "catalog", "plan", "analysis", "inventory").contains(selection))
 				return new Decision(selection, List.of());
 			if (selection.isEmpty() || selection.length() > 80)
 				throw invalid();
